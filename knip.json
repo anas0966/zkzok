@@ -85,6 +85,17 @@
       "entry": ["src/main.tsx", "vite.config.ts", "e2e/**/*.e2e.ts"],
       "project": ["src/**/*.{ts,tsx}", "e2e/**/*.ts"],
       "ignoreDependencies": ["tailwindcss"]
+    },
+    "apps/site": {
+      "entry": [
+        "astro.config.ts",
+        "src/pages/**/*.astro",
+        "src/scripts/*.ts",
+        "scripts/*.ts",
+        "e2e/**/*.e2e.ts"
+      ],
+      "project": ["src/**/*.{ts,tsx,astro}", "scripts/**/*.ts", "e2e/**/*.ts"],
+      "ignoreDependencies": ["tailwindcss", "sharp"]
     }
   },
   "rules": {

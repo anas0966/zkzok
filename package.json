@@ -68,6 +68,7 @@
     "knip": "6.59.0",
     "lefthook": "2.3.3",
     "prettier": "^3.10.3",
+    "prettier-plugin-astro": "1.1.2",
     "turbo": "2.11.18",
     "typescript": "6.0.3",
     "typescript-eslint": "8.79.0",

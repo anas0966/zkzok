@@ -5633,7 +5633,7 @@
       "name": "ForgotPasswordPage",
       "module": "admin",
       "file": "apps/admin/src/auth-pages.tsx",
-      "line": 408,
+      "line": 411,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 51: ask for a reset link. The same confirmation shows whether or not the address has an account.",
       "params": [],
@@ -11192,7 +11192,7 @@
       "name": "ResetPasswordPage",
       "module": "admin",
       "file": "apps/admin/src/auth-pages.tsx",
-      "line": 457,
+      "line": 460,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 52: choose a new password from the emailed link; then log in again.",
       "params": [],
@@ -12371,9 +12371,9 @@
       "name": "SignUpPage",
       "module": "admin",
       "file": "apps/admin/src/auth-pages.tsx",
-      "line": 241,
+      "line": 242,
       "signature": "(): React.JSX.Element",
-      "summary": "Screen 01: create an account; then the code screen.",
+      "summary": "Screen 01: create an account; then the code screen. The email may come filled in from the platform site's sign-up form (`?email=`, P5-13).",
       "params": [],
       "returns": "The page.",
       "throws": [],
@@ -16287,7 +16287,7 @@
       "name": "VerifyEmailPage",
       "module": "admin",
       "file": "apps/admin/src/auth-pages.tsx",
-      "line": 327,
+      "line": 330,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 02: enter the 6-digit code; success signs in and opens the admin.",
       "params": [],
@@ -16704,8 +16704,8 @@
       "name": "buildServer",
       "module": "api",
       "file": "apps/api/src/server.ts",
-      "line": 108,
-      "signature": "({ config, probes, identity, graphql, platformGraphql, appWebhooks, shippingSimulator, paymentSimulator, whatsapp, storefront, checkout, identityChecks, billingSimulator, logStream, }: ServerDependencies): FastifyInstance",
+      "line": 112,
+      "signature": "({ config, probes, identity, graphql, platformGraphql, appWebhooks, shippingSimulator, paymentSimulator, whatsapp, storefront, checkout, identityChecks, billingSimulator, site, logStream, }: ServerDependencies): FastifyInstance",
       "summary": "Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.",
       "params": [
         {
@@ -16757,6 +16757,10 @@
           "reason": "the identity simulator's page."
         },
         {
+          "target": "registerSiteRoutes",
+          "reason": "the platform site's public routes."
+        },
+        {
           "target": "sanitizeRequestForLog",
           "reason": "what a request log line holds."
         }
@@ -16772,6 +16776,7 @@
         "api.registerPaymentSimulatorRoutes",
         "api.registerPlatformGraphqlRoute",
         "api.registerShippingSimulatorRoutes",
+        "api.registerSiteRoutes",
         "api.registerStorefrontRoutes",
         "api.registerWhatsappRoutes",
         "i18n.parseAcceptLanguage",
@@ -17748,6 +17753,37 @@
       ]
     },
     {
+      "id": "api.registerSiteRoutes",
+      "name": "registerSiteRoutes",
+      "module": "api",
+      "file": "apps/api/src/site-routes.ts",
+      "line": 30,
+      "signature": "(app: FastifyInstance, { listPlans }: SiteRoutesDependencies): void",
+      "summary": "Registers the site's routes: `GET /site/v1/plans` answers `{ plans }`, each with its prices in USD cents, trial days and limits (`null` is unlimited); never a draft.",
+      "params": [
+        {
+          "name": "app",
+          "description": "The server."
+        },
+        {
+          "name": "dependencies",
+          "description": "The plans' read."
+        }
+      ],
+      "returns": "",
+      "throws": [],
+      "see": [
+        {
+          "target": "listBillingPlans",
+          "reason": "the read behind it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
       "id": "api.registerStorefrontRoutes",
       "name": "registerStorefrontRoutes",
       "module": "api",
@@ -17926,7 +17962,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 97,
+      "line": 98,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -17957,6 +17993,7 @@
         "api.createValkeyRateLimitStorage",
         "api.readApiConfig",
         "audit.recordUserSecurityEvent",
+        "billing.listBillingPlans",
         "cart.addCartLine",
         "cart.applyCartReminderOptOut",
         "cart.createCartRecoveryKey",
@@ -19509,6 +19546,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "api.startApiServer",
         "billing.registerBillingGraphql"
       ]
     },
@@ -30816,6 +30854,7 @@
         "i18n.I18nProvider",
         "i18n.formatCurrency",
         "i18n.formatFileSize",
+        "site.formatPlanPrice",
         "stores.formatMinorAmount"
       ]
     },
@@ -31318,7 +31357,8 @@
         "platform-admin.PlatformPager",
         "platform-admin.ReviewPage",
         "platform-admin.StaffSignInPage",
-        "platform-admin.VerificationBadge"
+        "platform-admin.VerificationBadge",
+        "site.useSiteText"
       ]
     },
     {
@@ -49662,6 +49702,681 @@
       ]
     },
     {
+      "id": "site.buildOtherLanguagePath",
+      "name": "buildOtherLanguagePath",
+      "module": "site",
+      "file": "apps/site/src/components/site-shell.tsx",
+      "line": 43,
+      "signature": "(locale: SiteLocale, page: SitePageKey | 'notFound'): string",
+      "summary": "Builds the address of the same page in the other language, for the language switch.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The page's language."
+        },
+        {
+          "name": "page",
+          "description": "The page; the 404 page switches to the other home page."
+        }
+      ],
+      "returns": "The other language's address.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.buildSitePath"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.buildSiteContentSecurityPolicy",
+      "name": "buildSiteContentSecurityPolicy",
+      "module": "site",
+      "file": "apps/site/src/lib/site-headers.ts",
+      "line": 18,
+      "signature": "(config: Pick<SiteConfig, 'apiUrl' | 'appUrl'>): string",
+      "summary": "Builds the content security policy.",
+      "params": [
+        {
+          "name": "config",
+          "description": "The build's settings."
+        }
+      ],
+      "returns": "The policy.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "site.buildSiteHeadersFile"
+      ]
+    },
+    {
+      "id": "site.buildSiteHeadersFile",
+      "name": "buildSiteHeadersFile",
+      "module": "site",
+      "file": "apps/site/src/lib/site-headers.ts",
+      "line": 43,
+      "signature": "(config: Pick<SiteConfig, 'apiUrl' | 'appUrl'>): string",
+      "summary": "Builds the `_headers` file: security headers on every page, and a year's cache for the built assets.",
+      "params": [
+        {
+          "name": "config",
+          "description": "The build's settings."
+        }
+      ],
+      "returns": "The file's text.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildSiteContentSecurityPolicy",
+          "reason": "the policy in it."
+        }
+      ],
+      "calls": [
+        "site.buildSiteContentSecurityPolicy"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.buildSitePath",
+      "name": "buildSitePath",
+      "module": "site",
+      "file": "apps/site/src/lib/site-routes.ts",
+      "line": 55,
+      "signature": "(locale: SiteLocale, page: SitePageKey): string",
+      "summary": "Builds a page's address in a language, with a trailing slash (each page is a folder).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "page",
+          "description": "The page."
+        }
+      ],
+      "returns": "The path, e.g. `/` or `/en/pricing/`.",
+      "throws": [
+        "Error for a page that is not built (links are drawn only after `isSitePage`)."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "site.SiteNotFoundPage",
+        "site.SitePageLink",
+        "site.buildOtherLanguagePath",
+        "site.listSiteRoutes"
+      ]
+    },
+    {
+      "id": "site.buildSitePicture",
+      "name": "buildSitePicture",
+      "module": "site",
+      "file": "apps/site/src/lib/site-pictures.ts",
+      "line": 27,
+      "signature": "(buildImage: BuildImage, size: { readonly width: number; readonly height: number }): Promise<SitePicture>",
+      "summary": "Builds a picture's formats and fallback.",
+      "params": [
+        {
+          "name": "buildImage",
+          "description": "Builds one format (Astro's `getImage` with the picture's options)."
+        },
+        {
+          "name": "size",
+          "description": "The picture's width and height."
+        },
+        {
+          "name": "size.width",
+          "description": "Its width."
+        },
+        {
+          "name": "size.height",
+          "description": "Its height."
+        }
+      ],
+      "returns": "The picture, ready for `<picture>`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "site.CheckLine",
+      "name": "CheckLine",
+      "module": "site",
+      "file": "apps/site/src/components/site-sections.tsx",
+      "line": 55,
+      "signature": "({ children }: { readonly children: ReactNode }): React.JSX.Element",
+      "summary": "A list line with a check mark.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The line."
+        },
+        {
+          "name": "props.children",
+          "description": "Its text."
+        }
+      ],
+      "returns": "The line.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "site.fetchSitePlans",
+      "name": "fetchSitePlans",
+      "module": "site",
+      "file": "apps/site/src/lib/site-plans.ts",
+      "line": 62,
+      "signature": "(apiUrl: string, fetcher: typeof fetch = fetch): Promise<SitePlan[]>",
+      "summary": "Fetches the published plans from the API.",
+      "params": [
+        {
+          "name": "apiUrl",
+          "description": "The API's address."
+        },
+        {
+          "name": "fetcher",
+          "description": "The fetch to use (tests pass their own)."
+        }
+      ],
+      "returns": "The plans.",
+      "throws": [
+        "Error when the API does not answer them: the build stops rather than show a wrong price."
+      ],
+      "see": [
+        {
+          "target": "parseSitePlans",
+          "reason": "reads the answer."
+        }
+      ],
+      "calls": [
+        "site.parseSitePlans"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.formatPlanPrice",
+      "name": "formatPlanPrice",
+      "module": "site",
+      "file": "apps/site/src/lib/site-plans.ts",
+      "line": 82,
+      "signature": "(cents: number): string",
+      "summary": "Formats a price in US dollars as the design writes it in both languages: `$29`, or `$23.20` when it has cents (Arabic number formats write `US$`). Shown left to right.",
+      "params": [
+        {
+          "name": "cents",
+          "description": "The price in cents."
+        }
+      ],
+      "returns": "The price.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatNumber"
+      ],
+      "calledBy": [
+        "site.refreshPlanPrices"
+      ]
+    },
+    {
+      "id": "site.isSitePage",
+      "name": "isSitePage",
+      "module": "site",
+      "file": "apps/site/src/lib/site-routes.ts",
+      "line": 87,
+      "signature": "(page: SitePageKey): boolean",
+      "summary": "Tells whether a page is built, so links are drawn only to pages that exist.",
+      "params": [
+        {
+          "name": "page",
+          "description": "A page."
+        }
+      ],
+      "returns": "True when the site has it.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "site.SignUpBand",
+        "site.SiteHomePage",
+        "site.SiteNotFoundPage"
+      ]
+    },
+    {
+      "id": "site.listBuiltPages",
+      "name": "listBuiltPages",
+      "module": "site",
+      "file": "apps/site/src/lib/site-menus.ts",
+      "line": 47,
+      "signature": "(menu: SiteMenu): SitePageKey[]",
+      "summary": "Keeps a menu's built pages, dropping the ones still to come.",
+      "params": [
+        {
+          "name": "menu",
+          "description": "The menu."
+        }
+      ],
+      "returns": "Its pages that exist; empty when none does.",
+      "throws": [],
+      "see": [
+        {
+          "target": "isSitePage",
+          "reason": "what \"built\" means."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "site.listSiteRoutes",
+      "name": "listSiteRoutes",
+      "module": "site",
+      "file": "apps/site/src/lib/site-routes.ts",
+      "line": 69,
+      "signature": "(): {\n  readonly slug: string | undefined;\n  readonly route: SiteRoute;\n}[]",
+      "summary": "Lists every page in every language, as Astro's `getStaticPaths` wants them: the rest parameter is the path after the domain, `undefined` for the Arabic home page.",
+      "params": [],
+      "returns": "The pages to build.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildSitePath",
+          "reason": "the same addresses."
+        }
+      ],
+      "calls": [
+        "site.buildSitePath"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.parseSitePlans",
+      "name": "parseSitePlans",
+      "module": "site",
+      "file": "apps/site/src/lib/site-plans.ts",
+      "line": 32,
+      "signature": "(body: unknown): SitePlan[]",
+      "summary": "Reads the API's answer, refusing anything that is not the three plans with whole numbers.",
+      "params": [
+        {
+          "name": "body",
+          "description": "The parsed JSON answer."
+        }
+      ],
+      "returns": "The plans, in the site's order.",
+      "throws": [
+        "Error when a plan is missing or a field is not what the site expects."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "site.fetchSitePlans",
+        "site.refreshPlanPrices"
+      ]
+    },
+    {
+      "id": "site.PlanCards",
+      "name": "PlanCards",
+      "module": "site",
+      "file": "apps/site/src/components/site-sections.tsx",
+      "line": 127,
+      "signature": "(): React.JSX.Element",
+      "summary": "The three plans side by side (one column on a phone).",
+      "params": [],
+      "returns": "The cards.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.useSite"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.readSiteConfig",
+      "name": "readSiteConfig",
+      "module": "site",
+      "file": "apps/site/src/lib/site-config.ts",
+      "line": 32,
+      "signature": "(env: Readonly<Record<string, string | undefined>>): SiteConfig",
+      "summary": "Reads the settings from the environment (`SITE_API_URL`, `APP_URL`, `SITE_URL`), with the local apps as defaults.",
+      "params": [
+        {
+          "name": "env",
+          "description": "The environment."
+        }
+      ],
+      "returns": "The settings, without trailing slashes.",
+      "throws": [
+        "Error when a setting is not an http(s) address."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "site.refreshPlanPrices",
+      "name": "refreshPlanPrices",
+      "module": "site",
+      "file": "apps/site/src/lib/plan-prices.ts",
+      "line": 20,
+      "signature": "(page: Document, fetcher: typeof fetch = fetch): Promise<number>",
+      "summary": "Reads the plans from the API named in the page and rewrites every `[data-plan-price]`. Any failure leaves the built prices as they are.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The document."
+        },
+        {
+          "name": "fetcher",
+          "description": "The fetch to use (tests pass their own)."
+        }
+      ],
+      "returns": "How many prices were written.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatPlanPrice",
+          "reason": "the same format as the build."
+        }
+      ],
+      "calls": [
+        "site.formatPlanPrice",
+        "site.parseSitePlans"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.SectionHeading",
+      "name": "SectionHeading",
+      "module": "site",
+      "file": "apps/site/src/components/site-sections.tsx",
+      "line": 25,
+      "signature": "({ eyebrow, title, lede, centered = false, level = 2, }: { readonly eyebrow?: string; readonly title: string; readonly lede?: string; readonly centered?: boolean; readonly level?: 1 | 2; }): React.JSX.Element",
+      "summary": "A section's small label, title and lead, centred or at the start.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The texts and the alignment."
+        },
+        {
+          "name": "props.eyebrow",
+          "description": "The small label above."
+        },
+        {
+          "name": "props.title",
+          "description": "The title."
+        },
+        {
+          "name": "props.lede",
+          "description": "The lead under it."
+        },
+        {
+          "name": "props.centered",
+          "description": "Whether it is centred."
+        },
+        {
+          "name": "props.level",
+          "description": "The heading level (2 by default)."
+        }
+      ],
+      "returns": "The heading.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.SignUpBand",
+      "name": "SignUpBand",
+      "module": "site",
+      "file": "apps/site/src/components/site-sections.tsx",
+      "line": 144,
+      "signature": "(): React.JSX.Element",
+      "summary": "The closing band: \"your next store is 10 minutes away\", with sign-up and, once the page exists, a link to sales.",
+      "params": [],
+      "returns": "The band.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.isSitePage",
+        "site.useSite",
+        "site.useSiteText"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.SiteHomePage",
+      "name": "SiteHomePage",
+      "module": "site",
+      "file": "apps/site/src/components/home-page.tsx",
+      "line": 270,
+      "signature": "({ picture }: { readonly picture: SitePicture }): React.JSX.Element",
+      "summary": "Screen 185.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The hero's picture."
+        },
+        {
+          "name": "props.picture",
+          "description": "The admin's home in the page's language."
+        }
+      ],
+      "returns": "The page's content.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.isSitePage",
+        "site.useSiteText"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.SiteLogo",
+      "name": "SiteLogo",
+      "module": "site",
+      "file": "apps/site/src/components/site-shell.tsx",
+      "line": 22,
+      "signature": "(): React.JSX.Element",
+      "summary": "The platform's mark and name.",
+      "params": [],
+      "returns": "The logo.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.useSiteText"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.SiteNotFoundPage",
+      "name": "SiteNotFoundPage",
+      "module": "site",
+      "file": "apps/site/src/components/not-found-page.tsx",
+      "line": 19,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 212.",
+      "params": [],
+      "returns": "The page's content.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.buildSitePath",
+        "site.isSitePage",
+        "site.useSite",
+        "site.useSiteText"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.SitePage",
+      "name": "SitePage",
+      "module": "site",
+      "file": "apps/site/src/components/site-page.tsx",
+      "line": 25,
+      "signature": "({ heroPicture, ...value }: SitePageProps): React.JSX.Element",
+      "summary": "Renders a site page (at build time only: no JavaScript reaches the browser).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The route, the admin's address, the plans and the pictures."
+        }
+      ],
+      "returns": "The page's body.",
+      "throws": [
+        "Error when the home page has no hero picture."
+      ],
+      "see": [
+        {
+          "target": "SiteShell",
+          "reason": "the frame."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "site.SitePageLink",
+      "name": "SitePageLink",
+      "module": "site",
+      "file": "apps/site/src/components/site-shell.tsx",
+      "line": 55,
+      "signature": "({ page, className, }: { readonly page: SitePageKey; readonly className?: string; }): React.JSX.Element",
+      "summary": "A link to a site page in the page's language, labelled with the page's name.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The page and the link's classes."
+        },
+        {
+          "name": "props.page",
+          "description": "The page."
+        },
+        {
+          "name": "props.className",
+          "description": "Its classes."
+        }
+      ],
+      "returns": "The link.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.buildSitePath",
+        "site.useSite",
+        "site.useSiteText"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.SiteProvider",
+      "name": "SiteProvider",
+      "module": "site",
+      "file": "apps/site/src/components/site-context.tsx",
+      "line": 33,
+      "signature": "({ value, children, }: { readonly value: SiteContextValue; readonly children: ReactNode; }): React.JSX.Element",
+      "summary": "Gives a page its route, links, plans and messages (no document changes: it is built once).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The page's value and its content."
+        },
+        {
+          "name": "props.value",
+          "description": "The route, the admin's address and the plans."
+        },
+        {
+          "name": "props.children",
+          "description": "The page."
+        }
+      ],
+      "returns": "The provider.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useSite",
+          "reason": "reads it."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "site.SiteShell",
+      "name": "SiteShell",
+      "module": "site",
+      "file": "apps/site/src/components/site-shell.tsx",
+      "line": 262,
+      "signature": "({ children }: { readonly children: ReactNode }): React.JSX.Element",
+      "summary": "The frame of a site page around its content.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The page's content."
+        },
+        {
+          "name": "props.children",
+          "description": "The content."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.useSiteText"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.useSite",
+      "name": "useSite",
+      "module": "site",
+      "file": "apps/site/src/components/site-context.tsx",
+      "line": 60,
+      "signature": "(): SiteContextValue",
+      "summary": "Reads the page being built.",
+      "params": [],
+      "returns": "The route, the admin's address and the plans.",
+      "throws": [
+        "Error outside `SiteProvider`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "site.PlanCards",
+        "site.SignUpBand",
+        "site.SiteNotFoundPage",
+        "site.SitePageLink"
+      ]
+    },
+    {
+      "id": "site.useSiteText",
+      "name": "useSiteText",
+      "module": "site",
+      "file": "apps/site/src/components/site-context.tsx",
+      "line": 71,
+      "signature": "(): I18nValue<SiteCatalog>",
+      "summary": "Reads the page's messages and formatters.",
+      "params": [],
+      "returns": "The translator for the page's language.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": [
+        "site.SignUpBand",
+        "site.SiteHomePage",
+        "site.SiteLogo",
+        "site.SiteNotFoundPage",
+        "site.SitePageLink",
+        "site.SiteShell"
+      ]
+    },
+    {
       "id": "storefront.buildAccentStyle",
       "name": "buildAccentStyle",
       "module": "storefront",
@@ -55352,6 +56067,7 @@
         "admin.SegmentedChoice",
         "admin.VariantsCard",
         "admin.VerificationDocumentRow",
+        "site.SectionHeading",
         "ui.Alert",
         "ui.Avatar",
         "ui.Badge",
@@ -57600,6 +58316,10 @@
       "db",
       "permissions",
       "stores"
+    ],
+    "site": [
+      "i18n",
+      "ui"
     ],
     "storefront": [
       "i18n",

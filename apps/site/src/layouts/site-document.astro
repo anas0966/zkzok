@@ -1,0 +1,52 @@
+---
+/**
+ * The HTML document of a site page (P5-13, ADR-0036): language and direction, title and
+ * description from the messages, canonical and hreflang links, the stylesheet and the one
+ * small script.
+ */
+import { getTextDirection } from '@zkzok/i18n';
+import '../styles/site.css';
+import { SITE_CATALOGS, type SiteMessageKey } from '../lib/site-messages.ts';
+import { buildSitePath, SITE_LOCALES, type SiteRoute } from '../lib/site-routes.ts';
+
+interface Props {
+  readonly route: SiteRoute;
+  readonly siteUrl: string;
+  readonly apiUrl: string;
+}
+
+const { route, siteUrl, apiUrl } = Astro.props;
+const text = SITE_CATALOGS[route.locale];
+const title = text[`site.page.${route.page}.title` as SiteMessageKey];
+const description = text[`site.page.${route.page}.description` as SiteMessageKey];
+const page = route.page === 'notFound' ? null : route.page;
+---
+
+<!doctype html>
+<html lang={route.locale} dir={getTextDirection(route.locale)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {page === null && <meta name="robots" content="noindex" />}
+    {page !== null && (
+      <link rel="canonical" href={`${siteUrl}${buildSitePath(route.locale, page)}`} />
+    )}
+    {page !== null &&
+      SITE_LOCALES.map((locale) => (
+        <link rel="alternate" hreflang={locale} href={`${siteUrl}${buildSitePath(locale, page)}`} />
+      ))}
+    {page !== null && (
+      <link rel="alternate" hreflang="x-default" href={`${siteUrl}${buildSitePath('ar', page)}`} />
+    )}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="zkzok-api" content={apiUrl} />
+  </head>
+  <body>
+    <slot />
+    <script>
+      import '../scripts/site.ts';
+    </script>
+  </body>
+</html>

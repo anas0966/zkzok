@@ -1,0 +1,17 @@
+---
+/**
+ * The ar 404 page (P5-13, screen 212): served with status 404 for any missing address
+ * under its language (Cloudflare's nearest `404.html`). It shows no prices, so it reads no plans.
+ */
+import SiteDocument from '../layouts/site-document.astro';
+import { SitePage } from '../components/site-page.tsx';
+import { readSiteConfig } from '../lib/site-config.ts';
+import type { SiteRoute } from '../lib/site-routes.ts';
+
+const config = readSiteConfig(process.env);
+const route: SiteRoute = { page: 'notFound', locale: 'ar' };
+---
+
+<SiteDocument route={route} siteUrl={config.siteUrl} apiUrl={config.apiUrl}>
+  <SitePage route={route} appUrl={config.appUrl} plans={[]} />
+</SiteDocument>

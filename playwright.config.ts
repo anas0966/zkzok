@@ -99,6 +99,15 @@ export default defineConfig({
       reuseExistingServer: !isCi,
       timeout: 120_000,
     },
+    {
+      // The platform site (P5-13, ADR-0036), built against the API's plans and served from
+      // `dist/` with its headers and 404 pages as Cloudflare serves it.
+      command:
+        'node --env-file-if-exists=.env apps/site/scripts/wait-for-api.ts && pnpm --filter @zkzok/site build && pnpm --filter @zkzok/site preview',
+      url: 'http://127.0.0.1:4350',
+      reuseExistingServer: !isCi,
+      timeout: 180_000,
+    },
   ],
   projects: buildTestMatrixProjects(isCi ? TEST_BROWSERS : ['chromium']),
 });

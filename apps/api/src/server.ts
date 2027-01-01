@@ -34,6 +34,7 @@ import {
   type PlatformGraphqlRouteDependencies,
 } from './platform-graphql-route.ts';
 import { registerHealthRoutes, type DependencyProbe } from './health.ts';
+import { registerSiteRoutes, type SiteRoutesDependencies } from './site-routes.ts';
 import {
   registerIdentityCheckRoutes,
   type IdentityCheckRoutesDependencies,
@@ -82,6 +83,8 @@ export interface ServerDependencies {
   readonly identityChecks?: IdentityCheckRoutesDependencies;
   /** The billing gateway's simulator page (P5-12); only with `PAYMENT_SIMULATOR`. */
   readonly billingSimulator?: BillingSimulatorRoutesDependencies;
+  /** The platform site's public routes (P5-13); omitted in tests that only need health. */
+  readonly site?: SiteRoutesDependencies;
   /** Where log lines go; standard output when omitted (tests pass a collector). */
   readonly logStream?: { write: (line: string) => void };
 }
@@ -103,6 +106,7 @@ export interface ServerDependencies {
  * @see registerStorefrontRoutes - the storefront's internal routes.
  * @see registerCheckoutRoutes - the checkout's routes.
  * @see registerIdentityCheckRoutes - the identity simulator's page.
+ * @see registerSiteRoutes - the platform site's public routes.
  * @see sanitizeRequestForLog - what a request log line holds.
  */
 export function buildServer({
@@ -119,6 +123,7 @@ export function buildServer({
   checkout,
   identityChecks,
   billingSimulator,
+  site,
   logStream,
 }: ServerDependencies): FastifyInstance {
   const app = Fastify({
@@ -171,6 +176,7 @@ export function buildServer({
   }
   if (whatsapp) registerWhatsappRoutes(app, whatsapp);
   if (storefront) registerStorefrontRoutes(app, storefront);
+  if (site) registerSiteRoutes(app, site);
   if (checkout) registerCheckoutRoutes(app, checkout);
   if (identityChecks && config.IDENTITY_SIMULATOR) registerIdentityCheckRoutes(app, identityChecks);
   if (billingSimulator && config.PAYMENT_SIMULATOR) {

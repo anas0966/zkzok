@@ -202,7 +202,7 @@ listBillingPlans(client: DatabaseClient): Promise<BillingPlan[]>
 - **Param `client`:** The database client (plans are public).
 - **Returns:** The plans, cheapest first.
 - **Calls:** —
-- **Called by:** [`billing.registerBillingGraphql`](billing.md#registerbillinggraphql)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver), [`billing.registerBillingGraphql`](billing.md#registerbillinggraphql)
 
 ### `listPlanExcess`
 

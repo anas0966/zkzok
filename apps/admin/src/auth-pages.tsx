@@ -234,7 +234,8 @@ export function SignInPage(): React.JSX.Element {
 }
 
 /**
- * Screen 01: create an account; then the code screen.
+ * Screen 01: create an account; then the code screen. The email may come filled in from the
+ * platform site's sign-up form (`?email=`, P5-13).
  *
  * @returns The page.
  */
@@ -242,7 +243,9 @@ export function SignUpPage(): React.JSX.Element {
   const { t } = useI18n<AdminCatalog>();
   const navigate = useNavigate();
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(
+    () => new URLSearchParams(window.location.search).get('email') ?? '',
+  );
   const [password, setPassword] = useState('');
   const signUp = useMutation({
     mutationFn: () => signUpWithEmail({ name, email, password }),

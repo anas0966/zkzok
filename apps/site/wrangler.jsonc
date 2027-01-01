@@ -1,0 +1,14 @@
+// The platform site (P5-13, ADR-0036): the built files only, with `_headers` and each
+// language's `404.html`. Locally `wrangler dev` serves `dist/` as production does.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "zkzok-site",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+  },
+  "dev": { "ip": "127.0.0.1", "port": 4350, "local_protocol": "http" },
+  "send_metrics": false,
+}

@@ -1,0 +1,43 @@
+---
+/**
+ * Every site page in both languages (P5-13): one static file per route, with the plans read
+ * from the API once per build.
+ */
+import { getImage } from 'astro:assets';
+import SiteDocument from '../layouts/site-document.astro';
+import { SitePage } from '../components/site-page.tsx';
+import { readSiteConfig } from '../lib/site-config.ts';
+import { buildSitePicture } from '../lib/site-pictures.ts';
+import { fetchSitePlans } from '../lib/site-plans.ts';
+import { listSiteRoutes } from '../lib/site-routes.ts';
+import heroAr from '../assets/hero-ar.png';
+import heroEn from '../assets/hero-en.png';
+
+export async function getStaticPaths() {
+  const config = readSiteConfig(process.env);
+  const plans = await fetchSitePlans(config.apiUrl);
+  return listSiteRoutes().map(({ slug, route }) => ({
+    params: { slug },
+    props: { route, plans, config },
+  }));
+}
+
+const { route, plans, config } = Astro.props;
+const hero = route.locale === 'ar' ? heroAr : heroEn;
+const heroPicture =
+  route.page === 'home'
+    ? await buildSitePicture((format) => getImage({ src: hero, format, widths: [640, 1280] }), {
+        width: hero.width,
+        height: hero.height,
+      })
+    : undefined;
+---
+
+<SiteDocument route={route} siteUrl={config.siteUrl} apiUrl={config.apiUrl}>
+  <SitePage
+    route={route}
+    appUrl={config.appUrl}
+    plans={plans}
+    {...(heroPicture ? { heroPicture } : {})}
+  />
+</SiteDocument>

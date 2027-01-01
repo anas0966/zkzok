@@ -209,6 +209,14 @@ describe('sign-up and code (screens 01, 02)', () => {
     expect(requests.some((r) => r.path === '/auth/sign-up/email')).toBe(false);
   });
 
+  it('fills in the email the platform site sent', async () => {
+    stubApi();
+    window.history.replaceState(null, '', `/sign-up?email=${encodeURIComponent(USER.email)}`);
+    renderAdmin('/sign-up');
+    expect(await screen.findByLabelText('Work email')).toHaveValue(USER.email);
+    window.history.replaceState(null, '', '/');
+  });
+
   it('explains a wrong code', async () => {
     stubApi({ routes: { '/auth/email-otp/verify-email': () => fail(400, 'INVALID_OTP') } });
     renderAdmin(`/verify-email?email=${encodeURIComponent(USER.email)}`);

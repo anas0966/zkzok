@@ -3030,7 +3030,7 @@ Screen 51: ask for a reset link. The same confirmation shows whether or not the 
 ForgotPasswordPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:408`
+- **File:** `apps/admin/src/auth-pages.tsx:411`
 - **Returns:** The page.
 - **Calls:** [`admin.requestPasswordReset`](admin.md#requestpasswordreset), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -6268,7 +6268,7 @@ Screen 52: choose a new password from the emailed link; then log in again.
 ResetPasswordPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:457`
+- **File:** `apps/admin/src/auth-pages.tsx:460`
 - **Returns:** The page.
 - **Calls:** [`admin.readResetPasswordSearch`](admin.md#readresetpasswordsearch), [`admin.resetPassword`](admin.md#resetpassword), [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
 - **Called by:** —
@@ -6927,13 +6927,13 @@ signUpFromInvitation(input: { token: string; name: string; password: string; }):
 
 ### `SignUpPage`
 
-Screen 01: create an account; then the code screen.
+Screen 01: create an account; then the code screen. The email may come filled in from the platform site's sign-up form (`?email=`, P5-13).
 
 ```ts
 SignUpPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:241`
+- **File:** `apps/admin/src/auth-pages.tsx:242`
 - **Returns:** The page.
 - **Calls:** [`admin.signUpWithEmail`](admin.md#signupwithemail), [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
 - **Called by:** —
@@ -9098,7 +9098,7 @@ Screen 02: enter the 6-digit code; success signs in and opens the admin.
 VerifyEmailPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:327`
+- **File:** `apps/admin/src/auth-pages.tsx:330`
 - **Returns:** The page.
 - **Calls:** [`admin.readVerifyEmailSearch`](admin.md#readverifyemailsearch), [`admin.sendVerificationCode`](admin.md#sendverificationcode), [`admin.verifyEmailCode`](admin.md#verifyemailcode), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —

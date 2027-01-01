@@ -15,3 +15,6 @@ packages/ui/gallery/dist/
 **/__screenshots__/local/
 apps/storefront/public/fonts/
 apps/storefront/public/islands/
+
+# The platform site (P5-13): Astro's generated types.
+.astro/

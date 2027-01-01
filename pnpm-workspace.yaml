@@ -37,3 +37,8 @@ overrides:
   # <1.1.11, reached via eslint > @eslint/config-array (lint tooling only).
   'minimatch@11': 11.0.30
   '@isaacs/nonrecursive-glob-match': 1.1.14
+  # GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp and the css-what advisories: css-select 6 keeps
+  # domutils <4.1 and css-what <8.1, reached via svgo (astro's SVG step, @temporalio/worker's
+  # webpack), and svgo's own css-what 7. css-select 7 depends on the fixed releases.
+  'svgo>css-select': 7.0.0
+  'svgo>css-what': 8.1.0
