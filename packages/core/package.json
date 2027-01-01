@@ -64,9 +64,9 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1197.0",
-    "@aws-sdk/s3-presigned-post": "3.1197.0",
-    "@aws-sdk/s3-request-presigner": "3.1197.0",
+    "@aws-sdk/client-s3": "3.1198.0",
+    "@aws-sdk/s3-presigned-post": "3.1198.0",
+    "@aws-sdk/s3-request-presigner": "3.1198.0",
     "@better-auth/drizzle-adapter": "1.7.32",
     "@better-auth/passkey": "1.7.32",
     "@pothos/core": "4.18.2",
@@ -82,11 +82,11 @@
     "better-auth": "1.7.32",
     "csv-parse": "7.0.3",
     "drizzle-orm": "0.45.4",
-    "graphql": "17.1.0",
+    "graphql": "17.2.0",
     "image-size": "2.4.0",
     "meilisearch": "0.64.2",
-    "nodemailer": "11.4.0",
-    "read-excel-file": "9.3.32",
+    "nodemailer": "11.4.1",
+    "read-excel-file": "9.3.33",
     "sanitize-html": "2.19.0",
     "tldts": "7.6.10",
     "zod": "4.6.7"

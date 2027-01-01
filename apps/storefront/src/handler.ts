@@ -24,7 +24,7 @@ import {
 } from './platform-api.ts';
 import { renderPlatformPage, type PlatformPage } from './platform-pages.ts';
 import { MARKET_PATH, readMarketChoice, readMarketCookie } from './market.ts';
-import { buildLocalePrefix, readPathLocale, readStorefrontRoute } from './routes.ts';
+import { buildLocalePrefix, isStoreShut, readPathLocale, readStorefrontRoute } from './routes.ts';
 import { createCartApiClient } from './cart-api.ts';
 import {
   CART_COUNT_HEADER,
@@ -304,7 +304,7 @@ export async function handleStorefrontRequest(
       edge !== undefined &&
       cacheKey !== null &&
       request.method === 'GET' &&
-      !shown.locked &&
+      !isStoreShut(shown) &&
       !shown.theme.preview &&
       isPageCacheable(response);
     if (kept) edge.waitUntil(savePageInCache(edge.pages, cacheKey, response));
@@ -340,9 +340,14 @@ export async function handleStorefrontRequest(
     let attempt: { readonly error: 'wrong' | 'limited'; readonly returnTo: string } | null = null;
     if (posting) {
       const { password, returnTo } = await readPasswordAttempt(request);
-      const answer = found.locked
-        ? await api.requestAccess(store.storeId, password, request.headers.get('CF-Connecting-IP'))
-        : null;
+      const answer =
+        found.locked && !found.closed
+          ? await api.requestAccess(
+              store.storeId,
+              password,
+              request.headers.get('CF-Connecting-IP'),
+            )
+          : null;
       if (answer === 'wrong' || answer === 'limited') {
         attempt = { error: answer, returnTo };
       } else {
@@ -365,7 +370,7 @@ export async function handleStorefrontRequest(
     // A cart reminder's link (P4-10): brings the cart back or stops the reminders, then moves on.
     const reminderLink = readCartReminderLink(url.pathname);
     if (reminderLink && !cartPost) {
-      if (found.locked) {
+      if (isStoreShut(found)) {
         return buildResponse(null, { status: 303, headers: { Location: '/' } }, context);
       }
       const followed = await handleCartReminderLink({
@@ -390,7 +395,7 @@ export async function handleStorefrontRequest(
       if (!isSameOriginPost(request, url) || !route.cartAction) {
         return buildResponse(null, { status: 403 }, context);
       }
-      if (found.locked) {
+      if (isStoreShut(found)) {
         return buildResponse(null, { status: 303, headers: { Location: '/' } }, context);
       }
       const result = await handleCartAction({
@@ -439,7 +444,7 @@ export async function handleStorefrontRequest(
       if (checkoutPost && !isSameOriginPost(request, url)) {
         return buildResponse(null, { status: 403 }, context);
       }
-      if (found.locked) {
+      if (isStoreShut(found)) {
         return buildResponse(null, { status: 303, headers: { Location: '/' } }, context);
       }
       const accountApi = createAccountApiClient(env, fetcher);
@@ -487,7 +492,7 @@ export async function handleStorefrontRequest(
       cartCount = result.cartCount;
       frameSources = result.frameSources;
     }
-    if (route.page === 'cart' && !route.cartAction && !found.locked) {
+    if (route.page === 'cart' && !route.cartAction && !isStoreShut(found)) {
       const cartApi = createCartApiClient(env, fetcher);
       const shopper = readCartShopper(request, route.locale, found);
       const cart = await cartApi.readCart(store.storeId, shopper);
@@ -512,7 +517,7 @@ export async function handleStorefrontRequest(
         };
       }
     }
-    if (route.page === 'suggest' && !found.locked) {
+    if (route.page === 'suggest' && !isStoreShut(found)) {
       const suggestions = await buildSearchSuggestions(
         api,
         DEFAULT_THEME,
@@ -557,7 +562,7 @@ export async function handleStorefrontRequest(
           'Content-Type': 'text/html; charset=utf-8',
           'Content-Language': page.locale,
           // A locked store's password page is never indexed nor kept (P3-06d).
-          ...(found.locked ? { 'X-Robots-Tag': 'noindex' } : {}),
+          ...(isStoreShut(found) ? { 'X-Robots-Tag': 'noindex' } : {}),
           // The preview isolates itself (COEP require-corp, known to every browser; Safari has
           // no `credentialless`) and may be framed cross-origin; its images ask for CORS, which
           // the image service grants to any origin (P3-12, ADR-0022).

@@ -144,6 +144,12 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
           { id: 'advanced', monthlyPriceUsd: 299, popular: false },
         ],
       },
+      // The published prices (P5-12): Advanced's differs, as after the platform changed it.
+      billingPlans: [
+        { id: 'basic', monthlyCents: 2900 },
+        { id: 'pro', monthlyCents: 7900 },
+        { id: 'advanced', monthlyCents: 24900 },
+      ],
     });
   }
   if (query.includes('subdomainAvailability')) {

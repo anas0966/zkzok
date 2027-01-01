@@ -79,6 +79,8 @@
   "password.enter": "Enter",
   "password.wrong": "That password is not right. Try again.",
   "password.limited": "Too many tries. Wait a few minutes and try again.",
+  "closed.title": "We’ll be back soon",
+  "closed.body": "This store is closed for now. Please come back later.",
   "consent.title": "We use cookies",
   "consent.body": "With your consent, this store measures visits and shows you relevant ads. You can change your choice at any time from “Cookie preferences” at the bottom of the page.",
   "consent.choices": "Cookie categories",

@@ -273,12 +273,15 @@ export async function updateStorePlan(
           if (!charge) throw new BillingError('NO_PAYMENT_METHOD');
           if (charge.status !== 'succeeded')
             throw new BillingError('PAYMENT_FAILED', charge.declineCode ?? undefined);
-          await notify({
-            kind: 'paid',
-            accountId: subscription.accountId,
-            storeId,
-            invoiceId: invoice.id,
-          });
+          await notify(
+            {
+              kind: 'paid',
+              accountId: subscription.accountId,
+              storeId,
+              invoiceId: invoice.id,
+            },
+            tx,
+          );
         } else {
           await runInvoiceCharge(tx, gateway, invoice, subscription, now);
         }

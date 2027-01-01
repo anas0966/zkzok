@@ -98,16 +98,17 @@ listPendingInvitations(client: DatabaseClient, userId: string, accountId: string
 Lists the people of a store who see an area: the recipients of its alerts.
 
 ```ts
-listStoreAlertRecipients(client: DatabaseClient, storeId: string, area: PermissionArea): Promise<StoreAlertRecipient[]>
+listStoreAlertRecipients(client: DatabaseClient, storeId: string, area: PermissionArea, knownAccountId?: string): Promise<StoreAlertRecipient[]>
 ```
 
-- **File:** `packages/core/src/modules/team/alerts.ts:29`
+- **File:** `packages/core/src/modules/team/alerts.ts:31`
 - **Param `client`:** The database client.
 - **Param `storeId`:** The store.
 - **Param `area`:** The area the alert is about (`orders`, `products`).
-- **Returns:** The recipients, or none for a store shoppers cannot see.
+- **Param `knownAccountId`:** The store's account when the caller knows it (billing, P5-12: a store closed for its subscription is not public, and its people still hear of it).
+- **Returns:** The recipients, or none for a store shoppers cannot see (without an account given).
 - **Calls:** [`accounts.listAccountMemberRoles`](accounts.md#listaccountmemberroles), [`db.runInPublicStoreContext`](db.md#runinpublicstorecontext), [`identity.listUserProfiles`](identity.md#listuserprofiles), [`permissions.hasAccess`](permissions.md#hasaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`stores.readPublicStoreAccount`](stores.md#readpublicstoreaccount)
-- **Called by:** [`messages.handleStaffAlertEvent`](messages.md#handlestaffalertevent)
+- **Called by:** [`billing.createBillingEmailConsumer`](billing.md#createbillingemailconsumer), [`messages.handleStaffAlertEvent`](messages.md#handlestaffalertevent)
 - **See:** `resolveStoreAccess` — each member's access, as the admin checks it.
 
 ### `listTeamMembers`

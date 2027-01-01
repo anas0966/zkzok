@@ -55,3 +55,10 @@ export {
   type PlanChangePreview,
 } from './changes.ts';
 export { registerBillingGraphql } from './graphql.ts';
+export {
+  BILLING_NOTICE_KINDS,
+  createBillingEmailConsumer,
+  recordBillingNotice,
+  type BillingEmailDependencies,
+} from './notices.ts';
+export { renderBillingEmail, BILLING_EMAIL_CATALOGS, type BillingEmail } from './emails.ts';

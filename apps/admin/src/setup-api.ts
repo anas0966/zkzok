@@ -28,7 +28,10 @@ const STORE = parseGraphql(`query Store($id: ID!) { store(id: $id) { ...StoreFie
 ]);
 
 const SETUP_OPTIONS = parseGraphql(`
-  { setupOptions { storefrontDomain trialDays yearlyDiscountPercent plans { id monthlyPriceUsd popular } } }
+  {
+    setupOptions { storefrontDomain trialDays yearlyDiscountPercent plans { id monthlyPriceUsd popular } }
+    billingPlans { id monthlyCents }
+  }
 `);
 
 /** What the wizard needs besides the store. */
@@ -119,14 +122,21 @@ export async function fetchSetupStore(id: string): Promise<SetupStore | null> {
 }
 
 /**
- * Reads the plans, trial length and store domain.
+ * Reads the plans (at their published prices), trial length and store domain.
  *
  * @returns The setup options.
  * @throws GraphqlRequestError when unreachable.
  */
 export async function fetchSetupOptions(): Promise<SetupOptions> {
   const result = await requestGraphql(SETUP_OPTIONS);
-  return result.setupOptions;
+  // The plans' prices as the platform published them (P5-12, 130): what billing charges.
+  return {
+    ...result.setupOptions,
+    plans: result.setupOptions.plans.map((plan) => {
+      const published = result.billingPlans.find((billed) => billed.id === plan.id);
+      return published ? { ...plan, monthlyPriceUsd: published.monthlyCents / 100 } : plan;
+    }),
+  };
 }
 
 /**

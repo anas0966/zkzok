@@ -107,7 +107,7 @@ Checks a checkout settings save.
 parseCheckoutSettingsInput(input: unknown): z.output<typeof CHECKOUT_SETTINGS_INPUT>
 ```
 
-- **File:** `packages/core/src/modules/checkout/rules.ts:146`
+- **File:** `packages/core/src/modules/checkout/rules.ts:147`
 - **Param `input`:** The save.
 - **Returns:** It.
 - **Throws:** CheckoutError `VALIDATION` naming the field.
@@ -122,7 +122,7 @@ Checks a payment settings save.
 parsePaymentSettingsInput(input: unknown): z.output<typeof PAYMENT_SETTINGS_INPUT>
 ```
 
-- **File:** `packages/core/src/modules/checkout/rules.ts:110`
+- **File:** `packages/core/src/modules/checkout/rules.ts:111`
 - **Param `input`:** The save.
 - **Returns:** It, with the IBAN normalized and the alias in capitals.
 - **Throws:** CheckoutError `VALIDATION` naming the field (`bankTransfer.iban`…).

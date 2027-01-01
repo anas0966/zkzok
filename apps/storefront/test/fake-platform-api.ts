@@ -67,6 +67,7 @@ export function buildFakeStore(
     markets,
     menus,
     locked: false,
+    closed: false,
     preferences: {
       home: { title: null, description: null },
       shareImage: null,

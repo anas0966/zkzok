@@ -247,7 +247,7 @@ function describeAppConnection(
     category: requireAppCategory(row.appId),
     mode: row.mode,
     status: row.status,
-    problem: (row.problem as AppCredentialProblem | null) ?? null,
+    problem: row.problem as AppCredentialProblem | null,
     secretHint: row.secretHint,
     publicKey: row.publicKey,
     webhookUrl: buildAppWebhookUrl(deps.webhookBaseUrl, row.storeId, row.appId),

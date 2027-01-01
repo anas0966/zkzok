@@ -62,8 +62,7 @@ class VariantPicker extends HTMLElement {
       ),
     }));
     const selected = fieldsets.map(
-      (fieldset) =>
-        fieldset.querySelector<HTMLInputElement>('input[type=radio]:checked')?.value ?? undefined,
+      (fieldset) => fieldset.querySelector<HTMLInputElement>('input[type=radio]:checked')?.value,
     );
     const variant = findSelectedVariant(this.#variants, selected);
     const choices = describeOptionChoices(options, this.#variants, selected);

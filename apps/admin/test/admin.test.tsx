@@ -593,6 +593,8 @@ describe('store setup wizard (screens 03–06)', () => {
       await screen.findByRole('heading', { name: /^Choose a plan for \W?Urban Threads\W?$/u }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Selected' })).toBeInTheDocument();
+    // Advanced at the price the platform published (P5-12), not the catalog's.
+    expect(screen.getByText('$249.00')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Yearly/ }));
     expect(screen.getByText('$63.20')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));

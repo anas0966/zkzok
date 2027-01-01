@@ -64,7 +64,7 @@ export async function listWhatsappSends(
     purpose: row.purpose as NotificationPurpose,
     recipientMask: row.recipientMask,
     status: row.status as 'sent' | 'failed',
-    deliveryStatus: (row.deliveryStatus as WhatsappDeliveryStatus | null) ?? null,
+    deliveryStatus: row.deliveryStatus as WhatsappDeliveryStatus | null,
     sentAt: row.createdAt,
     deliveryUpdatedAt: row.deliveryUpdatedAt,
   }));

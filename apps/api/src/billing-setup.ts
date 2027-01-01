@@ -4,7 +4,11 @@
  * nor charged); and the gateway's webhook, which settles a charge that waited for the bank.
  * @module api
  */
-import { createSimulatedBillingGateway, syncBillingWebhook } from '@zkzok/core/billing';
+import {
+  createSimulatedBillingGateway,
+  recordBillingNotice,
+  syncBillingWebhook,
+} from '@zkzok/core/billing';
 import type { GraphqlContext } from '@zkzok/core/graphql';
 import type { DatabaseClient } from '@zkzok/db';
 import { createStripeBillingGateway } from '@zkzok/payment-apps';
@@ -31,8 +35,8 @@ export function createApiBillingSetup(
   readonly webhook?: BillingWebhookDependencies;
   readonly simulator?: BillingSimulatorRoutesDependencies;
 } {
-  // The owner's emails arrive with part 2; until then the notices are dropped.
-  const notify = (): Promise<void> => Promise.resolve();
+  // The owner's notices go to the outbox with each change; the worker emails them.
+  const notify = recordBillingNotice;
   // The simulator's page is served by this API behind the admin's `/api`.
   const simulated = config.PAYMENT_SIMULATOR
     ? createSimulatedBillingGateway({

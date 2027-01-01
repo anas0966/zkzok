@@ -18,6 +18,7 @@ export type ThemePageName =
   | 'order'
   | 'account'
   | 'password'
+  | 'closed'
   | '404';
 
 /** What a form posts to the cart (P4-04): add a line, change a line, save the note. */
@@ -214,4 +215,20 @@ export function readStorefrontRoute(pathname: string, store: StoreLanguages): St
  */
 export function buildLocalePrefix(locale: SupportedLocale, store: StoreLanguages): string {
   return locale === store.defaultLocale ? '' : `/${locale}`;
+}
+
+/**
+ * Tells whether a store shows nothing but one page: its password (P3-06d), or "back soon"
+ * while billing has closed it (P5-12).
+ *
+ * @param store - The public store.
+ * @param store.locked - Whether it asks for its password.
+ * @param store.closed - Whether billing closed it.
+ * @returns True when shut.
+ */
+export function isStoreShut(store: {
+  readonly locked: boolean;
+  readonly closed: boolean;
+}): boolean {
+  return store.locked || store.closed;
 }

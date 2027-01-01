@@ -32,7 +32,12 @@ import {
   buildStoreStructuredData,
   encodeStructuredData,
 } from './seo.ts';
-import { buildLocalePrefix, readStorefrontRoute, type ThemePageName } from './routes.ts';
+import {
+  buildLocalePrefix,
+  isStoreShut,
+  readStorefrontRoute,
+  type ThemePageName,
+} from './routes.ts';
 import { chooseInitialVariant, describeOptionChoices } from './variant-selection.ts';
 import {
   buildAccentStyle,
@@ -372,15 +377,17 @@ export async function renderStorefrontPage(
   const links: PageLinks = { prefix: buildLocalePrefix(locale, store) };
   const choice = { locale, market: store.market.country };
   const listRelated = () => api.listProducts(store.id, { ...choice, pageSize: RELATED_COUNT + 1 });
-  // A locked store reads nothing but itself: its password page (P3-06d).
-  const collections = store.locked ? Promise.resolve(null) : api.listCollections(store.id, choice);
+  // A locked store reads nothing but itself: its password page (P3-06d), or "back soon".
+  const collections = isStoreShut(store)
+    ? Promise.resolve(null)
+    : api.listCollections(store.id, choice);
   const translateTitle = (key: string, values: Readonly<Record<string, string | number>> = {}) =>
     translateThemeText(theme, locale, key, values);
   const buildRelatedCards = (page: StorefrontProductPage | null, skip?: string) =>
     (page?.items ?? [])
       .filter((card) => card.handle !== skip)
       .slice(0, RELATED_COUNT)
-      .map((card: StorefrontProductCard) => addProductUrl(links, card));
+      .map((card) => addProductUrl(links, card));
   const buildNotFoundPage = async (): Promise<PageContent> => ({
     page: '404',
     status: 404,
@@ -389,6 +396,10 @@ export async function renderStorefrontPage(
   });
 
   const readPage = async (): Promise<PageContent> => {
+    // Closed by billing (P5-12, 78): "back soon" on every path, for the owner to reopen.
+    if (store.closed) {
+      return { page: 'closed', status: 503, title: store.name, objects: {} };
+    }
     if (store.locked) {
       return {
         page: 'password',
@@ -580,6 +591,7 @@ export async function renderStorefrontPage(
       // Suggestions are JSON, answered by the handler before any page; never a page here.
       case 'suggest':
       case 'password':
+      case 'closed':
       case '404':
         return buildNotFoundPage();
     }
@@ -598,7 +610,10 @@ export async function renderStorefrontPage(
   const accentStyle = buildAccentStyle(store.theme.settings.accent);
   // What search engines read (P3-09): only a public page of the published theme is indexed.
   const indexed =
-    content.status === 200 && content.noindex !== true && !store.theme.preview && !store.locked;
+    content.status === 200 &&
+    content.noindex !== true &&
+    !store.theme.preview &&
+    !isStoreShut(store);
   const seoLinks = buildPageLinks(url, route.path, locale, store);
   const homeUrl = buildPageLinks(new URL('/', url), '/', locale, store).canonical;
   const structuredData = indexed
@@ -665,8 +680,9 @@ export async function renderStorefrontPage(
       ...content.objects,
     },
     accentStyle,
-    // The password page and the checkout (30) stand alone, without the store's header.
-    content.page !== 'password' && content.page !== 'checkout',
+    // The password and "back soon" pages and the checkout (30) stand alone, without the
+    // store's header.
+    content.page !== 'password' && content.page !== 'closed' && content.page !== 'checkout',
   );
   return {
     status: content.status,

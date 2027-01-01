@@ -26,6 +26,7 @@ import mainCollection from './sections/main-collection.liquid';
 import mainAccount from './sections/main-account.liquid';
 import mainOrder from './sections/main-order.liquid';
 import mainPage from './sections/main-page.liquid';
+import mainClosed from './sections/main-closed.liquid';
 import mainPassword from './sections/main-password.liquid';
 import mainProduct from './sections/main-product.liquid';
 import mainSearch from './sections/main-search.liquid';
@@ -56,6 +57,7 @@ import indexTemplate from './templates/index.json' with { type: 'json' };
 import accountTemplate from './templates/account.json' with { type: 'json' };
 import orderTemplate from './templates/order.json' with { type: 'json' };
 import pageTemplate from './templates/page.json' with { type: 'json' };
+import closedTemplate from './templates/closed.json' with { type: 'json' };
 import passwordTemplate from './templates/password.json' with { type: 'json' };
 import productTemplate from './templates/product.json' with { type: 'json' };
 import searchTemplate from './templates/search.json' with { type: 'json' };
@@ -98,6 +100,7 @@ export const DEFAULT_THEME: Theme = {
     'sections/featured-products.liquid': featuredProducts,
     'sections/main-collection.liquid': mainCollection,
     'sections/main-page.liquid': mainPage,
+    'sections/main-closed.liquid': mainClosed,
     'sections/main-password.liquid': mainPassword,
     'sections/main-product.liquid': mainProduct,
     'sections/main-search.liquid': mainSearch,
@@ -131,6 +134,7 @@ export const DEFAULT_THEME: Theme = {
     product: productTemplate,
     page: pageTemplate,
     password: passwordTemplate,
+    closed: closedTemplate,
     search: searchTemplate,
     cart: cartTemplate,
     checkout: checkoutTemplate,

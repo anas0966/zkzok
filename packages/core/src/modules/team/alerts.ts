@@ -23,19 +23,22 @@ export interface StoreAlertRecipient {
  * @param client - The database client.
  * @param storeId - The store.
  * @param area - The area the alert is about (`orders`, `products`).
- * @returns The recipients, or none for a store shoppers cannot see.
+ * @param knownAccountId - The store's account when the caller knows it (billing, P5-12: a
+ *   store closed for its subscription is not public, and its people still hear of it).
+ * @returns The recipients, or none for a store shoppers cannot see (without an account given).
  * @see resolveStoreAccess - each member's access, as the admin checks it.
  */
 export async function listStoreAlertRecipients(
   client: DatabaseClient,
   storeId: string,
   area: PermissionArea,
+  knownAccountId?: string,
 ): Promise<StoreAlertRecipient[]> {
-  const account = await runInPublicStoreContext(client, storeId, (tx) =>
-    readPublicStoreAccount(tx),
-  );
-  if (!account) return [];
-  const members = await listAccountMemberRoles(client, account.accountId);
+  const accountId =
+    knownAccountId ??
+    (await runInPublicStoreContext(client, storeId, (tx) => readPublicStoreAccount(tx)))?.accountId;
+  if (!accountId) return [];
+  const members = await listAccountMemberRoles(client, accountId);
   const reached: string[] = [];
   for (const member of members) {
     const access = await resolveStoreAccess(client, member.userId, storeId);

@@ -883,7 +883,7 @@ function ProductImportScreen(): React.JSX.Element {
   const loaded = record.data;
   useEffect(() => {
     if (!loaded) return;
-    const fields = loaded.columns.map((column) => column.field ?? null);
+    const fields = loaded.columns.map((column) => column.field);
     setMapping(fields);
     if (loaded.status === 'analyzed') setSuggested(fields);
     if (loaded.source && loaded.source !== 'generic') setSource(loaded.source);

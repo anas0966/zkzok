@@ -387,7 +387,7 @@ async function startBilledPeriod(
   const charge = await runInvoiceCharge(tx, gateway, invoice, subscription, now);
   if (charge?.status === 'succeeded') {
     await startPaidPeriod(tx, subscription, invoice, now);
-    await notify({ kind: 'paid', ...readNoticeTarget(subscription), invoiceId: invoice.id });
+    await notify({ kind: 'paid', ...readNoticeTarget(subscription), invoiceId: invoice.id }, tx);
     return;
   }
   await tx
@@ -398,7 +398,7 @@ async function startBilledPeriod(
     .update(billingInvoices)
     .set({ failedAt: now, dunningSteps: 1 })
     .where(eq(billingInvoices.id, invoice.id));
-  await notify({ kind: 'failed', ...readNoticeTarget(subscription), invoiceId: invoice.id });
+  await notify({ kind: 'failed', ...readNoticeTarget(subscription), invoiceId: invoice.id }, tx);
 }
 
 /**
@@ -469,19 +469,22 @@ async function runDunningStep(
         .from(billingInvoices)
         .where(eq(billingInvoices.id, invoice.id));
       if (paid) await startPaidPeriod(tx, subscription, paid, now);
-      await notify({ kind: 'paid', ...readNoticeTarget(subscription), invoiceId: invoice.id });
+      await notify({ kind: 'paid', ...readNoticeTarget(subscription), invoiceId: invoice.id }, tx);
     } else {
-      await notify({
-        kind: 'retryFailed',
-        ...readNoticeTarget(subscription),
-        invoiceId: invoice.id,
-      });
+      await notify(
+        {
+          kind: 'retryFailed',
+          ...readNoticeTarget(subscription),
+          invoiceId: invoice.id,
+        },
+        tx,
+      );
     }
   } else if (due.step === 'lock') {
     await closeStore(tx, subscription, 'locked', 'unpaid', now);
-    await notify({ kind: 'locked', ...readNoticeTarget(subscription), invoiceId: invoice.id });
+    await notify({ kind: 'locked', ...readNoticeTarget(subscription), invoiceId: invoice.id }, tx);
   } else {
-    await notify({ kind: 'failed', ...readNoticeTarget(subscription), invoiceId: invoice.id });
+    await notify({ kind: 'failed', ...readNoticeTarget(subscription), invoiceId: invoice.id }, tx);
   }
   return due.step;
 }
@@ -515,7 +518,7 @@ export async function runSubscriptionStep(
     const card = await findChargeableCard(tx, subscription);
     if (!card) {
       await closeStore(tx, subscription, 'locked', 'trialEnded', now);
-      await notify({ kind: 'trialEnded', ...readNoticeTarget(subscription), invoiceId: null });
+      await notify({ kind: 'trialEnded', ...readNoticeTarget(subscription), invoiceId: null }, tx);
       return 'trialEnded';
     }
     await startBilledPeriod(
@@ -589,7 +592,7 @@ export async function runSubscriptionPayment(
     if (charge?.status === 'succeeded') {
       const [paid] = await tx.select().from(billingInvoices).where(eq(billingInvoices.id, open.id));
       if (paid) await startPaidPeriod(tx, subscription, paid, now);
-      await notify({ kind: 'paid', ...readNoticeTarget(subscription), invoiceId: open.id });
+      await notify({ kind: 'paid', ...readNoticeTarget(subscription), invoiceId: open.id }, tx);
     }
     return charge;
   }
@@ -605,7 +608,7 @@ export async function runSubscriptionPayment(
   const charge = await runInvoiceCharge(tx, gateway, invoice, reopened, now);
   if (charge?.status === 'succeeded') {
     await startPaidPeriod(tx, reopened, invoice, now);
-    await notify({ kind: 'paid', ...readNoticeTarget(subscription), invoiceId: invoice.id });
+    await notify({ kind: 'paid', ...readNoticeTarget(subscription), invoiceId: invoice.id }, tx);
   } else {
     // The new invoice stays open for the next try; the store stays closed.
     await tx
@@ -666,6 +669,6 @@ export async function recordWebhookCharge(
     .where(eq(billingInvoices.id, invoice.id))
     .returning();
   if (paid) await startPaidPeriod(tx, subscription, paid, now);
-  await notify({ kind: 'paid', ...readNoticeTarget(subscription), invoiceId: invoice.id });
+  await notify({ kind: 'paid', ...readNoticeTarget(subscription), invoiceId: invoice.id }, tx);
   return 'paid';
 }

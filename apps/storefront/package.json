@@ -20,7 +20,7 @@
     "@zkzok/core": "workspace:*",
     "@zkzok/i18n": "workspace:*",
     "@zkzok/ui": "workspace:*",
-    "liquidjs": "10.31.1"
+    "liquidjs": "10.31.2"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

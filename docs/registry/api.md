@@ -135,7 +135,7 @@ createApiBillingSetup(config: ApiConfig, database: DatabaseClient): {
 }
 ```
 
-- **File:** `apps/api/src/billing-setup.ts:26`
+- **File:** `apps/api/src/billing-setup.ts:30`
 - **Param `config`:** The API's settings.
 - **Param `database`:** The database client.
 - **Returns:** The gateway with where notices go, the webhook, and the simulator's page while it plays the gateway; all absent without a gateway.

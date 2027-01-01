@@ -290,7 +290,7 @@ Archives a store (screen 07, owners only): it leaves the lists until restored.
 archiveAccountStore(storeId: string): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:209`
+- **File:** `apps/admin/src/setup-api.ts:219`
 - **Param `storeId`:** The store.
 - **Returns:** The store.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
@@ -1205,7 +1205,7 @@ Asks whether an address is free (rules and the platform-wide registry).
 checkSubdomain(subdomain: string): Promise<ResultOf<typeof SUBDOMAIN_AVAILABILITY>['subdomainAvailability']>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:139`
+- **File:** `apps/admin/src/setup-api.ts:149`
 - **Param `subdomain`:** The typed address.
 - **Returns:** The normalised address and why it cannot be used, `null` when free.
 - **Throws:** GraphqlRequestError e.g. `RATE_LIMITED`.
@@ -2691,7 +2691,7 @@ Lists the signed-in person's stores (the guard sends people without one to the w
 fetchMyStores(): Promise<readonly SetupStore[]>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:93`
+- **File:** `apps/admin/src/setup-api.ts:96`
 - **Returns:** The stores, oldest first.
 - **Throws:** GraphqlRequestError when signed out or unreachable.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -2787,13 +2787,13 @@ fetchSession(): Promise<SessionUser | null>
 
 ### `fetchSetupOptions`
 
-Reads the plans, trial length and store domain.
+Reads the plans (at their published prices), trial length and store domain.
 
 ```ts
 fetchSetupOptions(): Promise<SetupOptions>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:127`
+- **File:** `apps/admin/src/setup-api.ts:130`
 - **Returns:** The setup options.
 - **Throws:** GraphqlRequestError when unreachable.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -2807,7 +2807,7 @@ Reads one of the person's stores.
 fetchSetupStore(id: string): Promise<SetupStore | null>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:116`
+- **File:** `apps/admin/src/setup-api.ts:119`
 - **Param `id`:** The store.
 - **Returns:** The store, or `null` when it is not theirs.
 - **Throws:** GraphqlRequestError when unreachable.
@@ -6281,7 +6281,7 @@ Restores an archived store (screen 07, owners only).
 restoreAccountStore(storeId: string): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:221`
+- **File:** `apps/admin/src/setup-api.ts:231`
 - **Param `storeId`:** The store.
 - **Returns:** The store.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
@@ -6540,7 +6540,7 @@ Screen 03: creates the store, or saves its details when it exists.
 saveStoreDetails(input: StoreDetails, storeId?: string, accountId?: string): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:155`
+- **File:** `apps/admin/src/setup-api.ts:165`
 - **Param `input`:** The details.
 - **Param `storeId`:** The store when editing it.
 - **Param `accountId`:** For a new store: the account to add it to (one the person owns).
@@ -6557,7 +6557,7 @@ Screen 04: saves languages, currencies and markets.
 saveStoreMarkets(storeId: string, input: StoreMarkets): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:176`
+- **File:** `apps/admin/src/setup-api.ts:186`
 - **Param `storeId`:** The store.
 - **Param `input`:** Markets.
 - **Returns:** The store, now at the plan step.
@@ -6573,7 +6573,7 @@ Screen 05: records the plan and starts the trial.
 saveStorePlan(storeId: string, plan: StorePlanId, billingInterval: BillingInterval): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:190`
+- **File:** `apps/admin/src/setup-api.ts:200`
 - **Param `storeId`:** The store.
 - **Param `plan`:** The plan.
 - **Param `billingInterval`:** Monthly or yearly.
@@ -7091,7 +7091,7 @@ Sends the person's stores read from the early entry (P4-01); `fetchMyStores` the
 startMyStoresReadEarly(): void
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:105`
+- **File:** `apps/admin/src/setup-api.ts:108`
 - **Returns:** Nothing; the answer waits for `fetchMyStores`.
 - **Calls:** [`admin.startGraphqlRequestEarly`](admin.md#startgraphqlrequestearly)
 - **Called by:** [`admin.startFirstScreenLoads`](admin.md#startfirstscreenloads)
@@ -8226,7 +8226,7 @@ Screen 08: the account's subscriptions. Needs "payouts & billing: view" on the a
 SubscriptionsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/subscriptions-page.tsx:88`
+- **File:** `apps/admin/src/subscriptions-page.tsx:89`
 - **Returns:** The page.
 - **Calls:** [`admin.calculateStoreMonthlyUsd`](admin.md#calculatestoremonthlyusd), [`admin.useAccountStores`](admin.md#useaccountstores), [`i18n.formatDate`](i18n.md#formatdate), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess), [`stores.calculateNextRenewal`](stores.md#calculatenextrenewal)
 - **Called by:** —

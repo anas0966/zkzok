@@ -111,7 +111,7 @@ recordOutboxEvent(tx: TenantTransaction, storeId: string, event: OutboxEventInpu
 - **Returns:** The event's id.
 - **Throws:** Error for a malformed kind, a payload too big, or another store.
 - **Calls:** [`events.isOutboxEventKind`](events.md#isoutboxeventkind)
-- **Called by:** [`cart.requestCartReminder`](cart.md#requestcartreminder), [`orders.applyCardPaymentToOrder`](orders.md#applycardpaymenttoorder), [`orders.applyOrderReturn`](orders.md#applyorderreturn), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode), [`orders.createOrder`](orders.md#createorder), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.markLockedFulfillmentDelivered`](orders.md#marklockedfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook)
+- **Called by:** [`billing.recordBillingNotice`](billing.md#recordbillingnotice), [`cart.requestCartReminder`](cart.md#requestcartreminder), [`orders.applyCardPaymentToOrder`](orders.md#applycardpaymenttoorder), [`orders.applyOrderReturn`](orders.md#applyorderreturn), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode), [`orders.createOrder`](orders.md#createorder), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.markLockedFulfillmentDelivered`](orders.md#marklockedfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook)
 - **See:** `reserveOutboxDeliveries` — the worker's side.
 
 ### `registerOutboxConsumer`

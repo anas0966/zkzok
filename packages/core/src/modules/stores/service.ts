@@ -537,6 +537,8 @@ export interface StoreBillingFacts {
   readonly id: string;
   readonly accountId: string;
   readonly name: string;
+  /** The store's language: its owner's emails about billing are in it (P5-12). */
+  readonly defaultLanguage: Store['defaultLanguage'];
   readonly setupStep: string;
   readonly plan: Store['plan'];
   readonly billingInterval: Store['billingInterval'];
@@ -561,6 +563,7 @@ export async function readStoreBillingFacts(
       id: stores.id,
       accountId: stores.accountId,
       name: stores.name,
+      defaultLanguage: stores.defaultLanguage,
       setupStep: stores.setupStep,
       plan: stores.plan,
       billingInterval: stores.billingInterval,

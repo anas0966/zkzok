@@ -22,7 +22,12 @@ import {
   startProductIndexer,
   type ProductIndexer,
 } from '@zkzok/core/search';
-import { createSimulatedBillingGateway, startBillingWorker } from '@zkzok/core/billing';
+import {
+  createBillingEmailConsumer,
+  createSimulatedBillingGateway,
+  recordBillingNotice,
+  startBillingWorker,
+} from '@zkzok/core/billing';
 import { createSmtpMailer } from '@zkzok/core/mail';
 import { createMessageConsumers } from '@zkzok/core/messages';
 import {
@@ -122,7 +127,7 @@ export async function startJobWorker(
   }
   // Subscriptions renewed, charged and followed up every five minutes (P5-12, ADR-0035): the
   // platform's Stripe account with its key, else the simulator while PAYMENT_SIMULATOR is on.
-  // The owner's emails arrive with part 2; until then the notices are dropped.
+  // The owner's notices go to the outbox with each change; `billing-emails` sends them.
   const billingGateway = config.STRIPE_BILLING_SECRET_KEY
     ? createStripeBillingGateway({
         secretKey: config.STRIPE_BILLING_SECRET_KEY,
@@ -135,7 +140,7 @@ export async function startJobWorker(
         })
       : null;
   const billing = billingGateway
-    ? await startBillingWorker(database, billingGateway, () => Promise.resolve())
+    ? await startBillingWorker(database, billingGateway, recordBillingNotice)
     : null;
   if (!billing) console.warn('No billing gateway: subscriptions are not charged.');
   // Pending domains are checked every few minutes (P3-08a, ADR-0026).
@@ -180,6 +185,10 @@ export async function startJobWorker(
           platformFrom: config.MAIL_FROM,
         })
       : [];
+  // The owner's billing emails (P5-12): receipts and reminders, in the store's language.
+  if (mailer && config.APP_URL) {
+    consumers.push(createBillingEmailConsumer({ database, mailer, adminUrl: config.APP_URL }));
+  }
   if (consumers.length === 0)
     console.warn(
       'SMTP_URL, APP_URL or AUTH_SECRET is not set: the stores send no order messages or alerts.',

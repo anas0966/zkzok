@@ -1,9 +1,11 @@
 // Redirects and preferences in the Worker (docs/tasks/P3-06d-redirects-preferences.md): a
 // path no page answers follows its redirect (keeping the query), a page that exists is never
 // redirected, the home page's listing and share image, and a password-protected store: its
-// page, a wrong or limited attempt, the access cookie, and the merchant's preview.
+// page, a wrong or limited attempt, the access cookie, and the merchant's preview; and a store
+// its owner's subscription closed (P5-12): "back soon" everywhere, and nothing taken.
 import { describe, expect, it } from 'vitest';
 import { handleStorefrontRequest } from '../src/handler.ts';
+import { isStoreShut } from '../src/routes.ts';
 import { createFakeHostTable, STORE_ID } from './fake-hosts.ts';
 import {
   ACCESS_TOKEN,
@@ -14,6 +16,7 @@ import {
 } from './fake-platform-api.ts';
 
 const OPEN_STORE = 'f0000000-0000-4000-8000-000000000001';
+const CLOSED_STORE = 'f0000000-0000-4000-8000-000000000002';
 const shareImage = {
   id: 'img-share',
   alt: '',
@@ -43,11 +46,18 @@ const api = createFakePlatformApi({
     collections: [],
     redirects: { '/shop/summer-sale': '/collections/sale', '/': '/never' },
   },
+  // Closed by its owner's subscription (P5-12).
+  [CLOSED_STORE]: {
+    store: { ...buildFakeStore(CLOSED_STORE, 'Home Goods'), closed: true },
+    products: [],
+    collections: [],
+  },
 });
 const env = {
   STORE_HOSTS: createFakeHostTable({
     'locked.example': { storeId: STORE_ID, primaryHost: 'locked.example', defaultLocale: 'ar' },
     'open.example': { storeId: OPEN_STORE, primaryHost: 'open.example', defaultLocale: 'ar' },
+    'closed.example': { storeId: CLOSED_STORE, primaryHost: 'closed.example', defaultLocale: 'ar' },
   }),
   API_ORIGIN: 'https://api.test',
   STOREFRONT_API_TOKEN: TOKEN,
@@ -134,5 +144,33 @@ describe('a password-protected store', () => {
       }).toString(),
     });
     expect(outside.response.headers.get('location')).toBe('/');
+  });
+});
+
+describe('a closed store', () => {
+  it('shows “back soon” on every path, never indexed nor kept', async () => {
+    for (const path of ['/', '/products/shirt', '/collections/all', '/cart']) {
+      const page = await send(`https://closed.example${path}`);
+      expect(page.response.status).toBe(503);
+      expect(page.html).toMatch(/We’ll be back soon|نعود قريبًا/u);
+      expect(page.html).not.toContain('class="header__nav"');
+      expect(page.response.headers.get('x-robots-tag')).toBe('noindex');
+    }
+  });
+
+  it('takes nothing in its cart, and keeps robots out', async () => {
+    const added = await send('https://closed.example/cart/add', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Origin: 'https://closed.example',
+      },
+      body: new URLSearchParams({ id: 'variant-1', quantity: '1' }).toString(),
+    });
+    expect(added.response.status).toBe(303);
+    expect(added.response.headers.get('location')).toBe('/');
+    const robots = await send('https://closed.example/robots.txt');
+    expect(robots.html).toBe('User-agent: *\nDisallow: /\n');
+    expect(isStoreShut({ locked: false, closed: false })).toBe(false);
   });
 });

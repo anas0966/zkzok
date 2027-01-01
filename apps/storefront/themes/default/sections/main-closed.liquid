@@ -1,0 +1,9 @@
+{%- comment -%}
+  A store its owner's subscription closed (P5-12, 78): its name and "back soon", on every
+  path, until a plan or a payment opens it again. Nothing is sold meanwhile.
+{%- endcomment -%}
+<div class="page-width password-page">
+  <p class="password-page__store">{{ shop.name }}</p>
+  <h1 class="heading-2">{{ 'closed.title' | t }}</h1>
+  <p class="password-page__message">{{ 'closed.body' | t }}</p>
+</div>

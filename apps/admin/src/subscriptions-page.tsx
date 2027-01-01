@@ -1,7 +1,7 @@
 /**
- * Subscriptions (Figma 08), read-only until billing (phase 5): the monthly total, the next
- * charge, active stores, and each store's plan, status, renewal and amount, shown monthly
- * or yearly. Invoices, payment methods, coupons and the billing address arrive with billing.
+ * Subscriptions (Figma 08): the monthly total, the next charge, active stores, and each
+ * store's plan, status, renewal and amount, shown monthly or yearly. Each store leads to its
+ * Plan & billing page (39, P5-12), where its card, invoices and plan change.
  * @module admin
  */
 import { hasAccess } from '@zkzok/core/permissions/catalog';
@@ -24,6 +24,7 @@ import {
   TableRow,
   type IconName,
 } from '@zkzok/ui';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import {
   StoreStatusBadge,
@@ -186,7 +187,14 @@ export function SubscriptionsPage(): React.JSX.Element {
                   <TableRow key={store.id}>
                     <TableCell>
                       <div className="flex flex-col">
-                        <span>{store.name}</span>
+                        {/* Its plan, card and invoices are on its Plan & billing page (39). */}
+                        <Link
+                          to="/s/$storeId/settings/billing"
+                          params={{ storeId: store.id }}
+                          className="w-fit underline-offset-4 hover:underline"
+                        >
+                          {store.name}
+                        </Link>
                         <span className="text-body-small text-muted-foreground" dir="ltr">
                           {store.address}
                         </span>

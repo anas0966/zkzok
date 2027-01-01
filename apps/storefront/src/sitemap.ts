@@ -6,7 +6,7 @@
  */
 import type { SitemapKind } from '@zkzok/core/online-store';
 import type { PlatformApiClient, PlatformStore } from './platform-api.ts';
-import { buildLocalePrefix, type StoreLanguages } from './routes.ts';
+import { buildLocalePrefix, isStoreShut, type StoreLanguages } from './routes.ts';
 
 /** The robots file's path. */
 export const ROBOTS_PATH = '/robots.txt';
@@ -177,12 +177,12 @@ export async function readSearchEngineFile(
     return {
       status: 200,
       contentType: 'text/plain; charset=utf-8',
-      body: renderRobotsTxt(url.origin, store.locked),
+      body: renderRobotsTxt(url.origin, isStoreShut(store)),
     };
   }
   const file = readSitemapFile(url.pathname);
   if (!file) return null;
-  if (store.locked) return notFound;
+  if (isStoreShut(store)) return notFound;
   const sitemap = await api.listSitemapEntries(
     store.id,
     file.kind === 'index' ? 'products' : file.kind,

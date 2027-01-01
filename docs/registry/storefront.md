@@ -2,7 +2,7 @@
 
 # Module `storefront`
 
-87 functions · calls into: i18n, online-store, stores, ui
+88 functions · calls into: i18n, online-store, stores, ui
 
 ### `buildAccentStyle`
 
@@ -86,7 +86,7 @@ The path prefix of a language: none for the store's default.
 buildLocalePrefix(locale: SupportedLocale, store: StoreLanguages): string
 ```
 
-- **File:** `apps/storefront/src/routes.ts:215`
+- **File:** `apps/storefront/src/routes.ts:216`
 - **Param `locale`:** The language.
 - **Param `store`:** The store's languages.
 - **Returns:** `''` or `/<locale>`.
@@ -696,7 +696,7 @@ handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fe
 - **Param `fetcher`:** The fetch the API client uses (the runtime's; tests pass a fake).
 - **Param `edge`:** The edge cache (P3-07, ADR-0025): pages everyone sees are kept there under the store's version. Without it every page is rendered.
 - **Returns:** The response.
-- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`online-store.listTrackerSources`](online-store.md#listtrackersources), [`storefront.buildCartCookies`](storefront.md#buildcartcookies), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildPageCacheKey`](storefront.md#buildpagecachekey), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.buildStoreAccessCookie`](storefront.md#buildstoreaccesscookie), [`storefront.buildThemePreviewCookie`](storefront.md#buildthemepreviewcookie), [`storefront.canCartCheckout`](storefront.md#cancartcheckout), [`storefront.createAccountApiClient`](storefront.md#createaccountapiclient), [`storefront.createCartApiClient`](storefront.md#createcartapiclient), [`storefront.createCheckoutApiClient`](storefront.md#createcheckoutapiclient), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.describeCartEstimate`](storefront.md#describecartestimate), [`storefront.describeCartForTheme`](storefront.md#describecartfortheme), [`storefront.handleAccountRequest`](storefront.md#handleaccountrequest), [`storefront.handleCartAction`](storefront.md#handlecartaction), [`storefront.handleCartReminderLink`](storefront.md#handlecartreminderlink), [`storefront.handleCheckoutRequest`](storefront.md#handlecheckoutrequest), [`storefront.handleOrderRequest`](storefront.md#handleorderrequest), [`storefront.handleStoreUpdatesRequest`](storefront.md#handlestoreupdatesrequest), [`storefront.isAccountPath`](storefront.md#isaccountpath), [`storefront.isCartPath`](storefront.md#iscartpath), [`storefront.isCheckoutPath`](storefront.md#ischeckoutpath), [`storefront.isPageCacheable`](storefront.md#ispagecacheable), [`storefront.isSameOriginPost`](storefront.md#issameoriginpost), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readCachedPage`](storefront.md#readcachedpage), [`storefront.readCartDestination`](storefront.md#readcartdestination), [`storefront.readCartNotice`](storefront.md#readcartnotice), [`storefront.readCartReminderLink`](storefront.md#readcartreminderlink), [`storefront.readCartShopper`](storefront.md#readcartshopper), [`storefront.readCustomerSessionCookie`](storefront.md#readcustomersessioncookie), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readSearchEngineFile`](storefront.md#readsearchenginefile), [`storefront.readSignedInCustomer`](storefront.md#readsignedincustomer), [`storefront.readStoreAccessToken`](storefront.md#readstoreaccesstoken), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStoreVersion`](storefront.md#readstoreversion), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage), [`storefront.savePageInCache`](storefront.md#savepageincache)
+- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`online-store.listTrackerSources`](online-store.md#listtrackersources), [`storefront.buildCartCookies`](storefront.md#buildcartcookies), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildPageCacheKey`](storefront.md#buildpagecachekey), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.buildStoreAccessCookie`](storefront.md#buildstoreaccesscookie), [`storefront.buildThemePreviewCookie`](storefront.md#buildthemepreviewcookie), [`storefront.canCartCheckout`](storefront.md#cancartcheckout), [`storefront.createAccountApiClient`](storefront.md#createaccountapiclient), [`storefront.createCartApiClient`](storefront.md#createcartapiclient), [`storefront.createCheckoutApiClient`](storefront.md#createcheckoutapiclient), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.describeCartEstimate`](storefront.md#describecartestimate), [`storefront.describeCartForTheme`](storefront.md#describecartfortheme), [`storefront.handleAccountRequest`](storefront.md#handleaccountrequest), [`storefront.handleCartAction`](storefront.md#handlecartaction), [`storefront.handleCartReminderLink`](storefront.md#handlecartreminderlink), [`storefront.handleCheckoutRequest`](storefront.md#handlecheckoutrequest), [`storefront.handleOrderRequest`](storefront.md#handleorderrequest), [`storefront.handleStoreUpdatesRequest`](storefront.md#handlestoreupdatesrequest), [`storefront.isAccountPath`](storefront.md#isaccountpath), [`storefront.isCartPath`](storefront.md#iscartpath), [`storefront.isCheckoutPath`](storefront.md#ischeckoutpath), [`storefront.isPageCacheable`](storefront.md#ispagecacheable), [`storefront.isSameOriginPost`](storefront.md#issameoriginpost), [`storefront.isStoreShut`](storefront.md#isstoreshut), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readCachedPage`](storefront.md#readcachedpage), [`storefront.readCartDestination`](storefront.md#readcartdestination), [`storefront.readCartNotice`](storefront.md#readcartnotice), [`storefront.readCartReminderLink`](storefront.md#readcartreminderlink), [`storefront.readCartShopper`](storefront.md#readcartshopper), [`storefront.readCustomerSessionCookie`](storefront.md#readcustomersessioncookie), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readSearchEngineFile`](storefront.md#readsearchenginefile), [`storefront.readSignedInCustomer`](storefront.md#readsignedincustomer), [`storefront.readStoreAccessToken`](storefront.md#readstoreaccesstoken), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStoreVersion`](storefront.md#readstoreversion), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage), [`storefront.savePageInCache`](storefront.md#savepageincache)
 - **Called by:** —
 - **See:** `createPlatformApiClient` — the store's read.
 - **See:** `normalizeRequestHost` — the host rules.
@@ -823,6 +823,22 @@ isSameOriginPost(request: Request, url: URL): boolean
 - **Returns:** Whether it may change the cart.
 - **Calls:** —
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
+### `isStoreShut`
+
+Tells whether a store shows nothing but one page: its password (P3-06d), or "back soon" while billing has closed it (P5-12).
+
+```ts
+isStoreShut(store: { readonly locked: boolean; readonly closed: boolean; }): boolean
+```
+
+- **File:** `apps/storefront/src/routes.ts:229`
+- **Param `store`:** The public store.
+- **Param `store.locked`:** Whether it asks for its password.
+- **Param `store.closed`:** Whether billing closed it.
+- **Returns:** True when shut.
+- **Calls:** —
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest), [`storefront.readSearchEngineFile`](storefront.md#readsearchenginefile), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 
 ### `normalizeRequestHost`
 
@@ -984,7 +1000,7 @@ Reads the language a path's prefix names, before the store's languages are known
 readPathLocale(pathname: string): SupportedLocale | undefined
 ```
 
-- **File:** `apps/storefront/src/routes.ts:114`
+- **File:** `apps/storefront/src/routes.ts:115`
 - **Param `pathname`:** The request path.
 - **Returns:** The prefix's language, or undefined without one.
 - **Calls:** [`i18n.isSupportedLocale`](i18n.md#issupportedlocale)
@@ -1037,7 +1053,7 @@ readSearchEngineFile(api: PlatformApiClient, store: PlatformStore, url: URL): Pr
 - **Param `url`:** The request's address (on the store's primary host).
 - **Returns:** The file, or null when the path is not one of them.
 - **Throws:** PlatformApiUnavailableError when the platform cannot answer.
-- **Calls:** [`storefront.readSitemapFile`](storefront.md#readsitemapfile), [`storefront.renderRobotsTxt`](storefront.md#renderrobotstxt), [`storefront.renderSitemapFile`](storefront.md#rendersitemapfile), [`storefront.renderSitemapIndex`](storefront.md#rendersitemapindex)
+- **Calls:** [`storefront.isStoreShut`](storefront.md#isstoreshut), [`storefront.readSitemapFile`](storefront.md#readsitemapfile), [`storefront.renderRobotsTxt`](storefront.md#renderrobotstxt), [`storefront.renderSitemapFile`](storefront.md#rendersitemapfile), [`storefront.renderSitemapIndex`](storefront.md#rendersitemapindex)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 - **See:** `renderRobotsTxt` — the robots file.
 - **See:** `renderSitemapIndex` — the index.
@@ -1127,7 +1143,7 @@ Reads the page and language of a storefront path. Anything else (an unknown path
 readStorefrontRoute(pathname: string, store: StoreLanguages): StorefrontRoute
 ```
 
-- **File:** `apps/storefront/src/routes.ts:164`
+- **File:** `apps/storefront/src/routes.ts:165`
 - **Param `pathname`:** The request path.
 - **Param `store`:** The store's languages.
 - **Returns:** The route.
@@ -1265,7 +1281,7 @@ Reads a store's page: the page's data and its template. A product, collection or
 renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, options: StorefrontPageOptions = {}): Promise<StorefrontPage>
 ```
 
-- **File:** `apps/storefront/src/storefront-pages.ts:362`
+- **File:** `apps/storefront/src/storefront-pages.ts:367`
 - **Param `api`:** The platform API client.
 - **Param `theme`:** The store's theme.
 - **Param `store`:** The public store.
@@ -1273,7 +1289,7 @@ renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore,
 - **Param `options`:** A preview token (a hidden content page shows when the platform accepts it), and a failed password attempt. A locked store shows its password page (P3-06d).
 - **Returns:** The page.
 - **Throws:** PlatformApiUnavailableError when the platform cannot answer.
-- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildBreadcrumbData`](storefront.md#buildbreadcrumbdata), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildMarketChoiceUrl`](storefront.md#buildmarketchoiceurl), [`storefront.buildNavigation`](storefront.md#buildnavigation), [`storefront.buildPageLinks`](storefront.md#buildpagelinks), [`storefront.buildProductStructuredData`](storefront.md#buildproductstructureddata), [`storefront.buildStoreStructuredData`](storefront.md#buildstorestructureddata), [`storefront.describeCollectionFilters`](storefront.md#describecollectionfilters), [`storefront.encodeStructuredData`](storefront.md#encodestructureddata), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
+- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildBreadcrumbData`](storefront.md#buildbreadcrumbdata), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildMarketChoiceUrl`](storefront.md#buildmarketchoiceurl), [`storefront.buildNavigation`](storefront.md#buildnavigation), [`storefront.buildPageLinks`](storefront.md#buildpagelinks), [`storefront.buildProductStructuredData`](storefront.md#buildproductstructureddata), [`storefront.buildStoreStructuredData`](storefront.md#buildstorestructureddata), [`storefront.describeCollectionFilters`](storefront.md#describecollectionfilters), [`storefront.encodeStructuredData`](storefront.md#encodestructureddata), [`storefront.isStoreShut`](storefront.md#isstoreshut), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 - **See:** `readStorefrontRoute` — which page a path asks for.
 - **See:** `renderThemePage` — the rendering.

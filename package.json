@@ -62,15 +62,15 @@
     "autocannon": "9.0.0",
     "dependency-cruiser": "18.9.1",
     "eslint": "10.17.0",
-    "eslint-plugin-jsdoc": "65.10.2",
+    "eslint-plugin-jsdoc": "65.11.0",
     "globals": "17.15.1",
-    "jscpd": "5.4.4",
-    "knip": "6.58.0",
+    "jscpd": "5.5.0",
+    "knip": "6.59.0",
     "lefthook": "2.3.3",
     "prettier": "^3.10.3",
-    "turbo": "2.11.17",
+    "turbo": "2.11.18",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.77.0",
+    "typescript-eslint": "8.79.0",
     "vitest": "5.1.2"
   }
 }

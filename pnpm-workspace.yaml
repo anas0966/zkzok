@@ -30,3 +30,10 @@ allowBuilds:
 overrides:
   # GHSA-67mh-4wv8-2f99: esbuild <=0.24.2, reached via drizzle-kit > @esbuild-kit/core-utils.
   '@esbuild-kit/core-utils>esbuild': 0.25.12
+  # GHSA-rx28-c24h-x234 and the frame-parsing DoS: ws <8.23.2, reached via wrangler > miniflare
+  # (local storefront tooling only); miniflare pins 8.23.1.
+  'miniflare>ws': 8.23.4
+  # GHSA-p9q2-3w37-w9wr and GHSA-69rp-mmxg-f33g: minimatch 11 <11.0.25 and its glob matcher
+  # <1.1.11, reached via eslint > @eslint/config-array (lint tooling only).
+  'minimatch@11': 11.0.30
+  '@isaacs/nonrecursive-glob-match': 1.1.14

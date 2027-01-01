@@ -75,6 +75,7 @@ const PAYMENT_SETTINGS_INPUT = z.strictObject({
           const iban = normalizeIban(value);
           if (iban === null) {
             context.addIssue({ code: 'custom', message: 'invalid IBAN' });
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-never -- zod's documented way to end a failed transform.
             return z.NEVER;
           }
           return iban;

@@ -172,6 +172,8 @@ export interface StorefrontStore {
   readonly menus: StorefrontMenus;
   /** Whether the store asks for its password before showing anything (P3-06d). */
   readonly locked: boolean;
+  /** Whether billing closed the store (P5-12): it shows "back soon" and sells nothing. */
+  readonly closed: boolean;
   /** The home page's listing, the shared links' image and the password page's message. */
   readonly preferences: {
     readonly home: { readonly title: string | null; readonly description: string | null };
@@ -569,6 +571,7 @@ export async function readOnlineStore(
       markets: context.store.markets,
       menus: await readStoreMenus(context.tx, context.locale, context.store.defaultLanguage),
       locked: preferences.passwordEnabled && !admitted,
+      closed: context.store.closed,
       preferences: {
         home: {
           title: readText(preferences.homeTitle),
@@ -662,7 +665,7 @@ export async function findOnlineStoreProduct(
     );
     return describeStorefrontProduct(context, details, units);
   });
-  return found ?? null;
+  return found;
 }
 
 /**
@@ -793,7 +796,7 @@ export async function listOnlineStoreVariants(
       }),
     };
   });
-  return found ?? null;
+  return found;
 }
 
 /**
@@ -853,7 +856,7 @@ export async function findOnlineStoreCollection(
     ]);
     return { collection: describeCollection(context, visible), products, facets };
   });
-  return found ?? null;
+  return found;
 }
 
 /**
@@ -892,7 +895,7 @@ export async function findOnlineStoreContentPage(
       preview,
     };
   });
-  return found ?? null;
+  return found;
 }
 
 /** What a sitemap file lists (P3-09). */
@@ -928,46 +931,44 @@ export async function listSitemapEntries(
   kind: SitemapKind,
   page = 1,
 ): Promise<{ readonly entries: SitemapEntry[]; readonly productPages: number } | null> {
-  return (
-    (await runShopperRead(dependencies, storeId, {}, async (context) => {
-      if ((await readPreferencesRow(context.tx)).passwordEnabled) return null;
-      const products = await listPublishedProductPaths(context.tx, {
-        offset: (Math.max(1, page) - 1) * SITEMAP_PAGE_SIZE,
-        limit: kind === 'products' ? SITEMAP_PAGE_SIZE : 0,
-      });
-      const productPages = Math.max(1, Math.ceil(products.total / SITEMAP_PAGE_SIZE));
-      if (kind === 'products') {
-        return {
-          productPages,
-          entries: products.items.map((item) => ({
-            path: `/products/${item.handle}`,
-            updatedAt: item.updatedAt,
-          })),
-        };
-      }
-      if (kind === 'collections') {
-        const rows = await listVisibleCollectionPaths(context.tx);
-        return {
-          productPages,
-          entries: rows.map((row) => ({
-            path: `/collections/${row.handle}`,
-            updatedAt: row.updatedAt,
-          })),
-        };
-      }
-      const pages = await context.tx
-        .select({ handle: storePages.handle, updatedAt: storePages.updatedAt })
-        .from(storePages)
-        .orderBy(storePages.handle);
+  return runShopperRead(dependencies, storeId, {}, async (context) => {
+    if ((await readPreferencesRow(context.tx)).passwordEnabled) return null;
+    const products = await listPublishedProductPaths(context.tx, {
+      offset: (Math.max(1, page) - 1) * SITEMAP_PAGE_SIZE,
+      limit: kind === 'products' ? SITEMAP_PAGE_SIZE : 0,
+    });
+    const productPages = Math.max(1, Math.ceil(products.total / SITEMAP_PAGE_SIZE));
+    if (kind === 'products') {
       return {
         productPages,
-        entries: [
-          { path: '/', updatedAt: null },
-          ...pages.map((row) => ({ path: `/pages/${row.handle}`, updatedAt: row.updatedAt })),
-        ],
+        entries: products.items.map((item) => ({
+          path: `/products/${item.handle}`,
+          updatedAt: item.updatedAt,
+        })),
       };
-    })) ?? null
-  );
+    }
+    if (kind === 'collections') {
+      const rows = await listVisibleCollectionPaths(context.tx);
+      return {
+        productPages,
+        entries: rows.map((row) => ({
+          path: `/collections/${row.handle}`,
+          updatedAt: row.updatedAt,
+        })),
+      };
+    }
+    const pages = await context.tx
+      .select({ handle: storePages.handle, updatedAt: storePages.updatedAt })
+      .from(storePages)
+      .orderBy(storePages.handle);
+    return {
+      productPages,
+      entries: [
+        { path: '/', updatedAt: null },
+        ...pages.map((row) => ({ path: `/pages/${row.handle}`, updatedAt: row.updatedAt })),
+      ],
+    };
+  });
 }
 
 /**

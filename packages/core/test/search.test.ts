@@ -13,7 +13,6 @@ import {
   deleteProducts,
   listProducts,
   saveProductTranslation,
-  type ProductSearch,
 } from '../src/modules/catalog/index.ts';
 import {
   createProductSearch,
@@ -29,7 +28,6 @@ import {
   readProductSearchKey,
   readSearchConfig,
   requestStoreReindex,
-  type SearchEngine,
 } from '../src/modules/search/index.ts';
 import { addMemberWithRole, client, createCatalogStore } from './store-harness.ts';
 
@@ -39,8 +37,8 @@ const config = readSearchConfig({
   MEILI_PRODUCT_INDEX: `products_test_${randomUUID().slice(0, 8)}`,
 });
 if (!config) throw new Error('MEILI_URL is required for the search tests');
-const engine: SearchEngine = createSearchEngine(config);
-const search: ProductSearch = createProductSearch(engine);
+const engine = createSearchEngine(config);
+const search = createProductSearch(engine);
 
 /** The owner, who alone reads the storefront's outbox. */
 const owner = createDatabaseClient(

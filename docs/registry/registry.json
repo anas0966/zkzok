@@ -919,7 +919,7 @@
       "name": "archiveAccountStore",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 209,
+      "line": 219,
       "signature": "(storeId: string): Promise<SetupStore>",
       "summary": "Archives a store (screen 07, owners only): it leaves the lists until restored.",
       "params": [
@@ -2499,7 +2499,7 @@
       "name": "checkSubdomain",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 139,
+      "line": 149,
       "signature": "(subdomain: string): Promise<ResultOf<typeof SUBDOMAIN_AVAILABILITY>['subdomainAvailability']>",
       "summary": "Asks whether an address is free (rules and the platform-wide registry).",
       "params": [
@@ -5064,7 +5064,7 @@
       "name": "fetchMyStores",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 93,
+      "line": 96,
       "signature": "(): Promise<readonly SetupStore[]>",
       "summary": "Lists the signed-in person's stores (the guard sends people without one to the wizard).",
       "params": [],
@@ -5237,9 +5237,9 @@
       "name": "fetchSetupOptions",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 127,
+      "line": 130,
       "signature": "(): Promise<SetupOptions>",
-      "summary": "Reads the plans, trial length and store domain.",
+      "summary": "Reads the plans (at their published prices), trial length and store domain.",
       "params": [],
       "returns": "The setup options.",
       "throws": [
@@ -5256,7 +5256,7 @@
       "name": "fetchSetupStore",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 116,
+      "line": 119,
       "signature": "(id: string): Promise<SetupStore | null>",
       "summary": "Reads one of the person's stores.",
       "params": [
@@ -11212,7 +11212,7 @@
       "name": "restoreAccountStore",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 221,
+      "line": 231,
       "signature": "(storeId: string): Promise<SetupStore>",
       "summary": "Restores an archived store (screen 07, owners only).",
       "params": [
@@ -11658,7 +11658,7 @@
       "name": "saveStoreDetails",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 155,
+      "line": 165,
       "signature": "(input: StoreDetails, storeId?: string, accountId?: string): Promise<SetupStore>",
       "summary": "Screen 03: creates the store, or saves its details when it exists.",
       "params": [
@@ -11690,7 +11690,7 @@
       "name": "saveStoreMarkets",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 176,
+      "line": 186,
       "signature": "(storeId: string, input: StoreMarkets): Promise<SetupStore>",
       "summary": "Screen 04: saves languages, currencies and markets.",
       "params": [
@@ -11718,7 +11718,7 @@
       "name": "saveStorePlan",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 190,
+      "line": 200,
       "signature": "(storeId: string, plan: StorePlanId, billingInterval: BillingInterval): Promise<SetupStore>",
       "summary": "Screen 05: records the plan and starts the trial.",
       "params": [
@@ -12671,7 +12671,7 @@
       "name": "startMyStoresReadEarly",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 105,
+      "line": 108,
       "signature": "(): void",
       "summary": "Sends the person's stores read from the early entry (P4-01); `fetchMyStores` then uses its answer.",
       "params": [],
@@ -14734,7 +14734,7 @@
       "name": "SubscriptionsPage",
       "module": "admin",
       "file": "apps/admin/src/subscriptions-page.tsx",
-      "line": 88,
+      "line": 89,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 08: the account's subscriptions. Needs \"payouts & billing: view\" on the account.",
       "params": [],
@@ -16939,7 +16939,7 @@
       "name": "createApiBillingSetup",
       "module": "api",
       "file": "apps/api/src/billing-setup.ts",
-      "line": 26,
+      "line": 30,
       "signature": "(config: ApiConfig, database: DatabaseClient): {\n  readonly billing?: NonNullable<GraphqlContext['billing']>;\n  readonly webhook?: BillingWebhookDependencies;\n  readonly simulator?: BillingSimulatorRoutesDependencies;\n}",
       "summary": "Builds the billing gateway the admin's GraphQL uses, and its webhook.",
       "params": [
@@ -19256,6 +19256,40 @@
       "calledBy": []
     },
     {
+      "id": "billing.createBillingEmailConsumer",
+      "name": "createBillingEmailConsumer",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/notices.ts",
+      "line": 148,
+      "signature": "(deps: BillingEmailDependencies): OutboxConsumer",
+      "summary": "Builds the worker's `billing-emails` consumer: each notice becomes an email to the store's people who see its settings. A failed send throws, so the event is tried again (those already sent to may get it twice; no one misses it).",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, the mailer and the admin's origin."
+        }
+      ],
+      "returns": "The consumer.",
+      "throws": [],
+      "see": [
+        {
+          "target": "recordBillingNotice",
+          "reason": "the notices."
+        },
+        {
+          "target": "renderBillingEmail",
+          "reason": "the emails."
+        }
+      ],
+      "calls": [
+        "billing.renderBillingEmail",
+        "team.listStoreAlertRecipients"
+      ],
+      "calledBy": [
+        "worker.startJobWorker"
+      ]
+    },
+    {
       "id": "billing.createInvoice",
       "name": "createInvoice",
       "module": "billing",
@@ -19643,11 +19677,42 @@
       ]
     },
     {
+      "id": "billing.recordBillingNotice",
+      "name": "recordBillingNotice",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/notices.ts",
+      "line": 49,
+      "signature": "(notice: BillingNotice, tx: TenantTransaction): Promise<void>",
+      "summary": "Records a notice in the outbox, in the transaction that made the change: the platform's `BillingNotifier`. The transaction is an account's; the event is its store's.",
+      "params": [
+        {
+          "name": "notice",
+          "description": "What to tell the owner."
+        },
+        {
+          "name": "tx",
+          "description": "The change's transaction."
+        }
+      ],
+      "returns": "Resolves once recorded.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createBillingEmailConsumer",
+          "reason": "sends it."
+        }
+      ],
+      "calls": [
+        "events.recordOutboxEvent"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "billing.recordWebhookCharge",
       "name": "recordWebhookCharge",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 637,
+      "line": 640,
       "signature": "(tx: TenantTransaction, storeId: string, gatewayId: string, charge: GatewayCharge, now: Date, notify: BillingNotifier): Promise<WebhookChargeResult>",
       "summary": "Records what the gateway says became of a charge that waited for the bank: the attempt takes its new state and, once paid, its invoice is paid and its period starts (the store opens). Under the subscription's lock, so a webhook sent twice, or with a retry, pays once.",
       "params": [
@@ -19721,6 +19786,46 @@
       ],
       "calledBy": [
         "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "billing.renderBillingEmail",
+      "name": "renderBillingEmail",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/emails.ts",
+      "line": 68,
+      "signature": "(email: BillingEmail, locale: SupportedLocale): RenderedBillingEmail",
+      "summary": "Renders a billing email in a language.",
+      "params": [
+        {
+          "name": "email",
+          "description": "The notice, the store, its invoice and card."
+        },
+        {
+          "name": "locale",
+          "description": "The store's language."
+        }
+      ],
+      "returns": "Subject, plain text and HTML.",
+      "throws": [],
+      "see": [
+        {
+          "target": "renderEmailDocument",
+          "reason": "the shared layout."
+        },
+        {
+          "target": "createBillingEmailConsumer",
+          "reason": "sends it."
+        }
+      ],
+      "calls": [
+        "i18n.createTranslator",
+        "i18n.formatDate",
+        "mail.renderEmailDocument",
+        "stores.formatMinorAmount"
+      ],
+      "calledBy": [
+        "billing.createBillingEmailConsumer"
       ]
     },
     {
@@ -19915,7 +20020,7 @@
       "name": "runSubscriptionPayment",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 577,
+      "line": 580,
       "signature": "(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<GatewayCharge | null>",
       "summary": "Pays what a closed or past-due store owes, at once (a new card, or the owner's \"Retry\"): the open invoice charged; a store closed by its trial or a cancellation billed for a period starting now. Paid, the store opens.",
       "params": [
@@ -19957,7 +20062,7 @@
       "name": "runSubscriptionStep",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 500,
+      "line": 503,
       "signature": "(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<string>",
       "summary": "Moves one store's subscription on, as time requires: the trial's end, a period's end (its renewal, cancellation or pause), or the next dunning step. Nothing happens when nothing is due.",
       "params": [
@@ -20053,7 +20158,7 @@
       "name": "scheduleSubscriptionEnd",
       "module": "billing",
       "file": "packages/core/src/modules/billing/changes.ts",
-      "line": 331,
+      "line": 334,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, choice: 'cancel' | 'pause' | 'resume', now: Date = new Date()): Promise<StoreSubscription>",
       "summary": "Sets what happens at the period's end: the store closes (cancel), pays the pause plan and closes (pause), or carries on (resume, undoing either).",
       "params": [
@@ -24280,7 +24385,7 @@
       "name": "parseCheckoutSettingsInput",
       "module": "checkout",
       "file": "packages/core/src/modules/checkout/rules.ts",
-      "line": 146,
+      "line": 147,
       "signature": "(input: unknown): z.output<typeof CHECKOUT_SETTINGS_INPUT>",
       "summary": "Checks a checkout settings save.",
       "params": [
@@ -24306,7 +24411,7 @@
       "name": "parsePaymentSettingsInput",
       "module": "checkout",
       "file": "packages/core/src/modules/checkout/rules.ts",
-      "line": 110,
+      "line": 111,
       "signature": "(input: unknown): z.output<typeof PAYMENT_SETTINGS_INPUT>",
       "summary": "Checks a payment settings save.",
       "params": [
@@ -30157,6 +30262,7 @@
         "events.isOutboxEventKind"
       ],
       "calledBy": [
+        "billing.recordBillingNotice",
         "cart.requestCartReminder",
         "orders.applyCardPaymentToOrder",
         "orders.applyOrderReturn",
@@ -30452,6 +30558,7 @@
         "i18n.wrapBidiIsolate"
       ],
       "calledBy": [
+        "billing.renderBillingEmail",
         "i18n.I18nProvider",
         "i18n.I18nScope",
         "identity.renderIdentityEmail",
@@ -30552,6 +30659,7 @@
         "admin.describeCollectionRules",
         "admin.formatBillingDate",
         "admin.formatOrderTime",
+        "billing.renderBillingEmail",
         "i18n.I18nProvider"
       ]
     },
@@ -34946,6 +35054,7 @@
         "i18n.getTextDirection"
       ],
       "calledBy": [
+        "billing.renderBillingEmail",
         "identity.renderIdentityEmail",
         "messages.renderCartReminderEmail",
         "messages.renderOrderMessageEmail",
@@ -38501,7 +38610,7 @@
       "name": "findOnlineStoreCollection",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 833,
+      "line": 836,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{\n  collection: StorefrontCollection;\n  products: StorefrontProductPage;\n  facets: StorefrontFacets;\n} | null>",
       "summary": "Reads a collection page: the collection, a page of its published products (in its own order unless another is asked) narrowed by the shopper's filters, and the counts beside each filter value (P3-05b).",
       "params": [
@@ -38541,7 +38650,7 @@
       "name": "findOnlineStoreContentPage",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 872,
+      "line": 875,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<{ page: StorefrontContentPage; preview: boolean } | null>",
       "summary": "Reads a content page by its address (P3-06b) in the shopper's language: a visible one, or, with a valid preview of the store (ADR-0022), a hidden or scheduled one too.",
       "params": [
@@ -38586,7 +38695,7 @@
       "name": "findOnlineStoreProduct",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 648,
+      "line": 651,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>",
       "summary": "Reads a product page: texts and options in the shopper's language (the store's where not translated), each variant's price in the market and availability, and its images.",
       "params": [
@@ -38914,7 +39023,7 @@
       "name": "listOnlineStoreCollections",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 808,
+      "line": 811,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>",
       "summary": "Lists the visible collections.",
       "params": [
@@ -38948,7 +39057,7 @@
       "name": "listOnlineStoreProducts",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 615,
+      "line": 618,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>",
       "summary": "Lists published products as cards: a search (the engine's, P5-11; else the database's, Arabic folded, P2-12), an order, a page. The engine is asked before the store's read opens, so no transaction waits on it.",
       "params": [
@@ -38988,7 +39097,7 @@
       "name": "listOnlineStoreVariants",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 753,
+      "line": 756,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, variantIds: readonly string[], choice: ShopperChoice = {}): Promise<StorefrontCartVariants | null>",
       "summary": "Reads some variants for a cart (P4-04): each published one with its product's title and address in the shopper's language, its first image, its price in their market and the units on sale. Variants of products that are not on sale, or of another store, are left out; the rest keep the order asked.",
       "params": [
@@ -39081,7 +39190,7 @@
       "name": "listSitemapEntries",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 925,
+      "line": 928,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, kind: SitemapKind, page = 1): Promise<{ readonly entries: SitemapEntry[]; readonly productPages: number } | null>",
       "summary": "Lists one sitemap file's addresses (P3-09): the home page and the visible content pages, the visible collections, or a page of the published products. A store shoppers cannot see, or one behind its password, has none.",
       "params": [
@@ -39524,7 +39633,7 @@
       "name": "readOnlineStore",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 529,
+      "line": 531,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>",
       "summary": "Reads the public store in the shopper's language and market, with its published theme settings (P3-04b), or its draft's for a valid preview token (P3-06a, ADR-0022).",
       "params": [
@@ -40051,7 +40160,7 @@
       "name": "requestStoreAccess",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 1022,
+      "line": 1023,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, password: string): Promise<{ readonly token: string; readonly expiresAt: Date } | null>",
       "summary": "Lets a visitor into a password-protected store (P3-06d): the password checked, and an access token for the Worker's cookie.",
       "params": [
@@ -40170,7 +40279,7 @@
       "name": "resolveStoreRedirect",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 985,
+      "line": 986,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, path: string): Promise<{ readonly location: string } | null>",
       "summary": "Finds where a path no page answers redirects (P3-06d), and counts the visit. The path is tried as asked, then without a store language's prefix; a match without it keeps the prefix on a target of the store's own.",
       "params": [
@@ -49541,7 +49650,7 @@
       "name": "buildLocalePrefix",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 215,
+      "line": 216,
       "signature": "(locale: SupportedLocale, store: StoreLanguages): string",
       "summary": "The path prefix of a language: none for the store's default.",
       "params": [
@@ -50828,6 +50937,7 @@
         "storefront.isCheckoutPath",
         "storefront.isPageCacheable",
         "storefront.isSameOriginPost",
+        "storefront.isStoreShut",
         "storefront.normalizeRequestHost",
         "storefront.readCachedPage",
         "storefront.readCartDestination",
@@ -51055,6 +51165,38 @@
       "calls": [],
       "calledBy": [
         "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.isStoreShut",
+      "name": "isStoreShut",
+      "module": "storefront",
+      "file": "apps/storefront/src/routes.ts",
+      "line": 229,
+      "signature": "(store: { readonly locked: boolean; readonly closed: boolean; }): boolean",
+      "summary": "Tells whether a store shows nothing but one page: its password (P3-06d), or \"back soon\" while billing has closed it (P5-12).",
+      "params": [
+        {
+          "name": "store",
+          "description": "The public store."
+        },
+        {
+          "name": "store.locked",
+          "description": "Whether it asks for its password."
+        },
+        {
+          "name": "store.closed",
+          "description": "Whether billing closed it."
+        }
+      ],
+      "returns": "True when shut.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest",
+        "storefront.readSearchEngineFile",
+        "storefront.renderStorefrontPage"
       ]
     },
     {
@@ -51334,7 +51476,7 @@
       "name": "readPathLocale",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 114,
+      "line": 115,
       "signature": "(pathname: string): SupportedLocale | undefined",
       "summary": "Reads the language a path's prefix names, before the store's languages are known, so the store is read in it (its theme's texts, P3-04b). The platform falls back to the store's language when the store does not offer it, and `readStorefrontRoute` then decides the page.",
       "params": [
@@ -51461,6 +51603,7 @@
         }
       ],
       "calls": [
+        "storefront.isStoreShut",
         "storefront.readSitemapFile",
         "storefront.renderRobotsTxt",
         "storefront.renderSitemapFile",
@@ -51613,7 +51756,7 @@
       "name": "readStorefrontRoute",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 164,
+      "line": 165,
       "signature": "(pathname: string, store: StoreLanguages): StorefrontRoute",
       "summary": "Reads the page and language of a storefront path. Anything else (an unknown path, a prefix the store does not offer, the default language's own prefix, a malformed handle) is the not-found page.",
       "params": [
@@ -51873,7 +52016,7 @@
       "name": "renderStorefrontPage",
       "module": "storefront",
       "file": "apps/storefront/src/storefront-pages.ts",
-      "line": 362,
+      "line": 367,
       "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, options: StorefrontPageOptions = {}): Promise<StorefrontPage>",
       "summary": "Reads a store's page: the page's data and its template. A product, collection or content page that is not public renders the not-found template (status 404).",
       "params": [
@@ -51930,6 +52073,7 @@
         "storefront.buildStoreStructuredData",
         "storefront.describeCollectionFilters",
         "storefront.encodeStructuredData",
+        "storefront.isStoreShut",
         "storefront.readStorefrontFilters",
         "storefront.readStorefrontRoute",
         "storefront.renderThemePage",
@@ -52624,6 +52768,7 @@
         "admin.ShippingZoneDialog",
         "admin.describeRateCondition",
         "admin.formatOrderMoney",
+        "billing.renderBillingEmail",
         "messages.renderStoreMessagePreview",
         "stores.formatMinorRange"
       ]
@@ -53041,7 +53186,7 @@
       "name": "readStoreBillingFacts",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 555,
+      "line": 557,
       "signature": "(tx: TenantTransaction, storeId: string): Promise<StoreBillingFacts | null>",
       "summary": "Reads what billing needs of a store, in the account's transaction.",
       "params": [
@@ -53096,7 +53241,7 @@
       "name": "recordStoreLock",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 585,
+      "line": 588,
       "signature": "(tx: TenantTransaction, storeId: string, reason: StoreLockReason | null, now: Date = new Date()): Promise<void>",
       "summary": "Closes a store for its subscription, or opens it again (P5-12). The storefront learns of it through the store's change (the `stores` table is watched, P3-07).",
       "params": [
@@ -53130,7 +53275,7 @@
       "name": "recordStorePlan",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 606,
+      "line": 609,
       "signature": "(tx: TenantTransaction, storeId: string, plan: NonNullable<Store['plan']>, interval: BillingInterval): Promise<void>",
       "summary": "Records the plan a store's subscription moved to (P5-12), so the screens that read the store's plan show it.",
       "params": [
@@ -53632,8 +53777,8 @@
       "name": "listStoreAlertRecipients",
       "module": "team",
       "file": "packages/core/src/modules/team/alerts.ts",
-      "line": 29,
-      "signature": "(client: DatabaseClient, storeId: string, area: PermissionArea): Promise<StoreAlertRecipient[]>",
+      "line": 31,
+      "signature": "(client: DatabaseClient, storeId: string, area: PermissionArea, knownAccountId?: string): Promise<StoreAlertRecipient[]>",
       "summary": "Lists the people of a store who see an area: the recipients of its alerts.",
       "params": [
         {
@@ -53647,9 +53792,13 @@
         {
           "name": "area",
           "description": "The area the alert is about (`orders`, `products`)."
+        },
+        {
+          "name": "knownAccountId",
+          "description": "The store's account when the caller knows it (billing, P5-12: a store closed for its subscription is not public, and its people still hear of it)."
         }
       ],
-      "returns": "The recipients, or none for a store shoppers cannot see.",
+      "returns": "The recipients, or none for a store shoppers cannot see (without an account given).",
       "throws": [],
       "see": [
         {
@@ -53666,6 +53815,7 @@
         "stores.readPublicStoreAccount"
       ],
       "calledBy": [
+        "billing.createBillingEmailConsumer",
         "messages.handleStaffAlertEvent"
       ]
     },
@@ -56957,7 +57107,7 @@
       "name": "startJobWorker",
       "module": "worker",
       "file": "apps/worker/src/main.ts",
-      "line": 61,
+      "line": 66,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher (P4-02a) with the store's messages and alerts (P4-09), the cancellation of orders whose time ran out (P4-06) and the cart reminders (P4-10), and runs until a stop signal.",
       "params": [
@@ -56997,6 +57147,7 @@
         }
       ],
       "calls": [
+        "billing.createBillingEmailConsumer",
         "billing.createSimulatedBillingGateway",
         "billing.startBillingWorker",
         "cart.createCartRecoveryKey",
@@ -57092,9 +57243,13 @@
     "billing": [
       "core",
       "db",
+      "events",
+      "i18n",
       "inventory",
+      "mail",
       "permissions",
-      "stores"
+      "stores",
+      "team"
     ],
     "bundle-budget": [],
     "cart": [
