@@ -171,3 +171,64 @@ export const PLATFORM_AUDIT_QUERY = `query PlatformAuditEvents($search: String, 
     rows { id createdAt staffName action targetLabel reason }
   }
 }`;
+
+/** A plan's prices (USD cents), trial and limits; a limit of null is unlimited (130). */
+export interface PlatformPlanTerms {
+  readonly monthlyCents: number;
+  readonly yearlyCents: number;
+  readonly trialDays: number;
+  readonly staffSeats: number | null;
+  readonly locations: number | null;
+}
+
+/** A plan as published, with its unpublished draft and subscribers (130). */
+export interface PlatformBillingPlan extends PlatformPlanTerms {
+  readonly id: string;
+  readonly draft: PlatformPlanTerms | null;
+  readonly publishedAt: string;
+  readonly subscribers: number;
+}
+
+/** A store whose payment failed (131). */
+export interface PlatformDunningRow {
+  readonly storeId: string;
+  readonly storeName: string;
+  readonly accountId: string;
+  readonly ownerEmail: string | null;
+  readonly status: string;
+  readonly planId: string;
+  readonly invoiceNumber: string;
+  readonly totalCents: number;
+  readonly failedAt: string | null;
+  readonly attempts: number;
+  readonly declineCode: string | null;
+}
+
+/** The subscriptions by status and their monthly revenue (131). */
+export interface PlatformBillingSummary {
+  readonly byStatus: readonly { readonly status: string; readonly subscriptions: number }[];
+  readonly monthlyRecurringCents: number;
+}
+
+const PLAN_FIELDS = `id monthlyCents yearlyCents trialDays staffSeats locations publishedAt subscribers
+    draft { monthlyCents yearlyCents trialDays staffSeats locations }`;
+
+export const PLATFORM_BILLING_PLANS_QUERY = `query PlatformBillingPlans {
+  platformBillingPlans { ${PLAN_FIELDS} }
+}`;
+
+export const SAVE_PLAN_DRAFT_MUTATION = `mutation SavePlatformPlanDraft($planId: ID!, $terms: PlatformPlanTermsInput!) {
+  savePlatformPlanDraft(planId: $planId, terms: $terms) { ${PLAN_FIELDS} }
+}`;
+
+export const PUBLISH_PLAN_MUTATION = `mutation PublishPlatformPlan($planId: ID!) {
+  publishPlatformPlan(planId: $planId) { ${PLAN_FIELDS} }
+}`;
+
+export const PLATFORM_DUNNING_QUERY = `query PlatformDunning($page: Int!) {
+  platformDunning(page: $page) {
+    total
+    rows { storeId storeName accountId ownerEmail status planId invoiceNumber totalCents failedAt attempts declineCode }
+  }
+  platformBillingSummary { monthlyRecurringCents byStatus { status subscriptions } }
+}`;

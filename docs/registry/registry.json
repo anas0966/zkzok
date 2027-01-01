@@ -30606,7 +30606,9 @@
       ],
       "calledBy": [
         "admin.formatProviderAmount",
-        "i18n.I18nProvider"
+        "i18n.I18nProvider",
+        "platform-admin.DunningPage",
+        "platform-admin.PlansPage"
       ]
     },
     {
@@ -31309,8 +31311,10 @@
         "admin.useCustomerMutation",
         "admin.useOrderChange",
         "platform-admin.AuditPage",
+        "platform-admin.DunningPage",
         "platform-admin.MerchantPage",
         "platform-admin.MerchantsPage",
+        "platform-admin.PlansPage",
         "platform-admin.PlatformPager",
         "platform-admin.ReviewPage",
         "platform-admin.StaffSignInPage",
@@ -45454,11 +45458,55 @@
       "calledBy": []
     },
     {
+      "id": "platform-admin.buildPlanDraftForm",
+      "name": "buildPlanDraftForm",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/billing-pages.tsx",
+      "line": 69,
+      "signature": "(terms: PlatformPlanTerms): PlanDraftForm",
+      "summary": "Turns a plan's terms into the form's text: prices in dollars, an empty limit for unlimited.",
+      "params": [
+        {
+          "name": "terms",
+          "description": "The terms."
+        }
+      ],
+      "returns": "The form's fields.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform-admin.PlansPage"
+      ]
+    },
+    {
+      "id": "platform-admin.canChangePricing",
+      "name": "canChangePricing",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-parts.tsx",
+      "line": 54,
+      "signature": "(viewer: PlatformViewer): boolean",
+      "summary": "Tells whether a role changes the plans' prices and limits (ops and finance; risk reads only).",
+      "params": [
+        {
+          "name": "viewer",
+          "description": "The staff member."
+        }
+      ],
+      "returns": "True when they may.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform-admin.PlansPage"
+      ]
+    },
+    {
       "id": "platform-admin.canReviewVerifications",
       "name": "canReviewVerifications",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/platform-parts.tsx",
-      "line": 54,
+      "line": 64,
       "signature": "(viewer: PlatformViewer): boolean",
       "summary": "Tells whether a role decides on verifications (ops and risk; finance reads only).",
       "params": [
@@ -45519,7 +45567,7 @@
       "name": "createPlatformRouter",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/platform-app.tsx",
-      "line": 246,
+      "line": 261,
       "signature": "(history?: RouterHistory): ReturnType<typeof createRouter>",
       "summary": "Creates the platform admin's router.",
       "params": [
@@ -45541,7 +45589,7 @@
       "name": "describePlatformError",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/platform-parts.tsx",
-      "line": 64,
+      "line": 74,
       "signature": "(error: unknown): PlatformMessageKey",
       "summary": "Picks the message for a failed request.",
       "params": [
@@ -45555,15 +45603,38 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "platform-admin.DunningPage",
+        "platform-admin.PlansPage",
         "platform-admin.ReviewPage"
       ]
+    },
+    {
+      "id": "platform-admin.DunningPage",
+      "name": "DunningPage",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/billing-pages.tsx",
+      "line": 327,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 131: the subscriptions' figures, the stores whose payment failed, and the schedule.",
+      "params": [],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatCurrency",
+        "i18n.useI18n",
+        "platform-admin.describePlatformError",
+        "platform-admin.readDeclineReason",
+        "platform-admin.requestPlatformGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "platform-admin.formatPlanName",
       "name": "formatPlanName",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/platform-parts.tsx",
-      "line": 183,
+      "line": 193,
       "signature": "(t: (key: PlatformMessageKey) => string, plan: string): string",
       "summary": "Names a plan in the current language; an unknown plan keeps its id.",
       "params": [
@@ -45580,7 +45651,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "platform-admin.PlansPage"
+      ]
     },
     {
       "id": "platform-admin.isReviewComplete",
@@ -45666,11 +45739,59 @@
       "calledBy": []
     },
     {
+      "id": "platform-admin.parsePlanDraftForm",
+      "name": "parsePlanDraftForm",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/billing-pages.tsx",
+      "line": 85,
+      "signature": "(form: PlanDraftForm): { readonly terms: PlatformPlanTerms } | { readonly invalid: keyof PlatformPlanTerms }",
+      "summary": "Reads the form's text back into terms; the server checks them again.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The fields as typed."
+        }
+      ],
+      "returns": "The terms, or the first field that is not a number.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform-admin.PlansPage"
+      ]
+    },
+    {
+      "id": "platform-admin.PlansPage",
+      "name": "PlansPage",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/billing-pages.tsx",
+      "line": 137,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 130: the plans, and the draft of the one being edited.",
+      "params": [],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatCurrency",
+        "i18n.useI18n",
+        "platform-admin.buildPlanDraftForm",
+        "platform-admin.canChangePricing",
+        "platform-admin.describePlatformError",
+        "platform-admin.formatPlanName",
+        "platform-admin.parsePlanDraftForm",
+        "platform-admin.requestPlatformGraphql",
+        "platform-admin.useStaffViewer",
+        "ui.useToast"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "platform-admin.PlatformApp",
       "name": "PlatformApp",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/platform-app.tsx",
-      "line": 288,
+      "line": 311,
       "signature": "({ initialLocale, initialCatalog, history, }: PlatformAppProps): React.JSX.Element",
       "summary": "The whole platform admin app.",
       "params": [
@@ -45697,7 +45818,7 @@
       "name": "PlatformPageHeader",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/platform-parts.tsx",
-      "line": 111,
+      "line": 121,
       "signature": "({ title, description, children, }: { readonly title: ReactNode; readonly description?: ReactNode; readonly children?: ReactNode; }): React.JSX.Element",
       "summary": "A screen's title row: the title, a line under it, and actions at the end.",
       "params": [
@@ -45717,7 +45838,7 @@
       "name": "PlatformPager",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/platform-parts.tsx",
-      "line": 137,
+      "line": 147,
       "signature": "({ page, total, pageSize, onPageChange, }: { readonly page: number; readonly total: number; readonly pageSize: number; readonly onPageChange: (page: number) => void; }): React.JSX.Element | null",
       "summary": "The previous and next buttons of a list, with the page it is on.",
       "params": [
@@ -45735,11 +45856,33 @@
       "calledBy": []
     },
     {
+      "id": "platform-admin.readDeclineReason",
+      "name": "readDeclineReason",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/billing-pages.tsx",
+      "line": 493,
+      "signature": "(code: string | null): (typeof NAMED_REASONS)[number] | 'other'",
+      "summary": "Reads a bank refusal as one of the list's reasons.",
+      "params": [
+        {
+          "name": "code",
+          "description": "The gateway's decline code."
+        }
+      ],
+      "returns": "The reason's key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform-admin.DunningPage"
+      ]
+    },
+    {
       "id": "platform-admin.readPlatformPathParam",
       "name": "readPlatformPathParam",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/platform-app.tsx",
-      "line": 206,
+      "line": 221,
       "signature": "(params: unknown, name: string): string",
       "summary": "Reads one parameter of the current path (the router's loose read is untyped).",
       "params": [
@@ -45784,8 +45927,10 @@
       "calls": [],
       "calledBy": [
         "platform-admin.AuditPage",
+        "platform-admin.DunningPage",
         "platform-admin.MerchantPage",
         "platform-admin.MerchantsPage",
+        "platform-admin.PlansPage",
         "platform-admin.ReviewPage",
         "platform-admin.useStaffViewerQuery"
       ]
@@ -45932,6 +46077,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "platform-admin.PlansPage",
         "platform-admin.ReviewPage"
       ]
     },
@@ -45959,7 +46105,7 @@
       "name": "VerificationBadge",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/platform-parts.tsx",
-      "line": 88,
+      "line": 98,
       "signature": "({ status, prefix = '', }: { readonly status: string; readonly prefix?: string; }): React.JSX.Element",
       "summary": "Shows a verification status as a badge.",
       "params": [
@@ -56086,6 +56232,7 @@
         "admin.VerificationOwnersStep",
         "admin.useCustomerMutation",
         "admin.useOrderChange",
+        "platform-admin.PlansPage",
         "platform-admin.ReviewPage"
       ]
     },

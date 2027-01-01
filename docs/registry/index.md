@@ -41,7 +41,7 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [payments](payments.md) | 31 | 11 | [app-sdk](app-sdk.md), [apps](apps.md), [core](core.md), [db](db.md), [events](events.md), [orders](orders.md), [permissions](permissions.md) |
 | [permissions](permissions.md) | 29 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [notifications](notifications.md), [stores](stores.md) |
 | [platform](platform.md) | 26 | 7 | [core](core.md), [db](db.md), [identity](identity.md), [orders](orders.md), [verification](verification.md) |
-| [platform-admin](platform-admin.md) | 25 | 9 | [i18n](i18n.md), [ui](ui.md) |
+| [platform-admin](platform-admin.md) | 31 | 10 | [i18n](i18n.md), [ui](ui.md) |
 | [registry](registry.md) | 34 | 7 | — |
 | [search](search.md) | 19 | 6 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [stores](stores.md) |
 | [shipping](shipping.md) | 28 | 7 | [apps](apps.md), [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |

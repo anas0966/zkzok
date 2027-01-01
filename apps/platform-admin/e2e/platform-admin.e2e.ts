@@ -165,6 +165,17 @@ test('a staff member signs in with a passkey alone and verifies a merchant', asy
   await expect(log).toContainText('Samer Platform');
   await expectNoAccessibilityViolations(page, testInfo);
 
+  // Plans & billing (P5-12): the plans (130) and the failed payments (131), read only here:
+  // other tests bill at these prices.
+  await page.getByRole('link', { name: text['platform.nav.billing'] }).click();
+  await expect(page.getByRole('heading', { name: text['platform.plans.title'] })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Pro|الاحترافية/u }).first()).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
+  await page.getByRole('link', { name: text['platform.billing.tab.dunning'] }).click();
+  await expect(page.getByRole('heading', { name: text['platform.dunning.title'] })).toBeVisible();
+  await expect(page.getByText(text['platform.dunning.schedule'])).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
+
   // Signing out closes it.
   await page.getByRole('button', { name: text['platform.nav.signOut'] }).click();
   await expect(signInButton).toBeVisible();

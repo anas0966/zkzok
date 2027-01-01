@@ -14,7 +14,7 @@ describe('the platform admin', () => {
 
   it('sends only documents the platform schema accepts', () => {
     const sources = Object.entries(documents).filter(([, source]) => typeof source === 'string');
-    expect(sources.length).toBe(10);
+    expect(sources.length).toBe(14);
     for (const [name, source] of sources) {
       expect([name, listPlatformDocumentErrors(source)]).toEqual([name, []]);
     }

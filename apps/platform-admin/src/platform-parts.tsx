@@ -46,6 +46,16 @@ export function useStaffViewer(): PlatformViewer {
 }
 
 /**
+ * Tells whether a role changes the plans' prices and limits (ops and finance; risk reads only).
+ *
+ * @param viewer - The staff member.
+ * @returns True when they may.
+ */
+export function canChangePricing(viewer: PlatformViewer): boolean {
+  return viewer.role === 'ops' || viewer.role === 'finance';
+}
+
+/**
  * Tells whether a role decides on verifications (ops and risk; finance reads only).
  *
  * @param viewer - The staff member.
@@ -181,7 +191,7 @@ export function PlatformPager({
  * @returns Its name.
  */
 export function formatPlanName(t: (key: PlatformMessageKey) => string, plan: string): string {
-  return ['basic', 'pro', 'advanced'].includes(plan)
+  return ['basic', 'pro', 'advanced', 'pause'].includes(plan)
     ? t(`platform.plan.${plan}` as PlatformMessageKey)
     : plan;
 }

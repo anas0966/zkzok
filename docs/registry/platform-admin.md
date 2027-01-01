@@ -2,7 +2,7 @@
 
 # Module `platform-admin`
 
-25 functions · calls into: i18n, ui
+31 functions · calls into: i18n, ui
 
 ### `AuditPage`
 
@@ -17,6 +17,34 @@ AuditPage(): React.JSX.Element
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`platform-admin.convertAuditActionToEnum`](platform-admin.md#convertauditactiontoenum), [`platform-admin.requestPlatformGraphql`](platform-admin.md#requestplatformgraphql), [`ui.readInitials`](ui.md#readinitials)
 - **Called by:** —
 
+### `buildPlanDraftForm`
+
+Turns a plan's terms into the form's text: prices in dollars, an empty limit for unlimited.
+
+```ts
+buildPlanDraftForm(terms: PlatformPlanTerms): PlanDraftForm
+```
+
+- **File:** `apps/platform-admin/src/billing-pages.tsx:69`
+- **Param `terms`:** The terms.
+- **Returns:** The form's fields.
+- **Calls:** —
+- **Called by:** [`platform-admin.PlansPage`](platform-admin.md#planspage)
+
+### `canChangePricing`
+
+Tells whether a role changes the plans' prices and limits (ops and finance; risk reads only).
+
+```ts
+canChangePricing(viewer: PlatformViewer): boolean
+```
+
+- **File:** `apps/platform-admin/src/platform-parts.tsx:54`
+- **Param `viewer`:** The staff member.
+- **Returns:** True when they may.
+- **Calls:** —
+- **Called by:** [`platform-admin.PlansPage`](platform-admin.md#planspage)
+
 ### `canReviewVerifications`
 
 Tells whether a role decides on verifications (ops and risk; finance reads only).
@@ -25,7 +53,7 @@ Tells whether a role decides on verifications (ops and risk; finance reads only)
 canReviewVerifications(viewer: PlatformViewer): boolean
 ```
 
-- **File:** `apps/platform-admin/src/platform-parts.tsx:54`
+- **File:** `apps/platform-admin/src/platform-parts.tsx:64`
 - **Param `viewer`:** The staff member.
 - **Returns:** True when they may decide.
 - **Calls:** —
@@ -66,7 +94,7 @@ Creates the platform admin's router.
 createPlatformRouter(history?: RouterHistory): ReturnType<typeof createRouter>
 ```
 
-- **File:** `apps/platform-admin/src/platform-app.tsx:246`
+- **File:** `apps/platform-admin/src/platform-app.tsx:261`
 - **Param `history`:** History for the router; browser history when omitted.
 - **Returns:** The router.
 - **Calls:** —
@@ -80,11 +108,24 @@ Picks the message for a failed request.
 describePlatformError(error: unknown): PlatformMessageKey
 ```
 
-- **File:** `apps/platform-admin/src/platform-parts.tsx:64`
+- **File:** `apps/platform-admin/src/platform-parts.tsx:74`
 - **Param `error`:** What the request threw.
 - **Returns:** The message key.
 - **Calls:** —
-- **Called by:** [`platform-admin.ReviewPage`](platform-admin.md#reviewpage)
+- **Called by:** [`platform-admin.DunningPage`](platform-admin.md#dunningpage), [`platform-admin.PlansPage`](platform-admin.md#planspage), [`platform-admin.ReviewPage`](platform-admin.md#reviewpage)
+
+### `DunningPage`
+
+Screen 131: the subscriptions' figures, the stores whose payment failed, and the schedule.
+
+```ts
+DunningPage(): React.JSX.Element
+```
+
+- **File:** `apps/platform-admin/src/billing-pages.tsx:327`
+- **Returns:** The screen.
+- **Calls:** [`i18n.formatCurrency`](i18n.md#formatcurrency), [`i18n.useI18n`](i18n.md#usei18n), [`platform-admin.describePlatformError`](platform-admin.md#describeplatformerror), [`platform-admin.readDeclineReason`](platform-admin.md#readdeclinereason), [`platform-admin.requestPlatformGraphql`](platform-admin.md#requestplatformgraphql)
+- **Called by:** —
 
 ### `formatPlanName`
 
@@ -94,12 +135,12 @@ Names a plan in the current language; an unknown plan keeps its id.
 formatPlanName(t: (key: PlatformMessageKey) => string, plan: string): string
 ```
 
-- **File:** `apps/platform-admin/src/platform-parts.tsx:183`
+- **File:** `apps/platform-admin/src/platform-parts.tsx:193`
 - **Param `t`:** The translator.
 - **Param `plan`:** The plan's id, e.g. `pro`.
 - **Returns:** Its name.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`platform-admin.PlansPage`](platform-admin.md#planspage)
 
 ### `isReviewComplete`
 
@@ -156,6 +197,33 @@ MerchantsPage(): React.JSX.Element
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`platform-admin.requestPlatformGraphql`](platform-admin.md#requestplatformgraphql)
 - **Called by:** —
 
+### `parsePlanDraftForm`
+
+Reads the form's text back into terms; the server checks them again.
+
+```ts
+parsePlanDraftForm(form: PlanDraftForm): { readonly terms: PlatformPlanTerms } | { readonly invalid: keyof PlatformPlanTerms }
+```
+
+- **File:** `apps/platform-admin/src/billing-pages.tsx:85`
+- **Param `form`:** The fields as typed.
+- **Returns:** The terms, or the first field that is not a number.
+- **Calls:** —
+- **Called by:** [`platform-admin.PlansPage`](platform-admin.md#planspage)
+
+### `PlansPage`
+
+Screen 130: the plans, and the draft of the one being edited.
+
+```ts
+PlansPage(): React.JSX.Element
+```
+
+- **File:** `apps/platform-admin/src/billing-pages.tsx:137`
+- **Returns:** The screen.
+- **Calls:** [`i18n.formatCurrency`](i18n.md#formatcurrency), [`i18n.useI18n`](i18n.md#usei18n), [`platform-admin.buildPlanDraftForm`](platform-admin.md#buildplandraftform), [`platform-admin.canChangePricing`](platform-admin.md#canchangepricing), [`platform-admin.describePlatformError`](platform-admin.md#describeplatformerror), [`platform-admin.formatPlanName`](platform-admin.md#formatplanname), [`platform-admin.parsePlanDraftForm`](platform-admin.md#parseplandraftform), [`platform-admin.requestPlatformGraphql`](platform-admin.md#requestplatformgraphql), [`platform-admin.useStaffViewer`](platform-admin.md#usestaffviewer), [`ui.useToast`](ui.md#usetoast)
+- **Called by:** —
+
 ### `PlatformApp`
 
 The whole platform admin app.
@@ -164,7 +232,7 @@ The whole platform admin app.
 PlatformApp({ initialLocale, initialCatalog, history, }: PlatformAppProps): React.JSX.Element
 ```
 
-- **File:** `apps/platform-admin/src/platform-app.tsx:288`
+- **File:** `apps/platform-admin/src/platform-app.tsx:311`
 - **Param `props`:** The starting language, its catalog, and an optional history.
 - **Returns:** The app.
 - **Calls:** [`platform-admin.createPlatformRouter`](platform-admin.md#createplatformrouter)
@@ -179,7 +247,7 @@ A screen's title row: the title, a line under it, and actions at the end.
 PlatformPageHeader({ title, description, children, }: { readonly title: ReactNode; readonly description?: ReactNode; readonly children?: ReactNode; }): React.JSX.Element
 ```
 
-- **File:** `apps/platform-admin/src/platform-parts.tsx:111`
+- **File:** `apps/platform-admin/src/platform-parts.tsx:121`
 - **Param `props`:** The title, the line and the actions.
 - **Returns:** The header.
 - **Calls:** —
@@ -193,11 +261,25 @@ The previous and next buttons of a list, with the page it is on.
 PlatformPager({ page, total, pageSize, onPageChange, }: { readonly page: number; readonly total: number; readonly pageSize: number; readonly onPageChange: (page: number) => void; }): React.JSX.Element | null
 ```
 
-- **File:** `apps/platform-admin/src/platform-parts.tsx:137`
+- **File:** `apps/platform-admin/src/platform-parts.tsx:147`
 - **Param `props`:** The page, the total rows, the page size and the change.
 - **Returns:** The pager, or nothing for a single page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
+
+### `readDeclineReason`
+
+Reads a bank refusal as one of the list's reasons.
+
+```ts
+readDeclineReason(code: string | null): (typeof NAMED_REASONS)[number] | 'other'
+```
+
+- **File:** `apps/platform-admin/src/billing-pages.tsx:493`
+- **Param `code`:** The gateway's decline code.
+- **Returns:** The reason's key.
+- **Calls:** —
+- **Called by:** [`platform-admin.DunningPage`](platform-admin.md#dunningpage)
 
 ### `readPlatformPathParam`
 
@@ -207,7 +289,7 @@ Reads one parameter of the current path (the router's loose read is untyped).
 readPlatformPathParam(params: unknown, name: string): string
 ```
 
-- **File:** `apps/platform-admin/src/platform-app.tsx:206`
+- **File:** `apps/platform-admin/src/platform-app.tsx:221`
 - **Param `params`:** The path's parameters.
 - **Param `name`:** The parameter.
 - **Returns:** Its value, or an empty string.
@@ -228,7 +310,7 @@ requestPlatformGraphql(query: string, variables: Record<string, unknown> = {}): 
 - **Returns:** The data.
 - **Throws:** PlatformRequestError with the first error's code, `NETWORK` or `INVALID_RESPONSE`.
 - **Calls:** —
-- **Called by:** [`platform-admin.AuditPage`](platform-admin.md#auditpage), [`platform-admin.MerchantPage`](platform-admin.md#merchantpage), [`platform-admin.MerchantsPage`](platform-admin.md#merchantspage), [`platform-admin.ReviewPage`](platform-admin.md#reviewpage), [`platform-admin.useStaffViewerQuery`](platform-admin.md#usestaffviewerquery)
+- **Called by:** [`platform-admin.AuditPage`](platform-admin.md#auditpage), [`platform-admin.DunningPage`](platform-admin.md#dunningpage), [`platform-admin.MerchantPage`](platform-admin.md#merchantpage), [`platform-admin.MerchantsPage`](platform-admin.md#merchantspage), [`platform-admin.PlansPage`](platform-admin.md#planspage), [`platform-admin.ReviewPage`](platform-admin.md#reviewpage), [`platform-admin.useStaffViewerQuery`](platform-admin.md#usestaffviewerquery)
 
 ### `ReviewPage`
 
@@ -324,7 +406,7 @@ useStaffViewer(): PlatformViewer
 - **Returns:** The staff member.
 - **Throws:** Error outside the shell.
 - **Calls:** —
-- **Called by:** [`platform-admin.ReviewPage`](platform-admin.md#reviewpage)
+- **Called by:** [`platform-admin.PlansPage`](platform-admin.md#planspage), [`platform-admin.ReviewPage`](platform-admin.md#reviewpage)
 
 ### `useStaffViewerQuery`
 
@@ -347,7 +429,7 @@ Shows a verification status as a badge.
 VerificationBadge({ status, prefix = '', }: { readonly status: string; readonly prefix?: string; }): React.JSX.Element
 ```
 
-- **File:** `apps/platform-admin/src/platform-parts.tsx:88`
+- **File:** `apps/platform-admin/src/platform-parts.tsx:98`
 - **Param `props`:** The status, and an optional prefix such as `KYB · `.
 - **Returns:** The badge.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)

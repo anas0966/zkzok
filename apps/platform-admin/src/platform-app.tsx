@@ -29,6 +29,7 @@ import {
 } from '@zkzok/ui';
 import { useState, type ReactNode } from 'react';
 import { AuditPage } from './audit-page.tsx';
+import { DunningPage, PlansPage } from './billing-pages.tsx';
 import { MerchantPage } from './merchant-page.tsx';
 import { MerchantsPage } from './merchants-page.tsx';
 import { PlatformRequestError, signOutStaff } from './platform-api.ts';
@@ -94,6 +95,9 @@ function PlatformSidebar({ viewer }: { readonly viewer: PlatformViewer }): React
           }
         >
           <Link to="/merchants">{t('platform.nav.merchants')}</Link>
+        </SidebarItem>
+        <SidebarItem icon="receipt" asChild active={path.startsWith('/billing/')}>
+          <Link to="/billing/plans">{t('platform.nav.billing')}</Link>
         </SidebarItem>
         <SidebarItem icon="eye" asChild active={path === '/audit'}>
           <Link to="/audit">{t('platform.nav.audit')}</Link>
@@ -190,6 +194,17 @@ const reviewRoute = createRoute({
   path: '/stores/$storeId/review',
   component: ReviewRoute,
 });
+// Plans & billing (P5-12): the plans (130) and the failed payments (131).
+const plansRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/billing/plans',
+  component: PlansPage,
+});
+const dunningRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/billing/dunning',
+  component: DunningPage,
+});
 const auditRoute = createRoute({
   getParentRoute: () => staffRoute,
   path: '/audit',
@@ -247,7 +262,15 @@ export function createPlatformRouter(history?: RouterHistory): ReturnType<typeof
   return createRouter({
     routeTree: rootRoute.addChildren([
       signInRoute,
-      staffRoute.addChildren([homeRoute, merchantsRoute, merchantRoute, reviewRoute, auditRoute]),
+      staffRoute.addChildren([
+        homeRoute,
+        merchantsRoute,
+        merchantRoute,
+        reviewRoute,
+        plansRoute,
+        dunningRoute,
+        auditRoute,
+      ]),
     ]),
     ...(history ? { history } : {}),
   });
