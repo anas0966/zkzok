@@ -174,6 +174,7 @@ test('a staff member signs in with a passkey alone and verifies a merchant', asy
   await page.getByRole('link', { name: text['platform.billing.tab.dunning'] }).click();
   await expect(page.getByRole('heading', { name: text['platform.dunning.title'] })).toBeVisible();
   await expect(page.getByText(text['platform.dunning.schedule'])).toBeVisible();
+  await expect(page.getByText(text['platform.dunning.mrr'])).toBeVisible();
   await expectNoAccessibilityViolations(page, testInfo);
 
   // Signing out closes it.

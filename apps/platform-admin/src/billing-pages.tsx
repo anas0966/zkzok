@@ -367,14 +367,17 @@ export function DunningPage(): React.JSX.Element {
         <>
           <dl className="grid gap-4 sm:grid-cols-3 xl:grid-cols-5">
             {figures.map((figure) => (
-              <Card key={figure.label}>
-                <CardContent className="flex flex-col gap-1 pt-6">
-                  <dt className="text-body-small text-muted-foreground">{figure.label}</dt>
-                  <dd className="text-heading-h3" dir="ltr">
-                    {figure.value}
-                  </dd>
-                </CardContent>
-              </Card>
+              // A definition list allows only one wrapper around each pair, so the card's
+              // look is drawn on that wrapper.
+              <div
+                key={figure.label}
+                className="flex flex-col gap-1 rounded-xl border border-border bg-card p-6"
+              >
+                <dt className="text-body-small text-muted-foreground">{figure.label}</dt>
+                <dd className="text-heading-h3" dir="ltr">
+                  {figure.value}
+                </dd>
+              </div>
             ))}
           </dl>
           <Card>
