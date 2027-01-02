@@ -121,7 +121,9 @@ jobs:
   e2e:
     name: E2E (${{ matrix.browser }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # The iPhone run, the slowest, took ~19 minutes of tests plus ~5 of setup at the phase 5
+    # gate, and hit 25 with a retry: 35 leaves room as the suite grows.
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
