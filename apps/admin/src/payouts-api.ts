@@ -6,7 +6,7 @@
  * @module admin
  */
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf } from '@zkzok/graphql';
 
 const STORE_PAYOUTS = parseGraphql(`
   query StorePayouts($storeId: ID!) {

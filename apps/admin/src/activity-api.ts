@@ -5,7 +5,7 @@
  */
 import type { AuditAction } from '@zkzok/core/audit/catalog';
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from '@zkzok/graphql';
 
 const ACTIVITY_LOG = parseGraphql(`
   query ActivityLog($id: ID!, $filter: ActivityFilterInput, $first: Int!, $after: String) {

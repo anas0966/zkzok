@@ -4,7 +4,7 @@
  * @module admin
  */
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from '@zkzok/graphql';
 import type { CustomerListSearch } from './search.ts';
 
 const STORE_CUSTOMERS = parseGraphql(`

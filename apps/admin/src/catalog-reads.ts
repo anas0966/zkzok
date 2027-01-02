@@ -7,7 +7,7 @@
  */
 import type { QueryClient } from '@tanstack/react-query';
 import { requestGraphql, startGraphqlRequestEarly } from './graphql-client.ts';
-import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from '@zkzok/graphql';
 import type { ProductListSearch } from './search.ts';
 
 /**

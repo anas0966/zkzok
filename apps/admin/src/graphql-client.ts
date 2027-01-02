@@ -5,28 +5,9 @@
  * @module admin
  */
 import type { TadaDocumentNode } from 'gql.tada';
-import { readGraphqlText } from './graphql/tada.ts';
+import { GraphqlRequestError, readGraphqlAnswer, readGraphqlText } from '@zkzok/graphql';
 
-/** A refused GraphQL request: the server's `code` (and `field` for validation). */
-export class GraphqlRequestError extends Error {
-  /** E.g. `UNAUTHENTICATED`, `SUBDOMAIN_TAKEN`, `VALIDATION`, `NETWORK`. */
-  readonly code: string;
-  /** The input field at fault, when the server names one. */
-  readonly field: string | undefined;
-
-  /**
-   * Records why a GraphQL request failed.
-   *
-   * @param code - The error code.
-   * @param field - The input field at fault, if any.
-   */
-  constructor(code: string, field?: string) {
-    super(`graphql request failed: ${code}${field ? ` (${field})` : ''}`);
-    this.name = 'GraphqlRequestError';
-    this.code = code;
-    this.field = field;
-  }
-}
+export { GraphqlRequestError };
 
 /**
  * How long an answer asked for early (`startGraphqlRequestEarly`) may stand in for the same
@@ -127,6 +108,7 @@ function consumeEarlyGraphqlAnswer(request: {
  * @returns The `data` of the answer.
  * @throws GraphqlRequestError with the first error's code, or `NETWORK`.
  * @see parseGraphql - typed documents.
+ * @see readGraphqlAnswer - reads the answer.
  * @see startGraphqlRequestEarly - an answer asked for before the app loaded.
  */
 export async function requestGraphql<T, V extends Record<string, unknown>>(
@@ -140,21 +122,5 @@ export async function requestGraphql<T, V extends Record<string, unknown>>(
   } catch {
     throw new GraphqlRequestError('NETWORK');
   }
-  // eslint-disable-next-line id-denylist -- `data` is the GraphQL response field's name.
-  let answer: { data?: T | null; errors?: { extensions?: { code?: unknown; field?: unknown } }[] };
-  try {
-    answer = (await response.json()) as typeof answer;
-  } catch {
-    throw new GraphqlRequestError(response.ok ? 'INVALID_RESPONSE' : 'NETWORK');
-  }
-  const [first] = answer.errors ?? [];
-  if (first) {
-    const { code, field } = first.extensions ?? {};
-    throw new GraphqlRequestError(
-      typeof code === 'string' ? code : 'INTERNAL',
-      typeof field === 'string' ? field : undefined,
-    );
-  }
-  if (!answer.data) throw new GraphqlRequestError('INVALID_RESPONSE');
-  return answer.data;
+  return readGraphqlAnswer<T>(response);
 }

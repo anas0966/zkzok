@@ -2,7 +2,7 @@
 
 # Module `testing`
 
-15 functions · calls into: —
+18 functions · calls into: —
 
 ### `addVirtualPasskeyAuthenticator`
 
@@ -92,6 +92,37 @@ createSoftwareAuthenticator({ origin, }: SoftwareAuthenticatorOptions): Software
 - **Returns:** The authenticator.
 - **Calls:** —
 - **Called by:** —
+
+### `createTestEmail`
+
+Makes an address no other test uses.
+
+```ts
+createTestEmail(): string
+```
+
+- **File:** `packages/testing/src/accounts.ts:19`
+- **Returns:** A fresh `@e2e.test` address.
+- **Calls:** —
+- **Called by:** [`testing.createVerifiedAccount`](testing.md#createverifiedaccount)
+
+### `createVerifiedAccount`
+
+Signs up a new person and confirms the email by its code; the request context then holds the session cookie.
+
+```ts
+createVerifiedAccount(request: APIRequestContext, authUrl: string, headers: Record<string, string> = {}): Promise<string>
+```
+
+- **File:** `packages/testing/src/accounts.ts:50`
+- **Param `request`:** The request context (a page's shares the browser's cookies).
+- **Param `authUrl`:** The identity routes as the client reaches them, e.g. `…/api/auth`.
+- **Param `headers`:** Headers for each request (origin, client address).
+- **Returns:** The new person's email.
+- **Throws:** Error when a step is refused.
+- **Calls:** [`testing.createTestEmail`](testing.md#createtestemail), [`testing.readVerificationCode`](testing.md#readverificationcode)
+- **Called by:** —
+- **See:** `readVerificationCode` — the code.
 
 ### `expectDocumentDirection`
 
@@ -202,6 +233,23 @@ readTotpSecretFromUri(uri: string): string
 - **Calls:** —
 - **Called by:** —
 
+### `readVerificationCode`
+
+Reads the 6-digit code from the newest verification email to an address.
+
+```ts
+readVerificationCode(email: string, count = 1): Promise<string>
+```
+
+- **File:** `packages/testing/src/accounts.ts:32`
+- **Param `email`:** The address.
+- **Param `count`:** How many emails must exist (a resend makes a second).
+- **Returns:** The code.
+- **Throws:** Error when no code arrives.
+- **Calls:** [`testing.waitForEmail`](testing.md#waitforemail)
+- **Called by:** [`testing.createVerifiedAccount`](testing.md#createverifiedaccount)
+- **See:** `waitForEmail` — reads Mailpit.
+
 ### `uploadWithForm`
 
 Uploads a file as a browser would: the signed form's fields, then the file.
@@ -232,4 +280,4 @@ waitForEmail(to: string, { count = 1, timeoutMs = 15_000 }: WaitForEmailOptions 
 - **Returns:** Subject, text and HTML of the newest email to that address.
 - **Throws:** Error when no such email arrives in time.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`testing.readVerificationCode`](testing.md#readverificationcode)

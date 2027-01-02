@@ -10,7 +10,7 @@ import {
   EARLY_READ_FRESH_MS,
 } from './catalog-reads.ts';
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from '@zkzok/graphql';
 import { IMAGE_FIELDS } from './products-api.ts';
 
 /** A product as a collection shows it. */

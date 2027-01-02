@@ -3,7 +3,7 @@
  * @module admin
  */
 import { requestGraphql, startGraphqlRequestEarly } from './graphql-client.ts';
-import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from '@zkzok/graphql';
 
 const MY_ACCOUNTS = parseGraphql(`
   { myAccounts { id name isOwner twoFactorSetupRequired permissions { area level export } } }

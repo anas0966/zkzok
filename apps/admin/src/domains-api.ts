@@ -4,7 +4,7 @@
  * @module admin
  */
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf } from '@zkzok/graphql';
 
 const DOMAIN_FIELDS = parseGraphql(`
   fragment StoreDomainFields on StoreDomain {

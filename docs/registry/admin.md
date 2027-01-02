@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-618 functions · calls into: catalog, i18n, identity, orders, permissions, stores, ui
+616 functions · calls into: catalog, graphql, i18n, identity, orders, permissions, stores, ui
 
 ### `AbandonedCheckoutsPage`
 
@@ -109,7 +109,7 @@ Adds a passkey on this device for the signed-in person (screen 84b).
 addPasskey(): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:475`
+- **File:** `apps/admin/src/auth.ts:425`
 - **Returns:** Resolves once saved.
 - **Throws:** AuthRequestError `PASSKEY_CANCELLED`, `PASSKEY_EXISTS`, `PASSKEY_FAILED`, or the server's refusal.
 - **Calls:** —
@@ -1395,7 +1395,7 @@ Completes the setup with the first code from the app (screen 53); turns two-fact
 confirmTwoFactorSetup(code: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:227`
+- **File:** `apps/admin/src/auth.ts:229`
 - **Param `code`:** The 6 digits the app shows.
 - **Returns:** Resolves once on.
 - **Throws:** AuthRequestError 401 `INVALID_CODE`.
@@ -2372,7 +2372,7 @@ Turns two-factor off; sign-in is one step again.
 disableTwoFactor(password: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:276`
+- **File:** `apps/admin/src/auth.ts:278`
 - **Param `password`:** The current password.
 - **Returns:** Resolves once off.
 - **Throws:** AuthRequestError 400 `INVALID_PASSWORD`.
@@ -2434,7 +2434,7 @@ Starts the two-factor setup (screen 53, step 1). Nothing changes for sign-in unt
 enableTwoFactor(password: string): Promise<TwoFactorEnrollment>
 ```
 
-- **File:** `apps/admin/src/auth.ts:212`
+- **File:** `apps/admin/src/auth.ts:214`
 - **Param `password`:** The current password.
 - **Returns:** The QR link and the backup codes.
 - **Throws:** AuthRequestError 400 `INVALID_PASSWORD`.
@@ -2778,7 +2778,7 @@ Reads the current session.
 fetchSession(): Promise<SessionUser | null>
 ```
 
-- **File:** `apps/admin/src/auth.ts:131`
+- **File:** `apps/admin/src/auth.ts:133`
 - **Returns:** The signed-in user, or `null` when signed out.
 - **Throws:** AuthRequestError when the server cannot be reached.
 - **Calls:** —
@@ -3370,7 +3370,7 @@ Tells whether this browser can use passkeys with the WebAuthn JSON helpers (Chro
 isPasskeySupported(): boolean
 ```
 
-- **File:** `apps/admin/src/auth.ts:420`
+- **File:** `apps/admin/src/auth.ts:370`
 - **Returns:** True when passkeys can be created and used here.
 - **Calls:** —
 - **Called by:** [`admin.PasskeysDialog`](admin.md#passkeysdialog), [`admin.SignInPage`](admin.md#signinpage)
@@ -3521,7 +3521,7 @@ Lists the signed-in person's passkeys, oldest first.
 listPasskeys(): Promise<readonly PasskeySummary[]>
 ```
 
-- **File:** `apps/admin/src/auth.ts:498`
+- **File:** `apps/admin/src/auth.ts:448`
 - **Returns:** The passkeys.
 - **Throws:** AuthRequestError when signed out or unreachable.
 - **Calls:** —
@@ -4256,22 +4256,6 @@ PackingSlipPage(): React.JSX.Element
 - **Calls:** —
 - **Called by:** —
 
-### `parseGraphql`
-
-Parses a GraphQL operation into a typed document (results and variables inferred).
-
-```ts
-parseGraphql(input, fragments): import("gql.tada/dist/chunks/index-chunk").s[In]
-```
-
-- **File:** `apps/admin/src/graphql/tada.ts:54`
-- **Param `source`:** The operation.
-- **Param `fragments`:** Fragments it spreads.
-- **Returns:** The typed document.
-- **Calls:** —
-- **Called by:** —
-- **See:** `readGraphqlText` — its text as sent.
-
 ### `parseLocalDateTime`
 
 Reads a `datetime-local` value as a moment.
@@ -4589,11 +4573,12 @@ Maps a failed identity request to the message the form shows.
 readAuthErrorMessageKey(error: unknown): AuthErrorMessageKey
 ```
 
-- **File:** `apps/admin/src/auth.ts:359`
+- **File:** `apps/admin/src/auth.ts:348`
 - **Param `error`:** What the request threw.
 - **Returns:** The message key.
-- **Calls:** —
+- **Calls:** [`identity.readAuthErrorKind`](identity.md#readautherrorkind)
 - **Called by:** [`admin.AuthErrorAlert`](admin.md#autherroralert)
+- **See:** `readAuthErrorKind` — the kind, shared with the phone app.
 
 ### `readCachedSession`
 
@@ -4789,22 +4774,6 @@ readFieldSaveError(error: unknown): ProductFormErrors | null
 - **Calls:** —
 - **Called by:** —
 - **See:** `readSaveError` — the product editor's, which also maps variant fields.
-
-### `readGraphqlText`
-
-Reads the text to send for a document: its own text, then each fragment it reaches (nested ones too) once, since the server refuses a fragment defined twice.
-
-```ts
-readGraphqlText(document: object): string
-```
-
-- **File:** `apps/admin/src/graphql/tada.ts:65`
-- **Param `document`:** A document from `parseGraphql`.
-- **Returns:** The request's `query` text.
-- **Calls:** —
-- **Called by:** —
-- **See:** `parseGraphql` — the documents.
-- **See:** `requestGraphql` — sends it.
 
 ### `readImportSearch`
 
@@ -5249,7 +5218,7 @@ Reads the secret out of an `otpauth://` link for people who type it instead of s
 readTotpSecret(totpUri: string): string
 ```
 
-- **File:** `apps/admin/src/auth.ts:532`
+- **File:** `apps/admin/src/auth.ts:482`
 - **Param `totpUri`:** The link from `enableTwoFactor`.
 - **Returns:** The secret, e.g. `JBSW Y3DP EHPK 3PXP`; empty when the link has none.
 - **Calls:** —
@@ -5407,7 +5376,7 @@ Removes a passkey; that device can no longer sign in with it.
 removePasskey(id: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:521`
+- **File:** `apps/admin/src/auth.ts:471`
 - **Param `id`:** The passkey.
 - **Returns:** Resolves once removed.
 - **Throws:** AuthRequestError when it is not the person's passkey.
@@ -5483,7 +5452,7 @@ Replaces the backup codes; the old ones stop working.
 replaceBackupCodes(password: string): Promise<readonly string[]>
 ```
 
-- **File:** `apps/admin/src/auth.ts:262`
+- **File:** `apps/admin/src/auth.ts:264`
 - **Param `password`:** The current password.
 - **Returns:** The new codes, shown once.
 - **Throws:** AuthRequestError 400 `INVALID_PASSWORD`.
@@ -5658,14 +5627,15 @@ Runs one GraphQL operation and returns its data, typed from the document.
 requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string, never> extends V ? [V?] : [V]): Promise<T>
 ```
 
-- **File:** `apps/admin/src/graphql-client.ts:132`
+- **File:** `apps/admin/src/graphql-client.ts:114`
 - **Param `operation`:** The operation, from `parseGraphql`.
 - **Param `variables`:** Its variables, typed from the document.
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
-- **Calls:** —
+- **Calls:** [`graphql.readGraphqlAnswer`](graphql.md#readgraphqlanswer)
 - **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.deleteStoreRedirects`](admin.md#deletestoreredirects), [`admin.deleteStoreSearchSynonyms`](admin.md#deletestoresearchsynonyms), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.importStoreRedirects`](admin.md#importstoreredirects), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestAppConnections`](admin.md#requestappconnections), [`admin.requestAppSetup`](admin.md#requestappsetup), [`admin.requestBillingPlans`](admin.md#requestbillingplans), [`admin.requestCardSetupPage`](admin.md#requestcardsetuppage), [`admin.requestCartRecoverySummary`](admin.md#requestcartrecoverysummary), [`admin.requestCheckoutSettings`](admin.md#requestcheckoutsettings), [`admin.requestCodRemittances`](admin.md#requestcodremittances), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestDomainCheck`](admin.md#requestdomaincheck), [`admin.requestFulfillmentLocations`](admin.md#requestfulfillmentlocations), [`admin.requestIdentityCheck`](admin.md#requestidentitycheck), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestOrderLabelQuotes`](admin.md#requestorderlabelquotes), [`admin.requestOwnerRemoval`](admin.md#requestownerremoval), [`admin.requestPaletteResults`](admin.md#requestpaletteresults), [`admin.requestPaymentSettings`](admin.md#requestpaymentsettings), [`admin.requestPlanChangePreview`](admin.md#requestplanchangepreview), [`admin.requestRedirects`](admin.md#requestredirects), [`admin.requestSearchSynonyms`](admin.md#requestsearchsynonyms), [`admin.requestSenderDomainCheck`](admin.md#requestsenderdomaincheck), [`admin.requestShippingPackages`](admin.md#requestshippingpackages), [`admin.requestShippingZones`](admin.md#requestshippingzones), [`admin.requestStoreAlertPreferences`](admin.md#requeststorealertpreferences), [`admin.requestStoreApps`](admin.md#requeststoreapps), [`admin.requestStoreBilling`](admin.md#requeststorebilling), [`admin.requestStoreCarriers`](admin.md#requeststorecarriers), [`admin.requestStoreCartCheckouts`](admin.md#requeststorecartcheckouts), [`admin.requestStoreCartRecovery`](admin.md#requeststorecartrecovery), [`admin.requestStoreCustomer`](admin.md#requeststorecustomer), [`admin.requestStoreCustomers`](admin.md#requeststorecustomers), [`admin.requestStoreDomains`](admin.md#requeststoredomains), [`admin.requestStoreMessagePreview`](admin.md#requeststoremessagepreview), [`admin.requestStoreMessageSettings`](admin.md#requeststoremessagesettings), [`admin.requestStoreOrder`](admin.md#requeststoreorder), [`admin.requestStoreOrderUsage`](admin.md#requeststoreorderusage), [`admin.requestStoreOrders`](admin.md#requeststoreorders), [`admin.requestStorePayouts`](admin.md#requeststorepayouts), [`admin.requestStorePreferences`](admin.md#requeststorepreferences), [`admin.requestStoreReturn`](admin.md#requeststorereturn), [`admin.requestStoreReturns`](admin.md#requeststorereturns), [`admin.requestStoreTaxes`](admin.md#requeststoretaxes), [`admin.requestStoreVerification`](admin.md#requeststoreverification), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.requestUnpaidTransfers`](admin.md#requestunpaidtransfers), [`admin.requestVerificationSubmission`](admin.md#requestverificationsubmission), [`admin.requestWhatsappApp`](admin.md#requestwhatsappapp), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveRedirect`](admin.md#saveredirect), [`admin.saveSearchSynonyms`](admin.md#savesearchsynonyms), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitAppAccessApproval`](admin.md#submitappaccessapproval), [`admin.submitAppConnection`](admin.md#submitappconnection), [`admin.submitAppConnectionCheck`](admin.md#submitappconnectioncheck), [`admin.submitAppDisconnect`](admin.md#submitappdisconnect), [`admin.submitAppInstall`](admin.md#submitappinstall), [`admin.submitAppUninstall`](admin.md#submitappuninstall), [`admin.submitBillingCard`](admin.md#submitbillingcard), [`admin.submitCartReminder`](admin.md#submitcartreminder), [`admin.submitCheckoutSettings`](admin.md#submitcheckoutsettings), [`admin.submitCustomerAddress`](admin.md#submitcustomeraddress), [`admin.submitCustomerAddressDeletion`](admin.md#submitcustomeraddressdeletion), [`admin.submitCustomerDetails`](admin.md#submitcustomerdetails), [`admin.submitCustomerNote`](admin.md#submitcustomernote), [`admin.submitDomainRemoval`](admin.md#submitdomainremoval), [`admin.submitFulfillmentDelivered`](admin.md#submitfulfillmentdelivered), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitNewCustomer`](admin.md#submitnewcustomer), [`admin.submitOrderCancellation`](admin.md#submitordercancellation), [`admin.submitOrderConfirmation`](admin.md#submitorderconfirmation), [`admin.submitOrderFulfillment`](admin.md#submitorderfulfillment), [`admin.submitOrderNote`](admin.md#submitordernote), [`admin.submitOrderPartStep`](admin.md#submitorderpartstep), [`admin.submitOrderPayment`](admin.md#submitorderpayment), [`admin.submitOrderRefund`](admin.md#submitorderrefund), [`admin.submitOrderReturn`](admin.md#submitorderreturn), [`admin.submitPaymentRetry`](admin.md#submitpaymentretry), [`admin.submitPaymentSettings`](admin.md#submitpaymentsettings), [`admin.submitPlanChange`](admin.md#submitplanchange), [`admin.submitPrimaryDomain`](admin.md#submitprimarydomain), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitReturnReceipt`](admin.md#submitreturnreceipt), [`admin.submitShippingPackage`](admin.md#submitshippingpackage), [`admin.submitShippingPackageDeletion`](admin.md#submitshippingpackagedeletion), [`admin.submitShippingZone`](admin.md#submitshippingzone), [`admin.submitShippingZoneCod`](admin.md#submitshippingzonecod), [`admin.submitShippingZoneDeletion`](admin.md#submitshippingzonedeletion), [`admin.submitStoreAlertPreference`](admin.md#submitstorealertpreference), [`admin.submitStoreCartRecovery`](admin.md#submitstorecartrecovery), [`admin.submitStoreDomain`](admin.md#submitstoredomain), [`admin.submitStoreMessageSetting`](admin.md#submitstoremessagesetting), [`admin.submitSubscriptionEnd`](admin.md#submitsubscriptionend), [`admin.submitTaxRegion`](admin.md#submittaxregion), [`admin.submitTaxRegionDeletion`](admin.md#submittaxregiondeletion), [`admin.submitTaxSettings`](admin.md#submittaxsettings), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.submitVerificationBusiness`](admin.md#submitverificationbusiness), [`admin.submitVerificationDocument`](admin.md#submitverificationdocument), [`admin.submitVerificationOwner`](admin.md#submitverificationowner), [`admin.submitWhatsappNumber`](admin.md#submitwhatsappnumber), [`admin.submitWhatsappTemplatesRetry`](admin.md#submitwhatsapptemplatesretry), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage), [`admin.writeStorePreferences`](admin.md#writestorepreferences)
 - **See:** `parseGraphql` — typed documents.
+- **See:** `readGraphqlAnswer` — reads the answer.
 - **See:** `startGraphqlRequestEarly` — an answer asked for before the app loaded.
 
 ### `requestIdentityCheck`
@@ -5754,7 +5724,7 @@ Asks for a reset link (screen 51). Answers the same whether or not the address e
 requestPasswordReset(email: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:320`
+- **File:** `apps/admin/src/auth.ts:322`
 - **Param `email`:** The address.
 - **Returns:** Resolves once requested.
 - **Throws:** AuthRequestError e.g. 429 when asked too often.
@@ -6252,7 +6222,7 @@ Sets a new password from a reset link (screen 52); every session ends.
 resetPassword(token: string, newPassword: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:332`
+- **File:** `apps/admin/src/auth.ts:334`
 - **Param `token`:** The token from the link.
 - **Param `newPassword`:** The new password.
 - **Returns:** Resolves once changed.
@@ -6726,7 +6696,7 @@ Emails a new 6-digit code (screen 02 "Resend"); the previous code stops working.
 sendVerificationCode(email: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:297`
+- **File:** `apps/admin/src/auth.ts:299`
 - **Param `email`:** The address to confirm.
 - **Returns:** Resolves once requested.
 - **Throws:** AuthRequestError e.g. 429 when asked too often.
@@ -6874,7 +6844,7 @@ Signs in (screen 50). With two-factor on, no session is opened until `verifyTwoF
 signInWithEmail(input: { email: string; password: string; rememberMe: boolean; }): Promise<SignInResult>
 ```
 
-- **File:** `apps/admin/src/auth.ts:184`
+- **File:** `apps/admin/src/auth.ts:186`
 - **Param `input`:** Email, password, and whether to stay signed in for 30 days.
 - **Returns:** Whether a second step is needed.
 - **Throws:** AuthRequestError 401 for wrong credentials, 403 `EMAIL_NOT_VERIFIED`.
@@ -6890,7 +6860,7 @@ Signs in with a passkey (screen 50b): the browser offers the passkeys saved for 
 signInWithPasskey(): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:452`
+- **File:** `apps/admin/src/auth.ts:402`
 - **Returns:** Resolves once the session is open.
 - **Throws:** AuthRequestError `PASSKEY_CANCELLED`, `PASSKEY_FAILED`, or the server's refusal.
 - **Calls:** —
@@ -6904,7 +6874,7 @@ Signs out and ends the session on the server.
 signOut(): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:286`
+- **File:** `apps/admin/src/auth.ts:288`
 - **Returns:** Resolves once the cookie is cleared.
 - **Throws:** AuthRequestError when the server cannot be reached.
 - **Calls:** —
@@ -6918,7 +6888,7 @@ Creates the account of someone joining from an invitation link (screen 55): the 
 signUpFromInvitation(input: { token: string; name: string; password: string; }): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:161`
+- **File:** `apps/admin/src/auth.ts:163`
 - **Param `input`:** The link's token, their name and a password.
 - **Returns:** Resolves once signed in.
 - **Throws:** AuthRequestError `INVITATION_INVALID`, `USER_EXISTS` (409), `PASSWORD_POLICY_VIOLATION`.
@@ -6946,7 +6916,7 @@ Creates an account; a 6-digit code is emailed (screen 01 → 02).
 signUpWithEmail(input: { name: string; email: string; password: string; }): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:145`
+- **File:** `apps/admin/src/auth.ts:147`
 - **Param `input`:** Name, email and password.
 - **Returns:** Resolves once the server accepted it (also for an email already in use).
 - **Throws:** AuthRequestError e.g. `PASSWORD_POLICY_VIOLATION`, `PASSWORD_COMPROMISED`.
@@ -7046,7 +7016,7 @@ Sends a read before the app's code has loaded (P4-01: the first screen's reads f
 startGraphqlRequestEarly(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string, never> extends V ? [V?] : [V]): void
 ```
 
-- **File:** `apps/admin/src/graphql-client.ts:94`
+- **File:** `apps/admin/src/graphql-client.ts:75`
 - **Param `operation`:** The operation, from `parseGraphql`.
 - **Param `variables`:** Its variables, typed from the document.
 - **Returns:** Nothing; the answer waits for its request.
@@ -7171,7 +7141,7 @@ Reads the session before the app's code has loaded (P4-01: from the early entry)
 startSessionReadEarly(): void
 ```
 
-- **File:** `apps/admin/src/auth.ts:76`
+- **File:** `apps/admin/src/auth.ts:78`
 - **Returns:** Nothing; the answer waits for `fetchSession`.
 - **Calls:** —
 - **Called by:** [`admin.startFirstScreenLoads`](admin.md#startfirstscreenloads)
@@ -8585,7 +8555,7 @@ Renames a passkey.
 updatePasskeyName(id: string, name: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:510`
+- **File:** `apps/admin/src/auth.ts:460`
 - **Param `id`:** The passkey.
 - **Param `name`:** The new label.
 - **Returns:** Resolves once saved.
@@ -9066,7 +9036,7 @@ Second sign-in step with a backup code (screen 54); each code works once.
 verifyBackupCode(code: string, trustDevice: boolean): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:251`
+- **File:** `apps/admin/src/auth.ts:253`
 - **Param `code`:** One of the backup codes.
 - **Param `trustDevice`:** Skip this step on this browser for 30 days.
 - **Returns:** Resolves once the session is open.
@@ -9082,7 +9052,7 @@ Confirms the email with its code and opens a session (screen 02).
 verifyEmailCode(email: string, otp: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:309`
+- **File:** `apps/admin/src/auth.ts:311`
 - **Param `email`:** The address being confirmed.
 - **Param `otp`:** The 6 digits from the email.
 - **Returns:** Resolves once confirmed and signed in.
@@ -9111,7 +9081,7 @@ Second sign-in step with the app code (screen 54).
 verifyTwoFactorCode(code: string, trustDevice: boolean): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:239`
+- **File:** `apps/admin/src/auth.ts:241`
 - **Param `code`:** The 6 digits the app shows.
 - **Param `trustDevice`:** Skip this step on this browser for 30 days.
 - **Returns:** Resolves once the session is open.

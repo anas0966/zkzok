@@ -4,7 +4,7 @@
  * @module admin
  */
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from '@zkzok/graphql';
 import { STORE_ORDER_FIELDS, type StoreOrderRecord } from './orders-api.ts';
 
 const FULFILLMENT_LOCATIONS = parseGraphql(`

@@ -4,7 +4,7 @@
  * @module admin
  */
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from '@zkzok/graphql';
 
 /** A location with its totals for the stores in the person's reach. */
 const LOCATION_FIELDS = parseGraphql(`

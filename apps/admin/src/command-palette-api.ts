@@ -5,7 +5,7 @@
  * @module admin
  */
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf } from '@zkzok/graphql';
 
 /** How many of each the palette shows. */
 export const PALETTE_RESULTS = 5;

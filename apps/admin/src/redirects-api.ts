@@ -4,7 +4,7 @@
  * @module admin
  */
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from '@zkzok/graphql';
 import { buildOnlineStoreQueryKey } from './online-store-api.ts';
 
 const REDIRECT_FIELDS = parseGraphql(`

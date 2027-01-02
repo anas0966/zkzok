@@ -2,7 +2,7 @@
 
 # Module `identity`
 
-11 functions · calls into: i18n, mail
+12 functions · calls into: i18n, mail
 
 ### `buildTotpReplayKey`
 
@@ -27,7 +27,7 @@ Creates the identity service: Better Auth configured per ADR-0012.
 createIdentityAuth(options: IdentityAuthOptions): IdentityAuth
 ```
 
-- **File:** `packages/core/src/modules/identity/auth.ts:591`
+- **File:** `packages/core/src/modules/identity/auth.ts:601`
 - **Param `options`:** Database, secret, admin origin, mailer, rate-limit store, leak check, logger.
 - **Returns:** The Better Auth instance.
 - **Calls:** —
@@ -128,6 +128,21 @@ listUserProfiles(database: PostgresJsDatabase, userIds: readonly string[]): Prom
 - **Calls:** —
 - **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.describeInvitation`](team.md#describeinvitation), [`team.isTwoFactorSetupRequired`](team.md#istwofactorsetuprequired), [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients), [`team.listTeamMembers`](team.md#listteammembers), [`team.transferAccountOwnership`](team.md#transferaccountownership)
 - **See:** `findUserIdByEmail` — by address.
+
+### `readAuthErrorKind`
+
+Classifies a failed identity request by its status and code. Sign-in refuses an unknown email and a wrong password alike (a 401 with no known code), so neither is told apart.
+
+```ts
+readAuthErrorKind(status: number, code: string | undefined): AuthErrorKind
+```
+
+- **File:** `packages/core/src/modules/identity/auth-errors.ts:65`
+- **Param `status`:** HTTP status, 0 when the server could not be reached.
+- **Param `code`:** The server's error code, if any.
+- **Returns:** The kind of failure.
+- **Calls:** —
+- **Called by:** [`admin.readAuthErrorMessageKey`](admin.md#readautherrormessagekey)
 
 ### `recordUsedTotpCode`
 

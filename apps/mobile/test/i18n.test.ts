@@ -14,8 +14,8 @@ const localesOf = (...tags: string[]): void => {
 describe('the catalogs', () => {
   it('have the same keys and placeholders in both languages', () => {
     expect(compareCatalogs(MOBILE_CATALOGS.en, MOBILE_CATALOGS.ar)).toEqual([]);
-    expect(MOBILE_CATALOGS.ar['mobile.welcome.title']).not.toBe(
-      MOBILE_CATALOGS.en['mobile.welcome.title'],
+    expect(MOBILE_CATALOGS.ar['mobile.auth.signIn.title']).not.toBe(
+      MOBILE_CATALOGS.en['mobile.auth.signIn.title'],
     );
   });
 });

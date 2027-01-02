@@ -10,7 +10,14 @@
     "module": "Preserve",
     "moduleResolution": "Bundler",
     "customConditions": ["react-native"],
-    "types": ["node"]
+    "types": ["node"],
+    "plugins": [
+      {
+        "name": "gql.tada/ts-plugin",
+        "schema": "../../packages/graphql/src/schema.graphql",
+        "tadaOutputLocation": "../../packages/graphql/src/graphql-env.d.ts"
+      }
+    ]
   },
-  "include": ["src", "test", "e2e", "expo-env.d.ts", ".expo/types/**/*.ts"]
+  "include": ["src", "test", "e2e", "scripts", "expo-env.d.ts", ".expo/types/**/*.ts"]
 }

@@ -7,7 +7,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { EARLY_READ_FRESH_MS } from './catalog-reads.ts';
 import { requestGraphql, startGraphqlRequestEarly } from './graphql-client.ts';
-import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from '@zkzok/graphql';
 
 const STORE_ORDERS = parseGraphql(`
   query StoreOrders($storeId: ID!, $input: OrderListInput) {

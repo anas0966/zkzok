@@ -604,7 +604,7 @@
       "name": "addPasskey",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 475,
+      "line": 425,
       "signature": "(): Promise<void>",
       "summary": "Adds a passkey on this device for the signed-in person (screen 84b).",
       "params": [],
@@ -2823,7 +2823,7 @@
       "name": "confirmTwoFactorSetup",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 227,
+      "line": 229,
       "signature": "(code: string): Promise<void>",
       "summary": "Completes the setup with the first code from the app (screen 53); turns two-factor on.",
       "params": [
@@ -4512,7 +4512,7 @@
       "name": "disableTwoFactor",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 276,
+      "line": 278,
       "signature": "(password: string): Promise<void>",
       "summary": "Turns two-factor off; sign-in is one step again.",
       "params": [
@@ -4616,7 +4616,7 @@
       "name": "enableTwoFactor",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 212,
+      "line": 214,
       "signature": "(password: string): Promise<TwoFactorEnrollment>",
       "summary": "Starts the two-factor setup (screen 53, step 1). Nothing changes for sign-in until `confirmTwoFactorSetup` gets a correct code.",
       "params": [
@@ -5215,7 +5215,7 @@
       "name": "fetchSession",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 131,
+      "line": 133,
       "signature": "(): Promise<SessionUser | null>",
       "summary": "Reads the current session.",
       "params": [],
@@ -6222,7 +6222,7 @@
       "name": "isPasskeySupported",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 420,
+      "line": 370,
       "signature": "(): boolean",
       "summary": "Tells whether this browser can use passkeys with the WebAuthn JSON helpers (Chrome 129+, Firefox 119+, Safari 18.4+). The passkey button and section hide otherwise.",
       "params": [],
@@ -6479,7 +6479,7 @@
       "name": "listPasskeys",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 498,
+      "line": 448,
       "signature": "(): Promise<readonly PasskeySummary[]>",
       "summary": "Lists the signed-in person's passkeys, oldest first.",
       "params": [],
@@ -7736,35 +7736,6 @@
       "calledBy": []
     },
     {
-      "id": "admin.parseGraphql",
-      "name": "parseGraphql",
-      "module": "admin",
-      "file": "apps/admin/src/graphql/tada.ts",
-      "line": 54,
-      "signature": "(input, fragments): import(\"gql.tada/dist/chunks/index-chunk\").s[In]",
-      "summary": "Parses a GraphQL operation into a typed document (results and variables inferred).",
-      "params": [
-        {
-          "name": "source",
-          "description": "The operation."
-        },
-        {
-          "name": "fragments",
-          "description": "Fragments it spreads."
-        }
-      ],
-      "returns": "The typed document.",
-      "throws": [],
-      "see": [
-        {
-          "target": "readGraphqlText",
-          "reason": "its text as sent."
-        }
-      ],
-      "calls": [],
-      "calledBy": []
-    },
-    {
       "id": "admin.parseLocalDateTime",
       "name": "parseLocalDateTime",
       "module": "admin",
@@ -8245,7 +8216,7 @@
       "name": "readAuthErrorMessageKey",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 359,
+      "line": 348,
       "signature": "(error: unknown): AuthErrorMessageKey",
       "summary": "Maps a failed identity request to the message the form shows.",
       "params": [
@@ -8256,8 +8227,15 @@
       ],
       "returns": "The message key.",
       "throws": [],
-      "see": [],
-      "calls": [],
+      "see": [
+        {
+          "target": "readAuthErrorKind",
+          "reason": "the kind, shared with the phone app."
+        }
+      ],
+      "calls": [
+        "identity.readAuthErrorKind"
+      ],
       "calledBy": [
         "admin.AuthErrorAlert"
       ]
@@ -8552,35 +8530,6 @@
         {
           "target": "readSaveError",
           "reason": "the product editor's, which also maps variant fields."
-        }
-      ],
-      "calls": [],
-      "calledBy": []
-    },
-    {
-      "id": "admin.readGraphqlText",
-      "name": "readGraphqlText",
-      "module": "admin",
-      "file": "apps/admin/src/graphql/tada.ts",
-      "line": 65,
-      "signature": "(document: object): string",
-      "summary": "Reads the text to send for a document: its own text, then each fragment it reaches (nested ones too) once, since the server refuses a fragment defined twice.",
-      "params": [
-        {
-          "name": "document",
-          "description": "A document from `parseGraphql`."
-        }
-      ],
-      "returns": "The request's `query` text.",
-      "throws": [],
-      "see": [
-        {
-          "target": "parseGraphql",
-          "reason": "the documents."
-        },
-        {
-          "target": "requestGraphql",
-          "reason": "sends it."
         }
       ],
       "calls": [],
@@ -9293,7 +9242,7 @@
       "name": "readTotpSecret",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 532,
+      "line": 482,
       "signature": "(totpUri: string): string",
       "summary": "Reads the secret out of an `otpauth://` link for people who type it instead of scanning (screen 53), in groups of four for reading.",
       "params": [
@@ -9549,7 +9498,7 @@
       "name": "removePasskey",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 521,
+      "line": 471,
       "signature": "(id: string): Promise<void>",
       "summary": "Removes a passkey; that device can no longer sign in with it.",
       "params": [
@@ -9680,7 +9629,7 @@
       "name": "replaceBackupCodes",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 262,
+      "line": 264,
       "signature": "(password: string): Promise<readonly string[]>",
       "summary": "Replaces the backup codes; the old ones stop working.",
       "params": [
@@ -9972,7 +9921,7 @@
       "name": "requestGraphql",
       "module": "admin",
       "file": "apps/admin/src/graphql-client.ts",
-      "line": 132,
+      "line": 114,
       "signature": "(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string, never> extends V ? [V?] : [V]): Promise<T>",
       "summary": "Runs one GraphQL operation and returns its data, typed from the document.",
       "params": [
@@ -9995,11 +9944,17 @@
           "reason": "typed documents."
         },
         {
+          "target": "readGraphqlAnswer",
+          "reason": "reads the answer."
+        },
+        {
           "target": "startGraphqlRequestEarly",
           "reason": "an answer asked for before the app loaded."
         }
       ],
-      "calls": [],
+      "calls": [
+        "graphql.readGraphqlAnswer"
+      ],
       "calledBy": [
         "admin.acceptTeamInvitation",
         "admin.addOwnStoreLocation",
@@ -10334,7 +10289,7 @@
       "name": "requestPasswordReset",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 320,
+      "line": 322,
       "signature": "(email: string): Promise<void>",
       "summary": "Asks for a reset link (screen 51). Answers the same whether or not the address exists.",
       "params": [
@@ -11164,7 +11119,7 @@
       "name": "resetPassword",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 332,
+      "line": 334,
       "signature": "(token: string, newPassword: string): Promise<void>",
       "summary": "Sets a new password from a reset link (screen 52); every session ends.",
       "params": [
@@ -12013,7 +11968,7 @@
       "name": "sendVerificationCode",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 297,
+      "line": 299,
       "signature": "(email: string): Promise<void>",
       "summary": "Emails a new 6-digit code (screen 02 \"Resend\"); the previous code stops working.",
       "params": [
@@ -12286,7 +12241,7 @@
       "name": "signInWithEmail",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 184,
+      "line": 186,
       "signature": "(input: { email: string; password: string; rememberMe: boolean; }): Promise<SignInResult>",
       "summary": "Signs in (screen 50). With two-factor on, no session is opened until `verifyTwoFactorCode` or `verifyBackupCode` succeeds.",
       "params": [
@@ -12315,7 +12270,7 @@
       "name": "signInWithPasskey",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 452,
+      "line": 402,
       "signature": "(): Promise<void>",
       "summary": "Signs in with a passkey (screen 50b): the browser offers the passkeys saved for zkzok, the person confirms with a fingerprint, face or PIN, and a session opens. No email or password; it counts as both factors.",
       "params": [],
@@ -12332,7 +12287,7 @@
       "name": "signOut",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 286,
+      "line": 288,
       "signature": "(): Promise<void>",
       "summary": "Signs out and ends the session on the server.",
       "params": [],
@@ -12349,7 +12304,7 @@
       "name": "signUpFromInvitation",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 161,
+      "line": 163,
       "signature": "(input: { token: string; name: string; password: string; }): Promise<void>",
       "summary": "Creates the account of someone joining from an invitation link (screen 55): the address comes from the invitation, so no email code is needed, and they are signed in at once.",
       "params": [
@@ -12390,7 +12345,7 @@
       "name": "signUpWithEmail",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 145,
+      "line": 147,
       "signature": "(input: { name: string; email: string; password: string; }): Promise<void>",
       "summary": "Creates an account; a 6-digit code is emailed (screen 01 → 02).",
       "params": [
@@ -12587,7 +12542,7 @@
       "name": "startGraphqlRequestEarly",
       "module": "admin",
       "file": "apps/admin/src/graphql-client.ts",
-      "line": 94,
+      "line": 75,
       "signature": "(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string, never> extends V ? [V?] : [V]): void",
       "summary": "Sends a read before the app's code has loaded (P4-01: the first screen's reads from the early entry); the first `requestGraphql` of the same operation, variables and language uses its answer instead of asking again. Only for reads: nothing is sent twice, but nothing waits for it either.",
       "params": [
@@ -12829,7 +12784,7 @@
       "name": "startSessionReadEarly",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 76,
+      "line": 78,
       "signature": "(): void",
       "summary": "Reads the session before the app's code has loaded (P4-01: from the early entry); the app's first `fetchSession` uses this answer instead of asking again.",
       "params": [],
@@ -15375,7 +15330,7 @@
       "name": "updatePasskeyName",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 510,
+      "line": 460,
       "signature": "(id: string, name: string): Promise<void>",
       "summary": "Renames a passkey.",
       "params": [
@@ -16231,7 +16186,7 @@
       "name": "verifyBackupCode",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 251,
+      "line": 253,
       "signature": "(code: string, trustDevice: boolean): Promise<void>",
       "summary": "Second sign-in step with a backup code (screen 54); each code works once.",
       "params": [
@@ -16259,7 +16214,7 @@
       "name": "verifyEmailCode",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 309,
+      "line": 311,
       "signature": "(email: string, otp: string): Promise<void>",
       "summary": "Confirms the email with its code and opens a session (screen 02).",
       "params": [
@@ -16307,7 +16262,7 @@
       "name": "verifyTwoFactorCode",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 239,
+      "line": 241,
       "signature": "(code: string, trustDevice: boolean): Promise<void>",
       "summary": "Second sign-in step with the app code (screen 54).",
       "params": [
@@ -30809,6 +30764,91 @@
       ]
     },
     {
+      "id": "graphql.parseGraphql",
+      "name": "parseGraphql",
+      "module": "graphql",
+      "file": "packages/graphql/src/tada.ts",
+      "line": 55,
+      "signature": "(input, fragments): import(\"gql.tada/dist/chunks/index-chunk\").s[In]",
+      "summary": "Parses a GraphQL operation into a typed document (results and variables inferred).",
+      "params": [
+        {
+          "name": "source",
+          "description": "The operation."
+        },
+        {
+          "name": "fragments",
+          "description": "Fragments it spreads."
+        }
+      ],
+      "returns": "The typed document.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readGraphqlText",
+          "reason": "its text as sent."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "graphql.readGraphqlAnswer",
+      "name": "readGraphqlAnswer",
+      "module": "graphql",
+      "file": "packages/graphql/src/answer.ts",
+      "line": 36,
+      "signature": "(response: Response): Promise<T>",
+      "summary": "Reads the `data` of a GraphQL answer.",
+      "params": [
+        {
+          "name": "response",
+          "description": "The API's answer."
+        }
+      ],
+      "returns": "The `data`, typed by the caller's document.",
+      "throws": [
+        "GraphqlRequestError with the first error's code, `NETWORK` for a failed answer without JSON, or `INVALID_RESPONSE`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.requestGraphql",
+        "mobile.requestPhoneGraphql"
+      ]
+    },
+    {
+      "id": "graphql.readGraphqlText",
+      "name": "readGraphqlText",
+      "module": "graphql",
+      "file": "packages/graphql/src/tada.ts",
+      "line": 66,
+      "signature": "(document: object): string",
+      "summary": "Reads the text to send for a document: its own text, then each fragment it reaches (nested ones too) once, since the server refuses a fragment defined twice.",
+      "params": [
+        {
+          "name": "document",
+          "description": "A document from `parseGraphql`."
+        }
+      ],
+      "returns": "The request's `query` text.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseGraphql",
+          "reason": "the documents."
+        },
+        {
+          "target": "requestGraphql",
+          "reason": "sends it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "mobile.requestPhoneGraphql"
+      ]
+    },
+    {
       "id": "i18n.applyDocumentLocale",
       "name": "applyDocumentLocale",
       "module": "i18n",
@@ -31699,8 +31739,14 @@
         "admin.WizardHeader",
         "admin.useCustomerMutation",
         "admin.useOrderChange",
+        "mobile.AuthFormScreen",
+        "mobile.SignInScreen",
+        "mobile.StartScreen",
+        "mobile.StoreScreen",
+        "mobile.StoresScreen",
         "mobile.ThemeProvider",
-        "mobile.WelcomeScreen",
+        "mobile.TwoFactorScreen",
+        "mobile.useMyStores",
         "platform-admin.AuditPage",
         "platform-admin.DunningPage",
         "platform-admin.MerchantPage",
@@ -31767,7 +31813,7 @@
       "name": "createIdentityAuth",
       "module": "identity",
       "file": "packages/core/src/modules/identity/auth.ts",
-      "line": 591,
+      "line": 601,
       "signature": "(options: IdentityAuthOptions): IdentityAuth",
       "summary": "Creates the identity service: Better Auth configured per ADR-0012.",
       "params": [
@@ -31976,6 +32022,32 @@
         "team.listStoreAlertRecipients",
         "team.listTeamMembers",
         "team.transferAccountOwnership"
+      ]
+    },
+    {
+      "id": "identity.readAuthErrorKind",
+      "name": "readAuthErrorKind",
+      "module": "identity",
+      "file": "packages/core/src/modules/identity/auth-errors.ts",
+      "line": 65,
+      "signature": "(status: number, code: string | undefined): AuthErrorKind",
+      "summary": "Classifies a failed identity request by its status and code. Sign-in refuses an unknown email and a wrong password alike (a 401 with no known code), so neither is told apart.",
+      "params": [
+        {
+          "name": "status",
+          "description": "HTTP status, 0 when the server could not be reached."
+        },
+        {
+          "name": "code",
+          "description": "The server's error code, if any."
+        }
+      ],
+      "returns": "The kind of failure.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.readAuthErrorMessageKey"
       ]
     },
     {
@@ -36460,6 +36532,56 @@
       "calledBy": []
     },
     {
+      "id": "mobile.AuthFormScreen",
+      "name": "AuthFormScreen",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/auth-form-screen.tsx",
+      "line": 32,
+      "signature": "({ title, description, error, children, }: AuthFormScreenProps): React.JSX.Element",
+      "summary": "Renders the step's frame.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Title, explanation, error and content."
+        }
+      ],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ErrorNotice",
+          "reason": "the error."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.buildAdminUrl",
+      "name": "buildAdminUrl",
+      "module": "mobile",
+      "file": "apps/mobile/src/api/addresses.ts",
+      "line": 29,
+      "signature": "(path: string): string",
+      "summary": "Gives the address of a web admin page, for what the phone leaves to it.",
+      "params": [
+        {
+          "name": "path",
+          "description": "The page, e.g. `/sign-up`."
+        }
+      ],
+      "returns": "The full address.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.SignInScreen",
+        "mobile.StoresScreen"
+      ]
+    },
+    {
       "id": "mobile.buildTextStyle",
       "name": "buildTextStyle",
       "module": "mobile",
@@ -36490,6 +36612,26 @@
       ],
       "calledBy": [
         "mobile.ThemeProvider"
+      ]
+    },
+    {
+      "id": "mobile.clearChosenStore",
+      "name": "clearChosenStore",
+      "module": "mobile",
+      "file": "apps/mobile/src/stores/chosen-store.ts",
+      "line": 34,
+      "signature": "(): Promise<void>",
+      "summary": "Forgets the chosen store (signing out, or a store that is no longer the person's).",
+      "params": [],
+      "returns": "Resolves once forgotten.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "mobile.deleteDeviceValue"
+      ],
+      "calledBy": [
+        "mobile.StoreScreen",
+        "mobile.usePhoneSignOut"
       ]
     },
     {
@@ -36524,6 +36666,313 @@
       ]
     },
     {
+      "id": "mobile.createPhoneQueryClient",
+      "name": "createPhoneQueryClient",
+      "module": "mobile",
+      "file": "apps/mobile/src/api/query-client.ts",
+      "line": 13,
+      "signature": "(): QueryClient",
+      "summary": "Builds the cache for one app run.",
+      "params": [],
+      "returns": "The query client.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.deleteDeviceValue",
+      "name": "deleteDeviceValue",
+      "module": "mobile",
+      "file": "apps/mobile/src/device/device-storage.ts",
+      "line": 41,
+      "signature": "(key: string): Promise<void>",
+      "summary": "Forgets a value.",
+      "params": [
+        {
+          "name": "key",
+          "description": "Its name."
+        }
+      ],
+      "returns": "Resolves once gone.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.clearChosenStore",
+        "mobile.signOutOfPhone"
+      ]
+    },
+    {
+      "id": "mobile.describeStoreStanding",
+      "name": "describeStoreStanding",
+      "module": "mobile",
+      "file": "apps/mobile/src/stores/my-stores.ts",
+      "line": 45,
+      "signature": "(store: SwitcherStore, now: Date): StoreStanding",
+      "summary": "Tells how a store stands: locked (subscription or trial ended), in its trial with whole days left (a part day counts as one), or selling.",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "Its standing.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.ErrorNotice",
+      "name": "ErrorNotice",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/notice.tsx",
+      "line": 24,
+      "signature": "({ title, message }: ErrorNoticeProps): React.JSX.Element",
+      "summary": "Renders the error, as an alert screen readers read when it appears.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Title and message."
+        }
+      ],
+      "returns": "The notice.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useTheme",
+          "reason": "the destructive colours."
+        }
+      ],
+      "calls": [
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.formatStoreAddress",
+      "name": "formatStoreAddress",
+      "module": "mobile",
+      "file": "apps/mobile/src/stores/my-stores.ts",
+      "line": 60,
+      "signature": "(store: SwitcherStore): string",
+      "summary": "Gives the store's address as the switcher writes it, without the scheme.",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store."
+        }
+      ],
+      "returns": "E.g. `urbanthreads.com`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.listOpenStores",
+      "name": "listOpenStores",
+      "module": "mobile",
+      "file": "apps/mobile/src/stores/my-stores.ts",
+      "line": 33,
+      "signature": "(stores: readonly SwitcherStore[]): readonly SwitcherStore[]",
+      "summary": "Keeps the stores the switcher offers: every store but the archived ones, in the server's order.",
+      "params": [
+        {
+          "name": "stores",
+          "description": "The person's stores."
+        }
+      ],
+      "returns": "The open stores.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.useMyStores"
+      ]
+    },
+    {
+      "id": "mobile.LoadingScreen",
+      "name": "LoadingScreen",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/loading-screen.tsx",
+      "line": 13,
+      "signature": "(): React.JSX.Element",
+      "summary": "Renders the waiting screen.",
+      "params": [],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.PhoneButton",
+      "name": "PhoneButton",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/phone-button.tsx",
+      "line": 29,
+      "signature": "({ label, onPress, variant = 'primary', busy = false, disabled = false, }: PhoneButtonProps): React.JSX.Element",
+      "summary": "Renders the button, announced as a button with its busy or disabled state.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Label, action, variant and state."
+        }
+      ],
+      "returns": "The button.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useTheme",
+          "reason": "colours and radius."
+        }
+      ],
+      "calls": [
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.readApiUrl",
+      "name": "readApiUrl",
+      "module": "mobile",
+      "file": "apps/mobile/src/api/addresses.ts",
+      "line": 18,
+      "signature": "(): string",
+      "summary": "Gives the API's address, without a trailing slash.",
+      "params": [],
+      "returns": "E.g. `https://api.zkzok.com`, or `<origin>/api` on the web build.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.requestPhoneGraphql"
+      ]
+    },
+    {
+      "id": "mobile.readChosenStoreId",
+      "name": "readChosenStoreId",
+      "module": "mobile",
+      "file": "apps/mobile/src/stores/chosen-store.ts",
+      "line": 15,
+      "signature": "(): Promise<string | null>",
+      "summary": "Reads the chosen store.",
+      "params": [],
+      "returns": "Its id, or `null` when none was chosen.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "mobile.readDeviceValue"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.readDeviceValue",
+      "name": "readDeviceValue",
+      "module": "mobile",
+      "file": "apps/mobile/src/device/device-storage.ts",
+      "line": 15,
+      "signature": "(key: string): Promise<string | null>",
+      "summary": "Reads a kept value.",
+      "params": [
+        {
+          "name": "key",
+          "description": "Its name."
+        }
+      ],
+      "returns": "The value, or `null` when none is kept.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.readChosenStoreId"
+      ]
+    },
+    {
+      "id": "mobile.readSessionCookie",
+      "name": "readSessionCookie",
+      "module": "mobile",
+      "file": "apps/mobile/src/auth/session.ts",
+      "line": 137,
+      "signature": "(): Promise<string>",
+      "summary": "Gives the session cookie to send with a request outside the identity client (GraphQL).",
+      "params": [],
+      "returns": "The `cookie` header value; empty on the web build, where the browser sends it.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.requestPhoneGraphql"
+      ]
+    },
+    {
+      "id": "mobile.readSignedInUser",
+      "name": "readSignedInUser",
+      "module": "mobile",
+      "file": "apps/mobile/src/auth/session.ts",
+      "line": 72,
+      "signature": "(): Promise<PhoneUser | null>",
+      "summary": "Reads who is signed in on this phone.",
+      "params": [],
+      "returns": "The person, or `null` when signed out.",
+      "throws": [
+        "AuthFailure when the server cannot be reached."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.requestPhoneGraphql",
+      "name": "requestPhoneGraphql",
+      "module": "mobile",
+      "file": "apps/mobile/src/api/graphql-client.ts",
+      "line": 31,
+      "signature": "(operation: D, locale: SupportedLocale, variables: VariablesOf<D> = {} as VariablesOf<D>): Promise<ResultOf<D>>",
+      "summary": "Runs one GraphQL operation and returns its data, typed from the document. A phone sends its session in the `cookie` header (no browser origin, so the API's forgery check does not apply); the web build lets the browser send its cookie.",
+      "params": [
+        {
+          "name": "operation",
+          "description": "The operation, from `parseGraphql`."
+        },
+        {
+          "name": "locale",
+          "description": "The app's language, for the server's messages."
+        },
+        {
+          "name": "variables",
+          "description": "Its variables."
+        }
+      ],
+      "returns": "The `data` of the answer.",
+      "throws": [
+        "GraphqlRequestError with the first error's code, or `NETWORK`."
+      ],
+      "see": [
+        {
+          "target": "readGraphqlAnswer",
+          "reason": "reads the answer."
+        }
+      ],
+      "calls": [
+        "graphql.readGraphqlAnswer",
+        "graphql.readGraphqlText",
+        "mobile.readApiUrl",
+        "mobile.readSessionCookie"
+      ],
+      "calledBy": [
+        "mobile.useMyStores"
+      ]
+    },
+    {
       "id": "mobile.resolveDeviceLocale",
       "name": "resolveDeviceLocale",
       "module": "mobile",
@@ -36552,7 +37001,7 @@
       "name": "RootLayout",
       "module": "mobile",
       "file": "apps/mobile/src/app/_layout.tsx",
-      "line": 17,
+      "line": 19,
       "signature": "(): React.JSX.Element",
       "summary": "Starts the app in the phone's language, with the layout mirrored for Arabic.",
       "params": [],
@@ -36569,6 +37018,30 @@
         "mobile.resolveDeviceLocale"
       ],
       "calledBy": []
+    },
+    {
+      "id": "mobile.saveChosenStoreId",
+      "name": "saveChosenStoreId",
+      "module": "mobile",
+      "file": "apps/mobile/src/stores/chosen-store.ts",
+      "line": 25,
+      "signature": "(storeId: string): Promise<void>",
+      "summary": "Keeps the chosen store for the next start.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Resolves once kept.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "mobile.writeDeviceValue"
+      ],
+      "calledBy": [
+        "mobile.StoresScreen"
+      ]
     },
     {
       "id": "mobile.Screen",
@@ -36595,6 +37068,196 @@
       "calls": [
         "mobile.useTheme"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.SignInScreen",
+      "name": "SignInScreen",
+      "module": "mobile",
+      "file": "apps/mobile/src/app/sign-in.tsx",
+      "line": 39,
+      "signature": "(): React.JSX.Element",
+      "summary": "The sign-in form.",
+      "params": [],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [
+        {
+          "target": "signInWithPassword",
+          "reason": "the request."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.buildAdminUrl",
+        "mobile.signInWithPassword",
+        "mobile.useRefreshSession"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.signInWithPassword",
+      "name": "signInWithPassword",
+      "module": "mobile",
+      "file": "apps/mobile/src/auth/session.ts",
+      "line": 87,
+      "signature": "(email: string, password: string): Promise<{ readonly twoFactorRequired: boolean }>",
+      "summary": "Signs in with email and password. The phone keeps the session (SecureStore).",
+      "params": [
+        {
+          "name": "email",
+          "description": "The email."
+        },
+        {
+          "name": "password",
+          "description": "The password."
+        }
+      ],
+      "returns": "Whether the second step (an authenticator or backup code) is needed.",
+      "throws": [
+        "AuthFailure on wrong credentials (`credentials`), an unconfirmed email (`EMAIL_NOT_VERIFIED`), too many attempts, or no connection."
+      ],
+      "see": [
+        {
+          "target": "verifySecondFactor",
+          "reason": "the second step."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "mobile.SignInScreen"
+      ]
+    },
+    {
+      "id": "mobile.signOutOfPhone",
+      "name": "signOutOfPhone",
+      "module": "mobile",
+      "file": "apps/mobile/src/auth/session.ts",
+      "line": 120,
+      "signature": "(): Promise<void>",
+      "summary": "Signs out: ends the session on the server, then forgets it on the phone even when the server could not be reached, so no session stays on a phone its owner left.",
+      "params": [],
+      "returns": "Resolves once forgotten here.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "mobile.deleteDeviceValue"
+      ],
+      "calledBy": [
+        "mobile.usePhoneSignOut"
+      ]
+    },
+    {
+      "id": "mobile.StartScreen",
+      "name": "StartScreen",
+      "module": "mobile",
+      "file": "apps/mobile/src/app/index.tsx",
+      "line": 20,
+      "signature": "(): React.JSX.Element",
+      "summary": "Sends the person where they belong.",
+      "params": [],
+      "returns": "A redirect, or the wait or the failure to reach the server.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.useChosenStoreId",
+        "mobile.usePhoneUser"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.StoreScreen",
+      "name": "StoreScreen",
+      "module": "mobile",
+      "file": "apps/mobile/src/app/store.tsx",
+      "line": 23,
+      "signature": "(): React.JSX.Element",
+      "summary": "The store screen.",
+      "params": [],
+      "returns": "The screen, or the switcher when the store is not the person's.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.clearChosenStore",
+        "mobile.useChosenStoreId",
+        "mobile.useMyStores",
+        "mobile.usePhoneSignOut"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.StoresScreen",
+      "name": "StoresScreen",
+      "module": "mobile",
+      "file": "apps/mobile/src/app/stores.tsx",
+      "line": 82,
+      "signature": "(): React.JSX.Element",
+      "summary": "The store switcher.",
+      "params": [],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useMyStores",
+          "reason": "the stores."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.buildAdminUrl",
+        "mobile.saveChosenStoreId",
+        "mobile.useMyStores",
+        "mobile.usePhoneSignOut"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.TextField",
+      "name": "TextField",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/text-field.tsx",
+      "line": 44,
+      "signature": "({ label, value, onChangeText, secret = false, kind = 'text', onSubmitEditing, }: TextFieldProps): React.JSX.Element",
+      "summary": "Renders the field. It writes in the layout's direction; email and codes stay left to right.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Label, value, change handler and kind."
+        }
+      ],
+      "returns": "The field.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useTheme",
+          "reason": "colours, radius and spacing."
+        }
+      ],
+      "calls": [
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.TextLink",
+      "name": "TextLink",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/text-link.tsx",
+      "line": 24,
+      "signature": "({ label, onPress, external = false }: TextLinkProps): React.JSX.Element",
+      "summary": "Renders the action, 44 points tall so a thumb finds it.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Text, action and kind."
+        }
+      ],
+      "returns": "The action.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -36626,6 +37289,151 @@
       "calledBy": []
     },
     {
+      "id": "mobile.TwoFactorScreen",
+      "name": "TwoFactorScreen",
+      "module": "mobile",
+      "file": "apps/mobile/src/app/two-factor.tsx",
+      "line": 24,
+      "signature": "(): React.JSX.Element",
+      "summary": "The second-step form.",
+      "params": [],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [
+        {
+          "target": "verifySecondFactor",
+          "reason": "the request."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.useRefreshSession",
+        "mobile.verifySecondFactor"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.useChosenStoreId",
+      "name": "useChosenStoreId",
+      "module": "mobile",
+      "file": "apps/mobile/src/auth/use-phone-session.ts",
+      "line": 35,
+      "signature": "(): UseQueryResult<string | null>",
+      "summary": "Reads the store the app opens in.",
+      "params": [],
+      "returns": "The query; `data` is `null` when none was chosen.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readChosenStoreId",
+          "reason": "the kept choice."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "mobile.StartScreen",
+        "mobile.StoreScreen"
+      ]
+    },
+    {
+      "id": "mobile.useMyStores",
+      "name": "useMyStores",
+      "module": "mobile",
+      "file": "apps/mobile/src/stores/use-my-stores.ts",
+      "line": 19,
+      "signature": "(): UseQueryResult<readonly SwitcherStore[]>",
+      "summary": "Reads the person's open stores (archived ones left out).",
+      "params": [],
+      "returns": "The query.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listOpenStores",
+          "reason": "which stores are offered."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.listOpenStores",
+        "mobile.requestPhoneGraphql"
+      ],
+      "calledBy": [
+        "mobile.StoreScreen",
+        "mobile.StoresScreen"
+      ]
+    },
+    {
+      "id": "mobile.usePhoneSignOut",
+      "name": "usePhoneSignOut",
+      "module": "mobile",
+      "file": "apps/mobile/src/auth/use-phone-session.ts",
+      "line": 65,
+      "signature": "(): UseMutationResult<void, Error, void>",
+      "summary": "Signs out: the session ends and is forgotten, with the chosen store and every cached read, then the sign-in screen opens.",
+      "params": [],
+      "returns": "The mutation; `mutate()` signs out.",
+      "throws": [],
+      "see": [
+        {
+          "target": "signOutOfPhone",
+          "reason": "ends the session."
+        }
+      ],
+      "calls": [
+        "mobile.clearChosenStore",
+        "mobile.signOutOfPhone"
+      ],
+      "calledBy": [
+        "mobile.StoreScreen",
+        "mobile.StoresScreen"
+      ]
+    },
+    {
+      "id": "mobile.usePhoneUser",
+      "name": "usePhoneUser",
+      "module": "mobile",
+      "file": "apps/mobile/src/auth/use-phone-session.ts",
+      "line": 25,
+      "signature": "(): UseQueryResult<PhoneUser | null>",
+      "summary": "Reads who is signed in on this phone.",
+      "params": [],
+      "returns": "The query; `data` is `null` when signed out.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readSignedInUser",
+          "reason": "the request."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "mobile.StartScreen"
+      ]
+    },
+    {
+      "id": "mobile.useRefreshSession",
+      "name": "useRefreshSession",
+      "module": "mobile",
+      "file": "apps/mobile/src/auth/use-phone-session.ts",
+      "line": 47,
+      "signature": "(): () => Promise<void>",
+      "summary": "Reads the session afresh once sign-in has opened it, before the app moves on: an invalidated read would only refresh once a screen shows it, and the start screen would first see the cached \"signed out\".",
+      "params": [],
+      "returns": "The function that reads it.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readSignedInUser",
+          "reason": "the request."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "mobile.SignInScreen",
+        "mobile.TwoFactorScreen"
+      ]
+    },
+    {
       "id": "mobile.useTheme",
       "name": "useTheme",
       "module": "mobile",
@@ -36642,25 +37450,66 @@
       "calls": [],
       "calledBy": [
         "mobile.AppText",
-        "mobile.Screen"
+        "mobile.ErrorNotice",
+        "mobile.LoadingScreen",
+        "mobile.PhoneButton",
+        "mobile.Screen",
+        "mobile.TextField"
       ]
     },
     {
-      "id": "mobile.WelcomeScreen",
-      "name": "WelcomeScreen",
+      "id": "mobile.verifySecondFactor",
+      "name": "verifySecondFactor",
       "module": "mobile",
-      "file": "apps/mobile/src/app/index.tsx",
-      "line": 15,
-      "signature": "(): React.JSX.Element",
-      "summary": "Shows the app's promise and that sign-in comes next.",
-      "params": [],
-      "returns": "The screen.",
+      "file": "apps/mobile/src/auth/session.ts",
+      "line": 105,
+      "signature": "(code: string, method: 'app' | 'backup'): Promise<void>",
+      "summary": "The second sign-in step: an authenticator code or a backup code.",
+      "params": [
+        {
+          "name": "code",
+          "description": "The code."
+        },
+        {
+          "name": "method",
+          "description": "`app` for the authenticator, `backup` for a backup code."
+        }
+      ],
+      "returns": "Resolves once the session is open.",
+      "throws": [
+        "AuthFailure on a wrong code, a lock, or an expired first step."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.TwoFactorScreen"
+      ]
+    },
+    {
+      "id": "mobile.writeDeviceValue",
+      "name": "writeDeviceValue",
+      "module": "mobile",
+      "file": "apps/mobile/src/device/device-storage.ts",
+      "line": 27,
+      "signature": "(key: string, value: string): Promise<void>",
+      "summary": "Keeps a value.",
+      "params": [
+        {
+          "name": "key",
+          "description": "Its name."
+        },
+        {
+          "name": "value",
+          "description": "The value."
+        }
+      ],
+      "returns": "Resolves once kept.",
       "throws": [],
       "see": [],
-      "calls": [
-        "i18n.useI18n"
-      ],
-      "calledBy": []
+      "calls": [],
+      "calledBy": [
+        "mobile.saveChosenStoreId"
+      ]
     },
     {
       "id": "notifications.applyWhatsappTemplateStatus",
@@ -56532,6 +57381,61 @@
       "calledBy": []
     },
     {
+      "id": "testing.createTestEmail",
+      "name": "createTestEmail",
+      "module": "testing",
+      "file": "packages/testing/src/accounts.ts",
+      "line": 19,
+      "signature": "(): string",
+      "summary": "Makes an address no other test uses.",
+      "params": [],
+      "returns": "A fresh `@e2e.test` address.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "testing.createVerifiedAccount"
+      ]
+    },
+    {
+      "id": "testing.createVerifiedAccount",
+      "name": "createVerifiedAccount",
+      "module": "testing",
+      "file": "packages/testing/src/accounts.ts",
+      "line": 50,
+      "signature": "(request: APIRequestContext, authUrl: string, headers: Record<string, string> = {}): Promise<string>",
+      "summary": "Signs up a new person and confirms the email by its code; the request context then holds the session cookie.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The request context (a page's shares the browser's cookies)."
+        },
+        {
+          "name": "authUrl",
+          "description": "The identity routes as the client reaches them, e.g. `…/api/auth`."
+        },
+        {
+          "name": "headers",
+          "description": "Headers for each request (origin, client address)."
+        }
+      ],
+      "returns": "The new person's email.",
+      "throws": [
+        "Error when a step is refused."
+      ],
+      "see": [
+        {
+          "target": "readVerificationCode",
+          "reason": "the code."
+        }
+      ],
+      "calls": [
+        "testing.createTestEmail",
+        "testing.readVerificationCode"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "testing.expectDocumentDirection",
       "name": "expectDocumentDirection",
       "module": "testing",
@@ -56725,6 +57629,41 @@
       "calledBy": []
     },
     {
+      "id": "testing.readVerificationCode",
+      "name": "readVerificationCode",
+      "module": "testing",
+      "file": "packages/testing/src/accounts.ts",
+      "line": 32,
+      "signature": "(email: string, count = 1): Promise<string>",
+      "summary": "Reads the 6-digit code from the newest verification email to an address.",
+      "params": [
+        {
+          "name": "email",
+          "description": "The address."
+        },
+        {
+          "name": "count",
+          "description": "How many emails must exist (a resend makes a second)."
+        }
+      ],
+      "returns": "The code.",
+      "throws": [
+        "Error when no code arrives."
+      ],
+      "see": [
+        {
+          "target": "waitForEmail",
+          "reason": "reads Mailpit."
+        }
+      ],
+      "calls": [
+        "testing.waitForEmail"
+      ],
+      "calledBy": [
+        "testing.createVerifiedAccount"
+      ]
+    },
+    {
       "id": "testing.uploadWithForm",
       "name": "uploadWithForm",
       "module": "testing",
@@ -56776,7 +57715,9 @@
       ],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "testing.readVerificationCode"
+      ]
     },
     {
       "id": "ui.Alert",
@@ -59458,6 +60399,7 @@
     ],
     "admin": [
       "catalog",
+      "graphql",
       "i18n",
       "identity",
       "orders",
@@ -59594,6 +60536,7 @@
     "events": [
       "db"
     ],
+    "graphql": [],
     "i18n": [],
     "identity": [
       "i18n",
@@ -59644,6 +60587,7 @@
       "team"
     ],
     "mobile": [
+      "graphql",
       "i18n"
     ],
     "notifications": [

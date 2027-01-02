@@ -5,6 +5,7 @@
  * @module identity
  */
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
+import { expo } from '@better-auth/expo';
 import { passkey } from '@better-auth/passkey';
 import {
   DEFAULT_LOCALE,
@@ -45,6 +46,13 @@ export const IDENTITY_BASE_PATH = '/auth';
 
 /** Request header the API sets to the client's address; any client-sent value is replaced. */
 export const CLIENT_IP_HEADER = 'x-zkzok-client-ip';
+
+/**
+ * The merchant phone app's origin (its URL scheme, `apps/mobile/app.json`; P6-02, ADR-0037).
+ * A native app has no browser origin: it names this one in `expo-origin`, which the Expo
+ * plugin turns into `Origin` so the usual check holds; any other is refused.
+ */
+export const MOBILE_APP_ORIGIN = 'zkzok://';
 
 /** Lifetime of the email code (screen 02): 10 minutes. */
 export const EMAIL_CODE_TTL_SECONDS = 600;
@@ -291,7 +299,7 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
     secret,
     baseURL: appUrl,
     basePath: IDENTITY_BASE_PATH,
-    trustedOrigins: platformUrl ? [appUrl, platformUrl] : [appUrl],
+    trustedOrigins: [appUrl, ...(platformUrl ? [platformUrl] : []), MOBILE_APP_ORIGIN],
     telemetry: { enabled: false },
     logger: {
       level: 'warn',
@@ -412,6 +420,8 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
         schema: { passkey: { modelName: 'auth_passkeys' } },
       }),
       createPasskeyListPlugin(database),
+      // The phone app (P6-02): its `expo-origin` header stands for the origin it cannot send.
+      expo(),
       createInvitationSignUpPlugin(readInvitedEmail),
     ],
     hooks: {

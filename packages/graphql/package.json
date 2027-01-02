@@ -1,0 +1,18 @@
+{
+  "name": "@zkzok/graphql",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The API's GraphQL schema for its clients (the admin, the phone app): the schema file, gql.tada's generated types, and the document parser that types each query (P6-02).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "gql.tada": "1.11.7"
+  }
+}

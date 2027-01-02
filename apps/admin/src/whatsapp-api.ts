@@ -7,7 +7,7 @@
  */
 import { APP_CONNECTION_FIELDS, type AppConnectionRecord } from './apps-api.ts';
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf } from '@zkzok/graphql';
 
 /** The app's id in the catalog. */
 export const WHATSAPP_APP_ID = 'whatsapp';

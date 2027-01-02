@@ -2,7 +2,7 @@
 
 # Module `mobile`
 
-11 functions · calls into: i18n
+44 functions · calls into: graphql, i18n
 
 ### `applyLayoutDirection`
 
@@ -49,6 +49,35 @@ AppText({ variant = 'body-default', tone = 'foreground', children, }: AppTextPro
 - **Called by:** —
 - **See:** `useTheme` — the style and colour.
 
+### `AuthFormScreen`
+
+Renders the step's frame.
+
+```ts
+AuthFormScreen({ title, description, error, children, }: AuthFormScreenProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/auth-form-screen.tsx:32`
+- **Param `props`:** Title, explanation, error and content.
+- **Returns:** The screen.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+- **See:** `ErrorNotice` — the error.
+
+### `buildAdminUrl`
+
+Gives the address of a web admin page, for what the phone leaves to it.
+
+```ts
+buildAdminUrl(path: string): string
+```
+
+- **File:** `apps/mobile/src/api/addresses.ts:29`
+- **Param `path`:** The page, e.g. `/sign-up`.
+- **Returns:** The full address.
+- **Calls:** —
+- **Called by:** [`mobile.SignInScreen`](mobile.md#signinscreen), [`mobile.StoresScreen`](mobile.md#storesscreen)
+
 ### `buildTextStyle`
 
 Builds a Figma text style for a language.
@@ -65,6 +94,19 @@ buildTextStyle(name: TextStyleName, locale: SupportedLocale): TextStyle
 - **Called by:** [`mobile.ThemeProvider`](mobile.md#themeprovider)
 - **See:** `convertTokenTextStyle` — the conversion of the values `pnpm tokens` generates.
 
+### `clearChosenStore`
+
+Forgets the chosen store (signing out, or a store that is no longer the person's).
+
+```ts
+clearChosenStore(): Promise<void>
+```
+
+- **File:** `apps/mobile/src/stores/chosen-store.ts:34`
+- **Returns:** Resolves once forgotten.
+- **Calls:** [`mobile.deleteDeviceValue`](mobile.md#deletedevicevalue)
+- **Called by:** [`mobile.StoreScreen`](mobile.md#storescreen), [`mobile.usePhoneSignOut`](mobile.md#usephonesignout)
+
 ### `convertTokenTextStyle`
 
 Turns a text style's token values into React Native values for a language: the size from the language's scale (Arabic has its own), the line height from the style's ratio, and no letter spacing in Arabic, where it breaks the joins between letters (as on the web).
@@ -80,6 +122,204 @@ convertTokenTextStyle(style: TokenTextStyle, locale: SupportedLocale): TextStyle
 - **Calls:** —
 - **Called by:** [`mobile.buildTextStyle`](mobile.md#buildtextstyle)
 - **See:** `buildTextStyle` — the same for a style by name.
+
+### `createPhoneQueryClient`
+
+Builds the cache for one app run.
+
+```ts
+createPhoneQueryClient(): QueryClient
+```
+
+- **File:** `apps/mobile/src/api/query-client.ts:13`
+- **Returns:** The query client.
+- **Calls:** —
+- **Called by:** —
+
+### `deleteDeviceValue`
+
+Forgets a value.
+
+```ts
+deleteDeviceValue(key: string): Promise<void>
+```
+
+- **File:** `apps/mobile/src/device/device-storage.ts:41`
+- **Param `key`:** Its name.
+- **Returns:** Resolves once gone.
+- **Calls:** —
+- **Called by:** [`mobile.clearChosenStore`](mobile.md#clearchosenstore), [`mobile.signOutOfPhone`](mobile.md#signoutofphone)
+
+### `describeStoreStanding`
+
+Tells how a store stands: locked (subscription or trial ended), in its trial with whole days left (a part day counts as one), or selling.
+
+```ts
+describeStoreStanding(store: SwitcherStore, now: Date): StoreStanding
+```
+
+- **File:** `apps/mobile/src/stores/my-stores.ts:45`
+- **Param `store`:** The store.
+- **Param `now`:** The current time.
+- **Returns:** Its standing.
+- **Calls:** —
+- **Called by:** —
+
+### `ErrorNotice`
+
+Renders the error, as an alert screen readers read when it appears.
+
+```ts
+ErrorNotice({ title, message }: ErrorNoticeProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/notice.tsx:24`
+- **Param `props`:** Title and message.
+- **Returns:** The notice.
+- **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+- **See:** `useTheme` — the destructive colours.
+
+### `formatStoreAddress`
+
+Gives the store's address as the switcher writes it, without the scheme.
+
+```ts
+formatStoreAddress(store: SwitcherStore): string
+```
+
+- **File:** `apps/mobile/src/stores/my-stores.ts:60`
+- **Param `store`:** The store.
+- **Returns:** E.g. `urbanthreads.com`.
+- **Calls:** —
+- **Called by:** —
+
+### `listOpenStores`
+
+Keeps the stores the switcher offers: every store but the archived ones, in the server's order.
+
+```ts
+listOpenStores(stores: readonly SwitcherStore[]): readonly SwitcherStore[]
+```
+
+- **File:** `apps/mobile/src/stores/my-stores.ts:33`
+- **Param `stores`:** The person's stores.
+- **Returns:** The open stores.
+- **Calls:** —
+- **Called by:** [`mobile.useMyStores`](mobile.md#usemystores)
+
+### `LoadingScreen`
+
+Renders the waiting screen.
+
+```ts
+LoadingScreen(): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/loading-screen.tsx:13`
+- **Returns:** The screen.
+- **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+
+### `PhoneButton`
+
+Renders the button, announced as a button with its busy or disabled state.
+
+```ts
+PhoneButton({ label, onPress, variant = 'primary', busy = false, disabled = false, }: PhoneButtonProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/phone-button.tsx:29`
+- **Param `props`:** Label, action, variant and state.
+- **Returns:** The button.
+- **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+- **See:** `useTheme` — colours and radius.
+
+### `readApiUrl`
+
+Gives the API's address, without a trailing slash.
+
+```ts
+readApiUrl(): string
+```
+
+- **File:** `apps/mobile/src/api/addresses.ts:18`
+- **Returns:** E.g. `https://api.zkzok.com`, or `<origin>/api` on the web build.
+- **Calls:** —
+- **Called by:** [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
+
+### `readChosenStoreId`
+
+Reads the chosen store.
+
+```ts
+readChosenStoreId(): Promise<string | null>
+```
+
+- **File:** `apps/mobile/src/stores/chosen-store.ts:15`
+- **Returns:** Its id, or `null` when none was chosen.
+- **Calls:** [`mobile.readDeviceValue`](mobile.md#readdevicevalue)
+- **Called by:** —
+
+### `readDeviceValue`
+
+Reads a kept value.
+
+```ts
+readDeviceValue(key: string): Promise<string | null>
+```
+
+- **File:** `apps/mobile/src/device/device-storage.ts:15`
+- **Param `key`:** Its name.
+- **Returns:** The value, or `null` when none is kept.
+- **Calls:** —
+- **Called by:** [`mobile.readChosenStoreId`](mobile.md#readchosenstoreid)
+
+### `readSessionCookie`
+
+Gives the session cookie to send with a request outside the identity client (GraphQL).
+
+```ts
+readSessionCookie(): Promise<string>
+```
+
+- **File:** `apps/mobile/src/auth/session.ts:137`
+- **Returns:** The `cookie` header value; empty on the web build, where the browser sends it.
+- **Calls:** —
+- **Called by:** [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
+
+### `readSignedInUser`
+
+Reads who is signed in on this phone.
+
+```ts
+readSignedInUser(): Promise<PhoneUser | null>
+```
+
+- **File:** `apps/mobile/src/auth/session.ts:72`
+- **Returns:** The person, or `null` when signed out.
+- **Throws:** AuthFailure when the server cannot be reached.
+- **Calls:** —
+- **Called by:** —
+
+### `requestPhoneGraphql`
+
+Runs one GraphQL operation and returns its data, typed from the document. A phone sends its session in the `cookie` header (no browser origin, so the API's forgery check does not apply); the web build lets the browser send its cookie.
+
+```ts
+requestPhoneGraphql(operation: D, locale: SupportedLocale, variables: VariablesOf<D> = {} as VariablesOf<D>): Promise<ResultOf<D>>
+```
+
+- **File:** `apps/mobile/src/api/graphql-client.ts:31`
+- **Param `operation`:** The operation, from `parseGraphql`.
+- **Param `locale`:** The app's language, for the server's messages.
+- **Param `variables`:** Its variables.
+- **Returns:** The `data` of the answer.
+- **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
+- **Calls:** [`graphql.readGraphqlAnswer`](graphql.md#readgraphqlanswer), [`graphql.readGraphqlText`](graphql.md#readgraphqltext), [`mobile.readApiUrl`](mobile.md#readapiurl), [`mobile.readSessionCookie`](mobile.md#readsessioncookie)
+- **Called by:** [`mobile.useMyStores`](mobile.md#usemystores)
+- **See:** `readGraphqlAnswer` — reads the answer.
 
 ### `resolveDeviceLocale`
 
@@ -103,11 +343,25 @@ Starts the app in the phone's language, with the layout mirrored for Arabic.
 RootLayout(): React.JSX.Element
 ```
 
-- **File:** `apps/mobile/src/app/_layout.tsx:17`
+- **File:** `apps/mobile/src/app/_layout.tsx:19`
 - **Returns:** The root layout.
 - **Calls:** [`mobile.applyLayoutDirection`](mobile.md#applylayoutdirection), [`mobile.resolveDeviceLocale`](mobile.md#resolvedevicelocale)
 - **Called by:** —
 - **See:** `AppProviders` — the providers.
+
+### `saveChosenStoreId`
+
+Keeps the chosen store for the next start.
+
+```ts
+saveChosenStoreId(storeId: string): Promise<void>
+```
+
+- **File:** `apps/mobile/src/stores/chosen-store.ts:25`
+- **Param `storeId`:** The store.
+- **Returns:** Resolves once kept.
+- **Calls:** [`mobile.writeDeviceValue`](mobile.md#writedevicevalue)
+- **Called by:** [`mobile.StoresScreen`](mobile.md#storesscreen)
 
 ### `Screen`
 
@@ -124,6 +378,119 @@ Screen({ children }: ScreenProps): React.JSX.Element
 - **Called by:** —
 - **See:** `useTheme` — colours and spacing.
 
+### `SignInScreen`
+
+The sign-in form.
+
+```ts
+SignInScreen(): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/app/sign-in.tsx:39`
+- **Returns:** The screen.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.buildAdminUrl`](mobile.md#buildadminurl), [`mobile.signInWithPassword`](mobile.md#signinwithpassword), [`mobile.useRefreshSession`](mobile.md#userefreshsession)
+- **Called by:** —
+- **See:** `signInWithPassword` — the request.
+
+### `signInWithPassword`
+
+Signs in with email and password. The phone keeps the session (SecureStore).
+
+```ts
+signInWithPassword(email: string, password: string): Promise<{ readonly twoFactorRequired: boolean }>
+```
+
+- **File:** `apps/mobile/src/auth/session.ts:87`
+- **Param `email`:** The email.
+- **Param `password`:** The password.
+- **Returns:** Whether the second step (an authenticator or backup code) is needed.
+- **Throws:** AuthFailure on wrong credentials (`credentials`), an unconfirmed email (`EMAIL_NOT_VERIFIED`), too many attempts, or no connection.
+- **Calls:** —
+- **Called by:** [`mobile.SignInScreen`](mobile.md#signinscreen)
+- **See:** `verifySecondFactor` — the second step.
+
+### `signOutOfPhone`
+
+Signs out: ends the session on the server, then forgets it on the phone even when the server could not be reached, so no session stays on a phone its owner left.
+
+```ts
+signOutOfPhone(): Promise<void>
+```
+
+- **File:** `apps/mobile/src/auth/session.ts:120`
+- **Returns:** Resolves once forgotten here.
+- **Calls:** [`mobile.deleteDeviceValue`](mobile.md#deletedevicevalue)
+- **Called by:** [`mobile.usePhoneSignOut`](mobile.md#usephonesignout)
+
+### `StartScreen`
+
+Sends the person where they belong.
+
+```ts
+StartScreen(): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/app/index.tsx:20`
+- **Returns:** A redirect, or the wait or the failure to reach the server.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.useChosenStoreId`](mobile.md#usechosenstoreid), [`mobile.usePhoneUser`](mobile.md#usephoneuser)
+- **Called by:** —
+
+### `StoreScreen`
+
+The store screen.
+
+```ts
+StoreScreen(): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/app/store.tsx:23`
+- **Returns:** The screen, or the switcher when the store is not the person's.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.clearChosenStore`](mobile.md#clearchosenstore), [`mobile.useChosenStoreId`](mobile.md#usechosenstoreid), [`mobile.useMyStores`](mobile.md#usemystores), [`mobile.usePhoneSignOut`](mobile.md#usephonesignout)
+- **Called by:** —
+
+### `StoresScreen`
+
+The store switcher.
+
+```ts
+StoresScreen(): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/app/stores.tsx:82`
+- **Returns:** The screen.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.buildAdminUrl`](mobile.md#buildadminurl), [`mobile.saveChosenStoreId`](mobile.md#savechosenstoreid), [`mobile.useMyStores`](mobile.md#usemystores), [`mobile.usePhoneSignOut`](mobile.md#usephonesignout)
+- **Called by:** —
+- **See:** `useMyStores` — the stores.
+
+### `TextField`
+
+Renders the field. It writes in the layout's direction; email and codes stay left to right.
+
+```ts
+TextField({ label, value, onChangeText, secret = false, kind = 'text', onSubmitEditing, }: TextFieldProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/text-field.tsx:44`
+- **Param `props`:** Label, value, change handler and kind.
+- **Returns:** The field.
+- **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+- **See:** `useTheme` — colours, radius and spacing.
+
+### `TextLink`
+
+Renders the action, 44 points tall so a thumb finds it.
+
+```ts
+TextLink({ label, onPress, external = false }: TextLinkProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/text-link.tsx:24`
+- **Param `props`:** Text, action and kind.
+- **Returns:** The action.
+- **Calls:** —
+- **Called by:** —
+
 ### `ThemeProvider`
 
 Provides the theme: the phone's light or dark setting and the language from `I18nProvider`, which must be above it.
@@ -139,6 +506,90 @@ ThemeProvider({ scheme, children }: ThemeProviderProps): React.JSX.Element
 - **Called by:** —
 - **See:** `useTheme` — reads it.
 
+### `TwoFactorScreen`
+
+The second-step form.
+
+```ts
+TwoFactorScreen(): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/app/two-factor.tsx:24`
+- **Returns:** The screen.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.useRefreshSession`](mobile.md#userefreshsession), [`mobile.verifySecondFactor`](mobile.md#verifysecondfactor)
+- **Called by:** —
+- **See:** `verifySecondFactor` — the request.
+
+### `useChosenStoreId`
+
+Reads the store the app opens in.
+
+```ts
+useChosenStoreId(): UseQueryResult<string | null>
+```
+
+- **File:** `apps/mobile/src/auth/use-phone-session.ts:35`
+- **Returns:** The query; `data` is `null` when none was chosen.
+- **Calls:** —
+- **Called by:** [`mobile.StartScreen`](mobile.md#startscreen), [`mobile.StoreScreen`](mobile.md#storescreen)
+- **See:** `readChosenStoreId` — the kept choice.
+
+### `useMyStores`
+
+Reads the person's open stores (archived ones left out).
+
+```ts
+useMyStores(): UseQueryResult<readonly SwitcherStore[]>
+```
+
+- **File:** `apps/mobile/src/stores/use-my-stores.ts:19`
+- **Returns:** The query.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.listOpenStores`](mobile.md#listopenstores), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
+- **Called by:** [`mobile.StoreScreen`](mobile.md#storescreen), [`mobile.StoresScreen`](mobile.md#storesscreen)
+- **See:** `listOpenStores` — which stores are offered.
+
+### `usePhoneSignOut`
+
+Signs out: the session ends and is forgotten, with the chosen store and every cached read, then the sign-in screen opens.
+
+```ts
+usePhoneSignOut(): UseMutationResult<void, Error, void>
+```
+
+- **File:** `apps/mobile/src/auth/use-phone-session.ts:65`
+- **Returns:** The mutation; `mutate()` signs out.
+- **Calls:** [`mobile.clearChosenStore`](mobile.md#clearchosenstore), [`mobile.signOutOfPhone`](mobile.md#signoutofphone)
+- **Called by:** [`mobile.StoreScreen`](mobile.md#storescreen), [`mobile.StoresScreen`](mobile.md#storesscreen)
+- **See:** `signOutOfPhone` — ends the session.
+
+### `usePhoneUser`
+
+Reads who is signed in on this phone.
+
+```ts
+usePhoneUser(): UseQueryResult<PhoneUser | null>
+```
+
+- **File:** `apps/mobile/src/auth/use-phone-session.ts:25`
+- **Returns:** The query; `data` is `null` when signed out.
+- **Calls:** —
+- **Called by:** [`mobile.StartScreen`](mobile.md#startscreen)
+- **See:** `readSignedInUser` — the request.
+
+### `useRefreshSession`
+
+Reads the session afresh once sign-in has opened it, before the app moves on: an invalidated read would only refresh once a screen shows it, and the start screen would first see the cached "signed out".
+
+```ts
+useRefreshSession(): () => Promise<void>
+```
+
+- **File:** `apps/mobile/src/auth/use-phone-session.ts:47`
+- **Returns:** The function that reads it.
+- **Calls:** —
+- **Called by:** [`mobile.SignInScreen`](mobile.md#signinscreen), [`mobile.TwoFactorScreen`](mobile.md#twofactorscreen)
+- **See:** `readSignedInUser` — the request.
+
 ### `useTheme`
 
 Reads the theme.
@@ -151,17 +602,35 @@ useTheme(): Theme
 - **Returns:** The theme of the nearest `ThemeProvider`.
 - **Throws:** Error when there is none above.
 - **Calls:** —
-- **Called by:** [`mobile.AppText`](mobile.md#apptext), [`mobile.Screen`](mobile.md#screen)
+- **Called by:** [`mobile.AppText`](mobile.md#apptext), [`mobile.ErrorNotice`](mobile.md#errornotice), [`mobile.LoadingScreen`](mobile.md#loadingscreen), [`mobile.PhoneButton`](mobile.md#phonebutton), [`mobile.Screen`](mobile.md#screen), [`mobile.TextField`](mobile.md#textfield)
 
-### `WelcomeScreen`
+### `verifySecondFactor`
 
-Shows the app's promise and that sign-in comes next.
+The second sign-in step: an authenticator code or a backup code.
 
 ```ts
-WelcomeScreen(): React.JSX.Element
+verifySecondFactor(code: string, method: 'app' | 'backup'): Promise<void>
 ```
 
-- **File:** `apps/mobile/src/app/index.tsx:15`
-- **Returns:** The screen.
-- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
-- **Called by:** —
+- **File:** `apps/mobile/src/auth/session.ts:105`
+- **Param `code`:** The code.
+- **Param `method`:** `app` for the authenticator, `backup` for a backup code.
+- **Returns:** Resolves once the session is open.
+- **Throws:** AuthFailure on a wrong code, a lock, or an expired first step.
+- **Calls:** —
+- **Called by:** [`mobile.TwoFactorScreen`](mobile.md#twofactorscreen)
+
+### `writeDeviceValue`
+
+Keeps a value.
+
+```ts
+writeDeviceValue(key: string, value: string): Promise<void>
+```
+
+- **File:** `apps/mobile/src/device/device-storage.ts:27`
+- **Param `key`:** Its name.
+- **Param `value`:** The value.
+- **Returns:** Resolves once kept.
+- **Calls:** —
+- **Called by:** [`mobile.saveChosenStoreId`](mobile.md#savechosenstoreid)

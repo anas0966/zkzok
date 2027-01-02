@@ -5,7 +5,7 @@
  * @module admin
  */
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf } from '@zkzok/graphql';
 
 const CART_CHECKOUT_FIELDS = parseGraphql(`
   fragment StoreCartCheckoutFields on StoreCartCheckout {

@@ -4,7 +4,7 @@
  * @module admin
  */
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf } from '@zkzok/graphql';
 
 const APP_INSTALLATION_FIELDS = parseGraphql(`
   fragment AppInstallationFields on AppInstallation {

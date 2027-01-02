@@ -4,7 +4,7 @@
  * @module admin
  */
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf } from '@zkzok/graphql';
 import { buildOnlineStoreQueryKey } from './online-store-api.ts';
 
 const SYNONYM_FIELDS = parseGraphql(`

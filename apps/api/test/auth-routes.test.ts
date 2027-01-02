@@ -1,7 +1,7 @@
 // Identity routes with the real PostgreSQL and Valkey (pnpm dev:up), a fake mailer
 // (docs/tasks/P1-02-identity.md).
 import { randomUUID } from 'node:crypto';
-import { createIdentityAuth } from '@zkzok/core/identity';
+import { MOBILE_APP_ORIGIN, createIdentityAuth } from '@zkzok/core/identity';
 import type { Mailer, OutgoingEmail } from '@zkzok/core/mail';
 import { readInvitedEmail } from '@zkzok/core/team';
 import { closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
@@ -110,6 +110,41 @@ describe('identity routes', () => {
       headers: { cookie: cookies },
     });
     expect(session.json<{ user: { email: string } }>().user.email).toBe(email);
+  });
+
+  it('opens and ends a session for the phone app, which sends its origin in a header', async () => {
+    const email = newEmail();
+    await post('/sign-up/email', { name: 'Rania', email, password: PASSWORD });
+    await expect.poll(() => outbox.some((m) => m.to === email)).toBe(true);
+    const code = /\b(\d{6})\b/.exec(outbox.find((m) => m.to === email)?.text ?? '')?.[1];
+    await post('/email-otp/verify-email', { email, otp: code });
+    const phone = { 'expo-origin': MOBILE_APP_ORIGIN };
+    const signIn = await post('/sign-in/email', { email, password: PASSWORD }, newAddress(), phone);
+    expect(signIn.statusCode).toBe(200);
+    const cookie = signIn.cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+    // A native app carries no browser origin: a foreign one, or none with the session, is refused.
+    for (const headers of [{ 'expo-origin': 'evil://' }, {}]) {
+      const forged = await app.inject({
+        method: 'POST',
+        url: '/auth/sign-out',
+        headers: { ...headers, cookie },
+        payload: {},
+      });
+      expect(forged.statusCode).toBe(403);
+    }
+    const signOut = await app.inject({
+      method: 'POST',
+      url: '/auth/sign-out',
+      headers: { ...phone, cookie },
+      payload: {},
+    });
+    expect(signOut.statusCode).toBe(200);
+    const after = await app.inject({
+      method: 'GET',
+      url: '/auth/get-session',
+      headers: { cookie },
+    });
+    expect(after.json()).toBeNull();
   });
 
   it('exposes only the listed endpoints', async () => {

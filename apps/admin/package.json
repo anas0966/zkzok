@@ -19,6 +19,7 @@
     "@tiptap/react": "3.35.3",
     "@tiptap/starter-kit": "3.35.3",
     "@zkzok/core": "workspace:*",
+    "@zkzok/graphql": "workspace:*",
     "@zkzok/i18n": "workspace:*",
     "@zkzok/ui": "workspace:*",
     "qrcode.react": "4.2.0",

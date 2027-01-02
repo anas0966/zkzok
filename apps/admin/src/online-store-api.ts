@@ -4,7 +4,7 @@
  * @module admin
  */
 import { requestGraphql } from './graphql-client.ts';
-import { parseGraphql, type ResultOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf } from '@zkzok/graphql';
 import { IMAGE_FIELDS } from './products-api.ts';
 
 /** Store facts the online store screens need: its address, languages and permissions. */

@@ -12,8 +12,8 @@
     "plugins": [
       {
         "name": "gql.tada/ts-plugin",
-        "schema": "./src/graphql/schema.graphql",
-        "tadaOutputLocation": "./src/graphql/graphql-env.d.ts"
+        "schema": "../../packages/graphql/src/schema.graphql",
+        "tadaOutputLocation": "../../packages/graphql/src/graphql-env.d.ts"
       }
     ]
   },

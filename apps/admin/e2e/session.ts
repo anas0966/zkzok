@@ -5,7 +5,14 @@
  */
 import { randomInt, randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
-import { waitForEmail } from '@zkzok/testing';
+import {
+  TEST_PASSWORD,
+  createTestEmail,
+  createVerifiedAccount,
+  readVerificationCode,
+} from '@zkzok/testing';
+
+export { TEST_PASSWORD, createTestEmail, readVerificationCode };
 import sharedAr from '@zkzok/i18n/messages/ar.json' with { type: 'json' };
 import sharedEn from '@zkzok/i18n/messages/en.json' with { type: 'json' };
 import activityAr from '../messages/activity/ar.json' with { type: 'json' };
@@ -77,9 +84,6 @@ export const TEXT = {
  */
 export const ADMIN_URL = 'http://localhost:4320';
 
-/** Password every test user gets; meets the policy (8+ characters with a number). */
-export const TEST_PASSWORD = 'e2e password 1';
-
 /** Each page's client address, for the requests a test sends itself. */
 const CLIENT_ADDRESSES = new WeakMap<Page, string>();
 
@@ -112,30 +116,6 @@ export async function useOwnClientAddress(page: Page): Promise<void> {
 export function readClientHeaders(page: Page): Record<string, string> {
   const address = CLIENT_ADDRESSES.get(page);
   return { origin: ADMIN_URL, ...(address ? { 'x-forwarded-for': address } : {}) };
-}
-
-/**
- * Makes an address no other test uses.
- *
- * @returns A fresh `@e2e.test` address.
- */
-export function createTestEmail(): string {
-  return `e2e-${randomUUID()}@e2e.test`;
-}
-
-/**
- * Reads the 6-digit code from the newest verification email to an address.
- *
- * @param email - The address.
- * @param count - How many emails must exist (a resend makes a second).
- * @returns The code.
- * @throws Error when no code arrives.
- */
-export async function readVerificationCode(email: string, count = 1): Promise<string> {
-  const message = await waitForEmail(email, { count });
-  const code = /\b(\d{6})\b/.exec(message.text)?.[1];
-  if (!code) throw new Error('no code in the verification email');
-  return code;
 }
 
 /**
@@ -220,27 +200,18 @@ export async function createFinishedStore(page: Page): Promise<string> {
  * @returns The new user's email.
  * @throws Error when a step is refused.
  * @see createFinishedStore - the store.
+ * @see createVerifiedAccount - the account.
  */
 export async function signInAsNewUser(
   page: Page,
   { withStore = true }: { readonly withStore?: boolean } = {},
 ): Promise<string> {
   await useOwnClientAddress(page);
-  const email = createTestEmail();
-  const headers = readClientHeaders(page);
-  const signUp = await page.request.post(`${ADMIN_URL}/api/auth/sign-up/email`, {
-    headers,
-    // eslint-disable-next-line id-denylist -- Playwright's request option name.
-    data: { name: 'E2E Merchant', email, password: TEST_PASSWORD },
-  });
-  if (!signUp.ok()) throw new Error(`sign-up answered ${String(signUp.status())}`);
-  const otp = await readVerificationCode(email);
-  const verify = await page.request.post(`${ADMIN_URL}/api/auth/email-otp/verify-email`, {
-    headers,
-    // eslint-disable-next-line id-denylist -- Playwright's request option name.
-    data: { email, otp },
-  });
-  if (!verify.ok()) throw new Error(`verify answered ${String(verify.status())}`);
+  const email = await createVerifiedAccount(
+    page.request,
+    `${ADMIN_URL}/api/auth`,
+    readClientHeaders(page),
+  );
   if (withStore) await createFinishedStore(page);
   return email;
 }

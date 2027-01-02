@@ -4,7 +4,7 @@
  */
 import type { BillingInterval, StorePlanId } from '@zkzok/core/stores/catalog';
 import { requestGraphql, startGraphqlRequestEarly } from './graphql-client.ts';
-import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from '@zkzok/graphql';
 
 /** What the wizard and the hub read of a store. */
 const STORE_FIELDS = parseGraphql(`

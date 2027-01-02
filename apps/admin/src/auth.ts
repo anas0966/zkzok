@@ -4,6 +4,8 @@
  * @module admin
  */
 
+import { readAuthErrorKind, type AuthErrorKind } from '@zkzok/core/identity/auth-errors';
+
 /** Where the identity routes answer, through the same-origin `/api` proxy. */
 const AUTH_BASE = '/api/auth';
 
@@ -334,71 +336,19 @@ export async function resetPassword(token: string, newPassword: string): Promise
 }
 
 /** Message keys for identity errors, shown above the form. */
-export type AuthErrorMessageKey =
-  | 'admin.auth.error.credentials'
-  | 'admin.auth.error.rateLimited'
-  | 'admin.auth.error.network'
-  | 'admin.auth.error.invalidCode'
-  | 'admin.auth.error.invalidToken'
-  | 'admin.auth.error.weakPassword'
-  | 'admin.auth.error.compromisedPassword'
-  | 'admin.auth.error.wrongPassword'
-  | 'admin.auth.error.locked'
-  | 'admin.auth.error.challengeExpired'
-  | 'admin.auth.error.passkeyCancelled'
-  | 'admin.auth.error.passkeyExists'
-  | 'admin.auth.error.passkeyFailed'
-  | 'admin.auth.error.unknown';
+export type AuthErrorMessageKey = `admin.auth.error.${AuthErrorKind}`;
 
 /**
  * Maps a failed identity request to the message the form shows.
  *
  * @param error - What the request threw.
  * @returns The message key.
+ * @see readAuthErrorKind - the kind, shared with the phone app.
  */
 export function readAuthErrorMessageKey(error: unknown): AuthErrorMessageKey {
-  if (!(error instanceof AuthRequestError)) return 'admin.auth.error.unknown';
-  if (error.status === 0 || error.status >= 500) return 'admin.auth.error.network';
-  if (error.status === 429) return 'admin.auth.error.rateLimited';
-  switch (error.code) {
-    case 'INVALID_CODE':
-    case 'INVALID_BACKUP_CODE':
-    case 'INVALID_OTP':
-    case 'OTP_EXPIRED':
-    case 'TOO_MANY_ATTEMPTS':
-      return 'admin.auth.error.invalidCode';
-    case 'INVALID_TOKEN':
-      return 'admin.auth.error.invalidToken';
-    case 'PASSWORD_POLICY_VIOLATION':
-    case 'PASSWORD_TOO_SHORT':
-    case 'PASSWORD_TOO_LONG':
-      return 'admin.auth.error.weakPassword';
-    case 'PASSWORD_COMPROMISED':
-      return 'admin.auth.error.compromisedPassword';
-    case 'INVALID_PASSWORD':
-      return 'admin.auth.error.wrongPassword';
-    case 'ACCOUNT_TEMPORARILY_LOCKED':
-      return 'admin.auth.error.locked';
-    case 'INVALID_TWO_FACTOR_COOKIE':
-      return 'admin.auth.error.challengeExpired';
-    case 'PASSKEY_CANCELLED':
-    case 'AUTH_CANCELLED':
-    case 'REGISTRATION_CANCELLED':
-      return 'admin.auth.error.passkeyCancelled';
-    case 'PASSKEY_EXISTS':
-    case 'PREVIOUSLY_REGISTERED':
-      return 'admin.auth.error.passkeyExists';
-    case 'PASSKEY_FAILED':
-    case 'PASSKEY_NOT_FOUND':
-    case 'AUTHENTICATION_FAILED':
-    case 'CHALLENGE_NOT_FOUND':
-    case 'FAILED_TO_VERIFY_REGISTRATION':
-    case 'FAILED_TO_UPDATE_PASSKEY':
-      return 'admin.auth.error.passkeyFailed';
-    default:
-      // Sign-in refuses an unknown email and a wrong password alike.
-      return error.status === 401 ? 'admin.auth.error.credentials' : 'admin.auth.error.unknown';
-  }
+  const kind =
+    error instanceof AuthRequestError ? readAuthErrorKind(error.status, error.code) : 'unknown';
+  return `admin.auth.error.${kind}`;
 }
 
 /** One passkey as screen 84b lists it (`GET /passkey/list`). */
