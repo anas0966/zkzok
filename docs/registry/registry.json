@@ -49781,7 +49781,7 @@
       "name": "buildSitePath",
       "module": "site",
       "file": "apps/site/src/lib/site-routes.ts",
-      "line": 86,
+      "line": 106,
       "signature": "(locale: SiteLocale, page: SitePageKey): string",
       "summary": "Builds a page's address in a language, with a trailing slash (each page is a folder).",
       "params": [
@@ -49804,6 +49804,7 @@
         "site.SiteFeaturePage",
         "site.SiteNotFoundPage",
         "site.SitePageLink",
+        "site.SiteTermsPage",
         "site.buildOtherLanguagePath",
         "site.listSiteRoutes"
       ]
@@ -49907,6 +49908,40 @@
       "calledBy": []
     },
     {
+      "id": "site.FaqSection",
+      "name": "FaqSection",
+      "module": "site",
+      "file": "apps/site/src/components/site-sections.tsx",
+      "line": 226,
+      "signature": "({ eyebrow, title, items, }: { readonly eyebrow: string; readonly title: string; readonly items: readonly { readonly question: string; readonly answer: string }[]; }): React.JSX.Element",
+      "summary": "Questions and answers, each opening on its own (`details`, no script); the first open.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The heading and the questions."
+        },
+        {
+          "name": "props.eyebrow",
+          "description": "The small label above."
+        },
+        {
+          "name": "props.title",
+          "description": "The title."
+        },
+        {
+          "name": "props.items",
+          "description": "The questions with their answers."
+        }
+      ],
+      "returns": "The section.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "site.fetchSitePlans",
       "name": "fetchSitePlans",
       "module": "site",
@@ -49983,7 +50018,9 @@
       "calls": [],
       "calledBy": [
         "site.SiteFeaturePage",
+        "site.SiteTopicPage",
         "site.listFeatureRows",
+        "site.listTopicParts",
         "site.readPlanFeatureKey"
       ]
     },
@@ -49992,7 +50029,7 @@
       "name": "isFeaturePage",
       "module": "site",
       "file": "apps/site/src/lib/site-routes.ts",
-      "line": 59,
+      "line": 79,
       "signature": "(page: SiteRoutePage): page is FeaturePageKey",
       "summary": "Tells whether a page is built from the feature template.",
       "params": [
@@ -50014,7 +50051,7 @@
       "name": "isSitePage",
       "module": "site",
       "file": "apps/site/src/lib/site-routes.ts",
-      "line": 118,
+      "line": 138,
       "signature": "(page: SitePageKey): boolean",
       "summary": "Tells whether a page is built, so links are drawn only to pages that exist.",
       "params": [
@@ -50031,8 +50068,29 @@
         "site.SignUpBand",
         "site.SiteFeaturePage",
         "site.SiteHomePage",
-        "site.SiteNotFoundPage"
+        "site.SiteNotFoundPage",
+        "site.SiteTopicPage"
       ]
+    },
+    {
+      "id": "site.isTopicPage",
+      "name": "isTopicPage",
+      "module": "site",
+      "file": "apps/site/src/lib/site-routes.ts",
+      "line": 66,
+      "signature": "(page: SiteRoutePage): page is TopicPageKey",
+      "summary": "Tells whether a page is built from the topic template.",
+      "params": [
+        {
+          "name": "page",
+          "description": "A page."
+        }
+      ],
+      "returns": "True for 194, 195 and 202.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "site.listBuiltPages",
@@ -50119,7 +50177,7 @@
       "name": "listSiteRoutes",
       "module": "site",
       "file": "apps/site/src/lib/site-routes.ts",
-      "line": 100,
+      "line": 120,
       "signature": "(): {\n  readonly slug: string | undefined;\n  readonly route: SiteRoute;\n}[]",
       "summary": "Lists every page in every language, as Astro's `getStaticPaths` wants them: the rest parameter is the path after the domain, `undefined` for the Arabic home page.",
       "params": [],
@@ -50135,6 +50193,47 @@
         "site.buildSitePath"
       ],
       "calledBy": []
+    },
+    {
+      "id": "site.listTopicParts",
+      "name": "listTopicParts",
+      "module": "site",
+      "file": "apps/site/src/lib/site-topics.ts",
+      "line": 44,
+      "signature": "(page: TopicPageKey, part: { readonly name: 'card' | 'item' | 'stat' | 'faq'; readonly field: string }): number[]",
+      "summary": "Lists the numbered parts a topic page has (`card1`, `card2`, … or `faq1`, …), as many as its messages hold.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The topic page."
+        },
+        {
+          "name": "part",
+          "description": "The part's name and the field that marks it, e.g. `card` and `name`."
+        },
+        {
+          "name": "part.name",
+          "description": "The part's name."
+        },
+        {
+          "name": "part.field",
+          "description": "The field every such part has."
+        }
+      ],
+      "returns": "The parts' numbers, from 1.",
+      "throws": [],
+      "see": [
+        {
+          "target": "hasSiteMessage",
+          "reason": "how a part is found."
+        }
+      ],
+      "calls": [
+        "site.hasSiteMessage"
+      ],
+      "calledBy": [
+        "site.SiteTopicPage"
+      ]
     },
     {
       "id": "site.parseSitePlans",
@@ -50473,7 +50572,7 @@
       "name": "SitePage",
       "module": "site",
       "file": "apps/site/src/components/site-page.tsx",
-      "line": 50,
+      "line": 53,
       "signature": "({ picture, ...value }: SitePageProps): React.JSX.Element",
       "summary": "Renders a site page (at build time only: no JavaScript reaches the browser).",
       "params": [
@@ -50530,7 +50629,7 @@
       "name": "SitePricingPage",
       "module": "site",
       "file": "apps/site/src/components/pricing-page.tsx",
-      "line": 356,
+      "line": 324,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 186.",
       "params": [],
@@ -50603,6 +50702,55 @@
       "calledBy": []
     },
     {
+      "id": "site.SiteTermsPage",
+      "name": "SiteTermsPage",
+      "module": "site",
+      "file": "apps/site/src/components/topic-pages.tsx",
+      "line": 154,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 210: the terms of service, with a table of contents and a draft notice until the legal review (owner's decision).",
+      "params": [],
+      "returns": "The page's content.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.buildSitePath",
+        "site.useSite",
+        "site.useSiteText"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.SiteTopicPage",
+      "name": "SiteTopicPage",
+      "module": "site",
+      "file": "apps/site/src/components/topic-pages.tsx",
+      "line": 31,
+      "signature": "({ page }: { readonly page: TopicPageKey }): React.JSX.Element",
+      "summary": "Screens 194, 195 and 202: one topic's page.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The topic."
+        },
+        {
+          "name": "props.page",
+          "description": "The topic page."
+        }
+      ],
+      "returns": "The page's content.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.hasSiteMessage",
+        "site.isSitePage",
+        "site.listTopicParts",
+        "site.useSite",
+        "site.useSiteText"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "site.useSite",
       "name": "useSite",
       "module": "site",
@@ -50622,7 +50770,9 @@
         "site.SignUpBand",
         "site.SiteFeaturePage",
         "site.SiteNotFoundPage",
-        "site.SitePageLink"
+        "site.SitePageLink",
+        "site.SiteTermsPage",
+        "site.SiteTopicPage"
       ]
     },
     {
@@ -50649,7 +50799,9 @@
         "site.SiteNotFoundPage",
         "site.SitePageLink",
         "site.SitePricingPage",
-        "site.SiteShell"
+        "site.SiteShell",
+        "site.SiteTermsPage",
+        "site.SiteTopicPage"
       ]
     },
     {
@@ -56343,6 +56495,7 @@
         "admin.SegmentedChoice",
         "admin.VariantsCard",
         "admin.VerificationDocumentRow",
+        "site.FaqSection",
         "site.SectionHeading",
         "site.SiteFeaturePage",
         "site.SiteFeaturesPage",

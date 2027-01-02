@@ -213,3 +213,44 @@ export function SignUpBand(): React.JSX.Element {
     </section>
   );
 }
+
+/**
+ * Questions and answers, each opening on its own (`details`, no script); the first open.
+ *
+ * @param props - The heading and the questions.
+ * @param props.eyebrow - The small label above.
+ * @param props.title - The title.
+ * @param props.items - The questions with their answers.
+ * @returns The section.
+ */
+export function FaqSection({
+  eyebrow,
+  title,
+  items,
+}: {
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly items: readonly { readonly question: string; readonly answer: string }[];
+}): React.JSX.Element {
+  return (
+    <section className={mergeClassNames(SITE_COLUMN, 'flex max-w-4xl flex-col gap-10 py-12')}>
+      <SectionHeading centered eyebrow={eyebrow} title={title} />
+      <div className="flex flex-col">
+        {items.map((item, index) => (
+          <details
+            key={item.question}
+            open={index === 0}
+            className="group border-b border-border py-5"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-heading-h5">
+              {item.question}
+              <Icon name="plus" size={18} className="shrink-0 group-open:hidden" />
+              <Icon name="minus" size={18} className="hidden shrink-0 group-open:block" />
+            </summary>
+            <p className="mt-3 text-body-default text-muted-foreground">{item.answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}

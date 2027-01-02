@@ -10,7 +10,8 @@ import { FEATURE_PAGE_SETUPS, listFeatureRows } from '../src/lib/site-features.t
 import { readPictureName } from '../src/lib/site-pictures.ts';
 import { calculateMonthlyOfYearly, calculateYearlySaving } from '../src/lib/site-plans.ts';
 import { BASIC, PLANS, PRO } from './site-fixtures.ts';
-import { FEATURE_PAGES, type SiteRoute } from '../src/lib/site-routes.ts';
+import { FEATURE_PAGES, TOPIC_PAGES, type SiteRoute } from '../src/lib/site-routes.ts';
+import { listTopicParts } from '../src/lib/site-topics.ts';
 
 /**
  * Builds a page as Astro does.
@@ -69,7 +70,8 @@ describe('the feature pages', () => {
     expect(html).toContain('href="/en/features/point-of-sale/"');
     expect(html).toContain('href="#grow"');
     expect(html).not.toContain('/en/features/online-store/');
-    expect(html).not.toContain('/en/security/');
+    expect(html).toContain('href="/en/security/"');
+    expect(html).not.toContain('/en/contact/');
   });
 
   it('builds each feature page with its cards, quote and related features', () => {
@@ -94,5 +96,35 @@ describe('the feature pages', () => {
     expect(readPictureName({ page: 'home', locale: 'ar' })).toBe('hero-ar.png');
     expect(readPictureName({ page: 'multiStore', locale: 'en' })).toBe('shot-multi-store-en.png');
     expect(readPictureName({ page: 'pricing', locale: 'en' })).toBeNull();
+  });
+});
+
+describe('the topic and terms pages', () => {
+  it('builds each topic with the extras its messages have', () => {
+    for (const page of TOPIC_PAGES) {
+      expect(listTopicParts(page, { name: 'item', field: 'title' })).toHaveLength(6);
+    }
+    expect(listTopicParts('security', { name: 'card', field: 'name' })).toHaveLength(4);
+    expect(listTopicParts('security', { name: 'stat', field: 'value' })).toEqual([]);
+    const fashion = buildPage({ page: 'fashion', locale: 'en' });
+    expect(fashion).toContain('Built for fashion brands that move fast');
+    expect(fashion).toContain('returns with the size advisor');
+    expect(fashion).toContain('Rana Odeh');
+    expect(fashion).not.toContain('Questions, answered');
+    const saudi = buildPage({ page: 'saudi', locale: 'ar' });
+    expect(saudi).toContain('كل ما تحتاجه للبيع في السعودية');
+    expect(saudi).toContain('هل يمكنني تقديم الدفع عند الاستلام؟');
+    const security = buildPage({ page: 'security', locale: 'en' });
+    expect(security).toContain('Found a vulnerability?');
+    expect(security).not.toContain('<blockquote');
+  });
+
+  it('builds the terms as a marked draft with their contents and the other language', () => {
+    const terms = buildPage({ page: 'terms', locale: 'en' });
+    expect(terms).toContain('Draft awaiting legal review');
+    expect(terms).toContain('href="#section-9"');
+    expect(terms).toContain('href="/terms/" hrefLang="ar"');
+    expect(terms).toContain('Nothing is deleted.');
+    expect(buildPage({ page: 'terms', locale: 'ar' })).toContain('href="/en/terms/" hrefLang="en"');
   });
 });

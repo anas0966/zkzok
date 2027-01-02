@@ -35,6 +35,10 @@ export const SITE_PAGES: Readonly<Partial<Record<SitePageKey, string>>> = {
   ai: 'features/ai-assistant',
   pos: 'features/point-of-sale',
   analytics: 'features/analytics',
+  fashion: 'solutions/fashion',
+  saudi: 'solutions/saudi-arabia',
+  security: 'security',
+  terms: 'terms',
 };
 
 /** The pages built from the feature template (188–193), in the design's order. */
@@ -46,6 +50,22 @@ export const FEATURE_PAGES = [
   'pos',
   'analytics',
 ] as const;
+
+/** The pages built from the topic template (194, 195, 202): hero, cards, grid, extras. */
+export const TOPIC_PAGES = ['fashion', 'saudi', 'security'] as const;
+
+/** A page built from the topic template. */
+export type TopicPageKey = (typeof TOPIC_PAGES)[number];
+
+/**
+ * Tells whether a page is built from the topic template.
+ *
+ * @param page - A page.
+ * @returns True for 194, 195 and 202.
+ */
+export function isTopicPage(page: SiteRoutePage): page is TopicPageKey {
+  return (TOPIC_PAGES as readonly string[]).includes(page);
+}
 
 /** A page built from the feature template. */
 export type FeaturePageKey = (typeof FEATURE_PAGES)[number];

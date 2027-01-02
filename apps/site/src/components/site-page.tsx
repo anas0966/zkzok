@@ -3,13 +3,14 @@
  * content, chosen by the route.
  * @module site
  */
-import { isFeaturePage } from '../lib/site-routes.ts';
+import { isFeaturePage, isTopicPage } from '../lib/site-routes.ts';
 import { SiteFeaturePage, SiteFeaturesPage } from './feature-pages.tsx';
 import { SiteHomePage, type SitePicture } from './home-page.tsx';
 import { SiteNotFoundPage } from './not-found-page.tsx';
 import { SitePricingPage } from './pricing-page.tsx';
 import { SiteProvider, useSite, type SiteContextValue } from './site-context.tsx';
 import { SiteShell } from './site-shell.tsx';
+import { SiteTermsPage, SiteTopicPage } from './topic-pages.tsx';
 
 /** What a page needs beyond its route: the pictures Astro built. */
 export interface SitePageProps extends SiteContextValue {
@@ -37,6 +38,8 @@ function SitePageContent({ picture }: { readonly picture?: SitePicture }): React
   if (isFeaturePage(page)) {
     return <SiteFeaturePage page={page} {...(picture ? { shot: picture } : {})} />;
   }
+  if (isTopicPage(page)) return <SiteTopicPage page={page} />;
+  if (page === 'terms') return <SiteTermsPage />;
   return <SiteNotFoundPage />;
 }
 

@@ -9,7 +9,7 @@ import { Badge, Icon, mergeClassNames } from '@zkzok/ui';
 import type { SiteMessageKey } from '../lib/site-messages.ts';
 import { calculateYearlySaving, formatPlanPrice, type SitePlan } from '../lib/site-plans.ts';
 import { useSite, useSiteText } from './site-context.tsx';
-import { CheckLine, PlanCards, SectionHeading, SignUpBand } from './site-sections.tsx';
+import { CheckLine, FaqSection, PlanCards, SectionHeading, SignUpBand } from './site-sections.tsx';
 import { SITE_COLUMN } from './site-shell.tsx';
 
 /**
@@ -317,38 +317,6 @@ function PricingSavings(): React.JSX.Element | null {
 }
 
 /**
- * The questions, each opening on its own (`details`, no script); the first one open.
- *
- * @returns The section.
- */
-function PricingFaq(): React.JSX.Element {
-  const { t } = useSiteText();
-  return (
-    <section className={mergeClassNames(SITE_COLUMN, 'flex max-w-4xl flex-col gap-10 pb-12')}>
-      <SectionHeading
-        centered
-        eyebrow={t('site.pricing.faq.eyebrow')}
-        title={t('site.pricing.faq.title')}
-      />
-      <div className="flex flex-col">
-        {Array.from({ length: FAQ_COUNT }, (_, index) => index + 1).map((number) => (
-          <details key={number} open={number === 1} className="group border-b border-border py-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-heading-h5">
-              {t(`site.pricing.faq.q${String(number)}` as SiteMessageKey)}
-              <Icon name="plus" size={18} className="shrink-0 group-open:hidden" />
-              <Icon name="minus" size={18} className="hidden shrink-0 group-open:block" />
-            </summary>
-            <p className="mt-3 text-body-default text-muted-foreground">
-              {t(`site.pricing.faq.a${String(number)}` as SiteMessageKey)}
-            </p>
-          </details>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/**
  * Screen 186.
  *
  * @returns The page's content.
@@ -375,7 +343,14 @@ export function SitePricingPage(): React.JSX.Element {
       </section>
       <PricingCompare />
       <PricingSavings />
-      <PricingFaq />
+      <FaqSection
+        eyebrow={t('site.pricing.faq.eyebrow')}
+        title={t('site.pricing.faq.title')}
+        items={Array.from({ length: FAQ_COUNT }, (_, index) => ({
+          question: t(`site.pricing.faq.q${String(index + 1)}` as SiteMessageKey),
+          answer: t(`site.pricing.faq.a${String(index + 1)}` as SiteMessageKey),
+        }))}
+      />
       <SignUpBand />
     </>
   );

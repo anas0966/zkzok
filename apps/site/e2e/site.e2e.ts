@@ -110,7 +110,7 @@ test('the pricing page switches period without a script error', async ({ page },
   expect(errors).toEqual([]);
 });
 
-test('every link inside the site leads to a page', async ({ page }, testInfo) => {
+test('every link inside the site leads to an accessible page', async ({ page }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
   const seen = new Set<string>();
   const queue = [`${SITE_URL}${locale === 'ar' ? '/' : '/en/'}`];
@@ -120,6 +120,7 @@ test('every link inside the site leads to a page', async ({ page }, testInfo) =>
     seen.add(url);
     const response = await page.goto(url);
     expect(response?.status(), url).toBe(200);
+    await expectNoAccessibilityViolations(page, testInfo);
     const hrefs = await page
       .locator('a[href^="/"]')
       .evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));

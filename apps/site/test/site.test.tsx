@@ -40,8 +40,8 @@ describe('the site addresses', () => {
     expect(buildOtherLanguagePath('ar', 'home')).toBe('/en/');
     expect(buildOtherLanguagePath('en', 'notFound')).toBe('/');
     expect(isSitePage('home')).toBe(true);
-    expect(isSitePage('terms')).toBe(false);
-    expect(() => buildSitePath('en', 'terms')).toThrow(/not built/u);
+    expect(isSitePage('contact')).toBe(false);
+    expect(() => buildSitePath('en', 'contact')).toThrow(/not built/u);
     expect(HEADER_MENUS.flatMap(listBuiltPages)).toEqual([
       'features',
       'multiStore',
@@ -50,7 +50,10 @@ describe('the site addresses', () => {
       'ai',
       'pos',
       'analytics',
+      'fashion',
+      'saudi',
       'pricing',
+      'security',
     ]);
   });
 
