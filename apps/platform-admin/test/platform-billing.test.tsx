@@ -116,10 +116,10 @@ describe('plans & pricing (130)', () => {
       },
     );
     await userEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+    expect(await screen.findByText('Plan published.')).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByText('Draft not published')).not.toBeInTheDocument();
     });
-    expect(screen.getByText('Plan published.')).toBeInTheDocument();
   });
 
   it('shows risk the plans without editing them', async () => {
