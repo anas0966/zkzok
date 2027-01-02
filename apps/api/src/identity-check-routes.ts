@@ -9,6 +9,7 @@ import { encodeHtmlEntities } from '@zkzok/core/mail';
 import { applyIdentityCheckResult } from '@zkzok/core/verification';
 import type { DatabaseClient } from '@zkzok/db';
 import { addFormBodyParser } from './form-body.ts';
+import { buildSimulatorPageReply } from './simulator-page.ts';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 
@@ -66,7 +67,7 @@ export function registerIdentityCheckRoutes(
         return reply.code(404).send({ error: { code: 'not_found' } });
       }
       const reference = encodeHtmlEntities(query.data.reference);
-      return reply.type('text/html; charset=utf-8').send(
+      return buildSimulatorPageReply(reply).send(
         renderIdentityCheckPage(`<p>A real provider would ask for the ID and a selfie here.</p>
 <form method="post">
 <input type="hidden" name="reference" value="${reference}">
@@ -87,13 +88,11 @@ export function registerIdentityCheckRoutes(
         status: body.data.status,
       });
       if (!applied) return reply.code(404).send({ error: { code: 'not_found' } });
-      return reply
-        .type('text/html; charset=utf-8')
-        .send(
-          renderIdentityCheckPage(
-            `<p role="status">Identity ${body.data.status}. You can close this page.</p>`,
-          ),
-        );
+      return buildSimulatorPageReply(reply).send(
+        renderIdentityCheckPage(
+          `<p role="status">Identity ${body.data.status}. You can close this page.</p>`,
+        ),
+      );
     });
     done();
   });

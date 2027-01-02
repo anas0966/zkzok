@@ -111,6 +111,8 @@ test('the pricing page switches period without a script error', async ({ page },
 });
 
 test('every link inside the site leads to an accessible page', async ({ page }, testInfo) => {
+  // About thirty pages, each checked with axe: longer than one page's test in slower engines.
+  test.setTimeout(180_000);
   const { locale } = readTestMatrix(testInfo.project.name);
   const seen = new Set<string>();
   const queue = [`${SITE_URL}${locale === 'ar' ? '/' : '/en/'}`];

@@ -16818,6 +16818,38 @@
       ]
     },
     {
+      "id": "api.buildSimulatorPageReply",
+      "name": "buildSimulatorPageReply",
+      "module": "api",
+      "file": "apps/api/src/simulator-page.ts",
+      "line": 23,
+      "signature": "(reply: FastifyReply): FastifyReply",
+      "summary": "Types a reply as a simulator's HTML page, under the page's own content policy.",
+      "params": [
+        {
+          "name": "reply",
+          "description": "The reply."
+        }
+      ],
+      "returns": "The reply, typed as HTML with its policy.",
+      "throws": [],
+      "see": [
+        {
+          "target": "registerIdentityCheckRoutes",
+          "reason": "the identity check's page."
+        },
+        {
+          "target": "registerBillingSimulatorRoutes",
+          "reason": "the billing gateway's page."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.registerBillingSimulatorRoutes",
+        "api.registerIdentityCheckRoutes"
+      ]
+    },
+    {
       "id": "api.checkCheckoutLimit",
       "name": "checkCheckoutLimit",
       "module": "api",
@@ -17491,7 +17523,7 @@
       "name": "registerBillingSimulatorRoutes",
       "module": "api",
       "file": "apps/api/src/billing-simulator-routes.ts",
-      "line": 84,
+      "line": 85,
       "signature": "(app: FastifyInstance, deps: BillingSimulatorRoutesDependencies): void",
       "summary": "Serves the simulator's page under `/billing-simulator`: the test cards for an account, and the bank's question for a charge, whose answer goes through the billing webhook's own path.",
       "params": [
@@ -17514,6 +17546,7 @@
       ],
       "calls": [
         "api.addFormBodyParser",
+        "api.buildSimulatorPageReply",
         "billing.syncBillingWebhook",
         "mail.encodeHtmlEntities"
       ],
@@ -17640,7 +17673,7 @@
       "name": "registerIdentityCheckRoutes",
       "module": "api",
       "file": "apps/api/src/identity-check-routes.ts",
-      "line": 55,
+      "line": 56,
       "signature": "(app: FastifyInstance, { database }: IdentityCheckRoutesDependencies): void",
       "summary": "Serves the simulator's page and its answer under `/identity-checks/:checkId`.",
       "params": [
@@ -17667,6 +17700,7 @@
       ],
       "calls": [
         "api.addFormBodyParser",
+        "api.buildSimulatorPageReply",
         "mail.encodeHtmlEntities",
         "verification.applyIdentityCheckResult"
       ],

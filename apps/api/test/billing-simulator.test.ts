@@ -39,6 +39,10 @@ describe('the billing simulator', () => {
     expect(page.statusCode).toBe(200);
     expect(page.body).toContain('•••• 4242');
     expect(page.body).toContain('insufficient_funds');
+    // Its own policy: no request upgrade, which WebKit applies to http://localhost (P5-16).
+    const policy = String(page.headers['content-security-policy']);
+    expect(policy).toContain("form-action 'self'");
+    expect(policy).not.toContain('upgrade-insecure-requests');
     const chosen = await app.inject({
       method: 'POST',
       url: '/billing-simulator/cards',

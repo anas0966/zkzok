@@ -19,6 +19,7 @@ import type { DatabaseClient } from '@zkzok/db';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { addFormBodyParser } from './form-body.ts';
+import { buildSimulatorPageReply } from './simulator-page.ts';
 
 /** What the simulator's routes need. */
 export interface BillingSimulatorRoutesDependencies {
@@ -92,7 +93,7 @@ export function registerBillingSimulatorRoutes(
       if (!query.success) return reply.code(404).send({ error: { code: 'not_found' } });
       if ('confirm' in query.data) {
         const ref = encodeHtmlEntities(query.data.confirm);
-        return reply.type('text/html; charset=utf-8').send(
+        return buildSimulatorPageReply(reply).send(
           renderBillingSimulatorPage(`<p>The bank asks the owner to confirm this charge.</p>
 <form method="post" action="billing-simulator/confirm">
 <input type="hidden" name="confirm" value="${ref}">
@@ -111,7 +112,7 @@ export function registerBillingSimulatorRoutes(
         const label = `${card.brand} •••• ${digits} (${card.result}${card.declineCode ? `: ${card.declineCode}` : ''})`;
         return `<button name="digits" value="${digits}">${encodeHtmlEntities(label)}</button>`;
       }).join('<br>');
-      return reply.type('text/html; charset=utf-8').send(
+      return buildSimulatorPageReply(reply).send(
         renderBillingSimulatorPage(`<p>Choose a test card to save.</p>
 <form method="post" action="billing-simulator/cards">
 <input type="hidden" name="account" value="${account}">
@@ -143,13 +144,11 @@ ${cards}
         signed.body,
         deps.notify,
       );
-      return reply
-        .type('text/html; charset=utf-8')
-        .send(
-          renderBillingSimulatorPage(
-            `<p role="status">Payment ${encodeHtmlEntities(result)}. You can close this page.</p>`,
-          ),
-        );
+      return buildSimulatorPageReply(reply).send(
+        renderBillingSimulatorPage(
+          `<p role="status">Payment ${encodeHtmlEntities(result)}. You can close this page.</p>`,
+        ),
+      );
     });
     done();
   });

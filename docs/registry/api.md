@@ -2,7 +2,7 @@
 
 # Module `api`
 
-40 functions · calls into: app-sdk, audit, billing, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, payments, permissions, platform, search, shipping, team, verification
+41 functions · calls into: app-sdk, audit, billing, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, payments, permissions, platform, search, shipping, team, verification
 
 ### `addFormBodyParser`
 
@@ -59,6 +59,22 @@ buildServer({ config, probes, identity, graphql, platformGraphql, appWebhooks, s
 - **See:** `registerIdentityCheckRoutes` — the identity simulator's page.
 - **See:** `registerSiteRoutes` — the platform site's public routes.
 - **See:** `sanitizeRequestForLog` — what a request log line holds.
+
+### `buildSimulatorPageReply`
+
+Types a reply as a simulator's HTML page, under the page's own content policy.
+
+```ts
+buildSimulatorPageReply(reply: FastifyReply): FastifyReply
+```
+
+- **File:** `apps/api/src/simulator-page.ts:23`
+- **Param `reply`:** The reply.
+- **Returns:** The reply, typed as HTML with its policy.
+- **Calls:** —
+- **Called by:** [`api.registerBillingSimulatorRoutes`](api.md#registerbillingsimulatorroutes), [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes)
+- **See:** `registerIdentityCheckRoutes` — the identity check's page.
+- **See:** `registerBillingSimulatorRoutes` — the billing gateway's page.
 
 ### `checkCheckoutLimit`
 
@@ -416,11 +432,11 @@ Serves the simulator's page under `/billing-simulator`: the test cards for an ac
 registerBillingSimulatorRoutes(app: FastifyInstance, deps: BillingSimulatorRoutesDependencies): void
 ```
 
-- **File:** `apps/api/src/billing-simulator-routes.ts:84`
+- **File:** `apps/api/src/billing-simulator-routes.ts:85`
 - **Param `app`:** The server.
 - **Param `deps`:** The gateway, the database and the admin's origin.
 - **Returns:** Nothing; the routes are added to `app`.
-- **Calls:** [`api.addFormBodyParser`](api.md#addformbodyparser), [`billing.syncBillingWebhook`](billing.md#syncbillingwebhook), [`mail.encodeHtmlEntities`](mail.md#encodehtmlentities)
+- **Calls:** [`api.addFormBodyParser`](api.md#addformbodyparser), [`api.buildSimulatorPageReply`](api.md#buildsimulatorpagereply), [`billing.syncBillingWebhook`](billing.md#syncbillingwebhook), [`mail.encodeHtmlEntities`](mail.md#encodehtmlentities)
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `syncBillingWebhook` — the answer's effect.
 
@@ -482,11 +498,11 @@ Serves the simulator's page and its answer under `/identity-checks/:checkId`.
 registerIdentityCheckRoutes(app: FastifyInstance, { database }: IdentityCheckRoutesDependencies): void
 ```
 
-- **File:** `apps/api/src/identity-check-routes.ts:55`
+- **File:** `apps/api/src/identity-check-routes.ts:56`
 - **Param `app`:** The server.
 - **Param `dependencies`:** The database.
 - **Returns:** Nothing.
-- **Calls:** [`api.addFormBodyParser`](api.md#addformbodyparser), [`mail.encodeHtmlEntities`](mail.md#encodehtmlentities), [`verification.applyIdentityCheckResult`](verification.md#applyidentitycheckresult)
+- **Calls:** [`api.addFormBodyParser`](api.md#addformbodyparser), [`api.buildSimulatorPageReply`](api.md#buildsimulatorpagereply), [`mail.encodeHtmlEntities`](mail.md#encodehtmlentities), [`verification.applyIdentityCheckResult`](verification.md#applyidentitycheckresult)
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `applyIdentityCheckResult` — records the answer.
 - **See:** `createSimulatedIdentityVerifier` — makes the links.
