@@ -30,8 +30,10 @@ function describeFieldScope(scopes: unknown): string {
     .map((name) => {
       const value = resolved[name] as { area?: string; access?: string } | boolean;
       if (name === 'storeAccess' || name === 'accountAccess') {
-        const access = value as { area: string; access: string };
-        return `${name === 'storeAccess' ? 'store' : 'account'}:${access.area}:${access.access}`;
+        const access = value as { area: string | readonly string[]; access: string };
+        // Several areas, any of which is enough (P5-14), as `settings|payouts`.
+        const area = typeof access.area === 'string' ? access.area : access.area.join('|');
+        return `${name === 'storeAccess' ? 'store' : 'account'}:${area}:${access.access}`;
       }
       return name;
     })
@@ -87,7 +89,7 @@ const QUERY_SCOPES: Record<string, string> = {
   searchSynonyms: 'store:onlineStore:view',
   // the published plans (P5-12)
   billingPlans: 'signedIn',
-  storeBilling: 'store:settings:view',
+  storeBilling: 'store:settings|payouts:view',
   planChangePreview: 'store:settings:edit',
   storeDomains: 'store:settings:view',
   storePaymentSettings: 'store:settings:view',

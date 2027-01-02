@@ -12,7 +12,7 @@ Adds a platform staff member, or gives a suspended one their access back with a 
 addPlatformStaff(ownerClient: DatabaseClient, email: string, role: PlatformRole): Promise<PlatformStaffMember>
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:574`
+- **File:** `packages/core/src/modules/platform/service.ts:593`
 - **Param `ownerClient`:** The database client over the owner role.
 - **Param `email`:** The person's sign-in email; they must already have an account.
 - **Param `role`:** Their role.
@@ -30,7 +30,7 @@ Verifies the store once everything is approved (127b: "Verify store").
 approvePlatformVerification(client: DatabaseClient, userId: string, storeId: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:499`
+- **File:** `packages/core/src/modules/platform/service.ts:512`
 - **Param `client`:** The database client.
 - **Param `userId`:** The reviewer (ops or risk).
 - **Param `storeId`:** The store.
@@ -62,7 +62,7 @@ Reads one merchant (127): its owner and its stores with their verification.
 findPlatformMerchant(client: DatabaseClient, userId: string, accountId: string): Promise<PlatformMerchant | null>
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:308`
+- **File:** `packages/core/src/modules/platform/service.ts:309`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who reads.
 - **Param `accountId`:** The merchant's account.
@@ -95,7 +95,7 @@ Lists the platform's audit log, newest first (138), for any staff member.
 listPlatformAuditEvents(client: DatabaseClient, userId: string, filter: { readonly search?: string | null | undefined; readonly action?: PlatformAction | null | undefined; readonly page: number; }): Promise<PlatformPage<PlatformAuditRow>>
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:203`
+- **File:** `packages/core/src/modules/platform/service.ts:204`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who reads.
 - **Param `filter`:** A search (target, staff, reason), an action, and the page.
@@ -162,7 +162,7 @@ Lists the merchants (126): accounts with their owner, stores, plans, countries a
 listPlatformMerchants(client: DatabaseClient, userId: string, filter: { readonly search?: string | null | undefined; readonly tab: MerchantTab; readonly page: number; }): Promise<PlatformPage<PlatformMerchantRow>>
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:254`
+- **File:** `packages/core/src/modules/platform/service.ts:255`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who reads.
 - **Param `filter`:** A search (name or owner email), the tab, and the page.
@@ -180,7 +180,7 @@ Approves or rejects one document (127b), the rejection with the reason the merch
 markPlatformDocument(client: DatabaseClient, userId: string, storeId: string, kind: DocumentKind, decision: PlatformDocumentDecision): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:468`
+- **File:** `packages/core/src/modules/platform/service.ts:481`
 - **Param `client`:** The database client.
 - **Param `userId`:** The reviewer (ops or risk).
 - **Param `storeId`:** The store.
@@ -200,7 +200,7 @@ Opens one document for the reviewer: a link that works five minutes, each view l
 openPlatformDocument(deps: Pick<PlatformReviewDependencies, 'database' | 'storage'>, userId: string, storeId: string, kind: DocumentKind): Promise<{ readonly url: string; readonly fileName: string }>
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:547`
+- **File:** `packages/core/src/modules/platform/service.ts:566`
 - **Param `deps`:** The database and the documents' storage.
 - **Param `userId`:** The reviewer (ops or risk).
 - **Param `storeId`:** The store.
@@ -251,7 +251,7 @@ Turns a page number into the rows to skip.
 readPageOffset(page: number): number
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:136`
+- **File:** `packages/core/src/modules/platform/service.ts:137`
 - **Param `page`:** The page, from 1.
 - **Returns:** The offset.
 - **Calls:** —
@@ -281,7 +281,7 @@ Reads a store's verification for review (127b): the business, the owners, the do
 readPlatformStoreReview(deps: PaymentSettingsDependencies, userId: string, storeId: string): Promise<PlatformStoreReview>
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:388`
+- **File:** `packages/core/src/modules/platform/service.ts:389`
 - **Param `deps`:** The database and the field cipher.
 - **Param `userId`:** Who reads.
 - **Param `storeId`:** The store.
@@ -299,7 +299,7 @@ Writes one action to the platform's audit log, which keeps it as written.
 recordPlatformAudit(client: DatabaseClient, entry: PlatformAuditEntry): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:184`
+- **File:** `packages/core/src/modules/platform/service.ts:185`
 - **Param `client`:** The database client.
 - **Param `entry`:** The action.
 - **Returns:** Resolves once written.
@@ -344,7 +344,7 @@ Rejects the store's verification with its reason (127b: "Reject verification…"
 rejectPlatformVerification(client: DatabaseClient, userId: string, storeId: string, reason: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:521`
+- **File:** `packages/core/src/modules/platform/service.ts:539`
 - **Param `client`:** The database client.
 - **Param `userId`:** The reviewer (ops or risk).
 - **Param `storeId`:** The store.
@@ -379,7 +379,7 @@ Checks that a person is active platform staff whose role allows the access. Refu
 requirePlatformStaff(client: DatabaseClient, userId: string, access: PlatformAccess): Promise<PlatformStaffMember>
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:162`
+- **File:** `packages/core/src/modules/platform/service.ts:163`
 - **Param `client`:** The database client.
 - **Param `userId`:** The signed-in person (a passkey session, checked by the caller).
 - **Param `access`:** What they want to do.
@@ -412,7 +412,7 @@ Suspends a platform staff member: their next request to the platform admin is re
 revokePlatformStaff(ownerClient: DatabaseClient, email: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:605`
+- **File:** `packages/core/src/modules/platform/service.ts:624`
 - **Param `ownerClient`:** The database client over the owner role.
 - **Param `email`:** The person's sign-in email.
 - **Returns:** Resolves once suspended and logged.
@@ -481,7 +481,7 @@ Takes a submitted verification into review (127b: "Start review").
 startPlatformReview(client: DatabaseClient, userId: string, storeId: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/platform/service.ts:445`
+- **File:** `packages/core/src/modules/platform/service.ts:458`
 - **Param `client`:** The database client.
 - **Param `userId`:** The reviewer (ops or risk).
 - **Param `storeId`:** The store.

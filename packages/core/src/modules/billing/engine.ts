@@ -9,6 +9,7 @@
  */
 import type { TenantTransaction } from '@zkzok/db';
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
+import { recordSystemAuditEvent } from '../audit/index.ts';
 import { readStoreBillingFacts, recordStoreLock, type StoreLockReason } from '../stores/index.ts';
 import type { BillingGateway, BillingNotifier, GatewayCharge } from '../../billing-gateway.ts';
 
@@ -275,7 +276,7 @@ export async function runInvoiceCharge(
 
 /**
  * Starts a paid period: the subscription active (or paused, on the pause plan) for the
- * invoice's period, and the store opened if billing had closed it.
+ * invoice's period, and the store opened if billing had closed it (recorded in its log).
  *
  * @param tx - The account's transaction.
  * @param subscription - The subscription.
@@ -299,10 +300,19 @@ async function startPaidPeriod(
     })
     .where(eq(storeSubscriptions.storeId, subscription.storeId));
   await recordStoreLock(tx, subscription.storeId, paused ? 'paused' : null, now);
+  // A store billing had locked opens again (P5-14: in its activity log, by "System").
+  if (subscription.status === 'locked') {
+    await recordSystemAuditEvent(tx, {
+      accountId: subscription.accountId,
+      storeIds: [subscription.storeId],
+      action: 'billing.storeUnlocked',
+      details: { invoice: invoice.number },
+    });
+  }
 }
 
 /**
- * Closes a store for its subscription.
+ * Closes a store for its subscription; an ending is recorded in its log.
  *
  * @param tx - The account's transaction.
  * @param subscription - The subscription.
@@ -322,6 +332,14 @@ async function closeStore(
     .set({ status, updatedAt: now })
     .where(eq(storeSubscriptions.storeId, subscription.storeId));
   await recordStoreLock(tx, subscription.storeId, reason, now);
+  // The lock itself is in the log through its notice; an ending has none (P5-14).
+  if (status === 'cancelled') {
+    await recordSystemAuditEvent(tx, {
+      accountId: subscription.accountId,
+      storeIds: [subscription.storeId],
+      action: 'billing.subscriptionEnded',
+    });
+  }
 }
 
 /**

@@ -2,7 +2,7 @@
 
 # Module `audit`
 
-8 functions · calls into: accounts, core, db, identity
+10 functions · calls into: accounts, core, db, identity
 
 ### `buildAuditNameList`
 
@@ -15,11 +15,26 @@ buildAuditNameList(names: readonly string[]): {
 }
 ```
 
-- **File:** `packages/core/src/modules/audit/service.ts:111`
+- **File:** `packages/core/src/modules/audit/service.ts:169`
 - **Param `names`:** Titles or names of what the action touched.
 - **Returns:** The count and the first names.
 - **Calls:** —
 - **Called by:** [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`search.registerSearchGraphql`](search.md#registersearchgraphql)
+
+### `listAuditCategoryActions`
+
+Lists the actions of a filter type, whatever their stored category (P5-14).
+
+```ts
+listAuditCategoryActions(category: AuditCategory): AuditAction[]
+```
+
+- **File:** `packages/core/src/modules/audit/catalog.ts:200`
+- **Param `category`:** The filter type.
+- **Returns:** Its actions.
+- **Calls:** [`audit.readAuditCategory`](audit.md#readauditcategory)
+- **Called by:** [`audit.listAuditEvents`](audit.md#listauditevents)
+- **See:** `readAuditCategory` — each action's type.
 
 ### `listAuditEvents`
 
@@ -29,13 +44,13 @@ Reads an account's log, newest first, with screen 86's filters and a cursor. The
 listAuditEvents(client: DatabaseClient, userId: string, accountId: string, filters: AuditEventFilters): Promise<AuditEventPage>
 ```
 
-- **File:** `packages/core/src/modules/audit/service.ts:280`
+- **File:** `packages/core/src/modules/audit/service.ts:338`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks.
 - **Param `accountId`:** The account.
 - **Param `filters`:** Visible stores, filters, cursor and page size.
 - **Returns:** A page of events.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`audit.listAuditCategoryActions`](audit.md#listauditcategoryactions), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** —
 - **See:** `recordAuditEvent` — what writes them.
 
@@ -47,7 +62,7 @@ Hides the host part of an address: the last two parts of IPv4 (`94.249.x.x`), al
 maskIpAddress(ip: string | null | undefined): string | null
 ```
 
-- **File:** `packages/core/src/modules/audit/service.ts:58`
+- **File:** `packages/core/src/modules/audit/service.ts:75`
 - **Param `ip`:** The client's address.
 - **Returns:** The masked address, or `null` when there is none or it is not an address.
 - **Calls:** —
@@ -61,29 +76,46 @@ Reads an action's category.
 readAuditCategory(action: AuditAction): AuditCategory
 ```
 
-- **File:** `packages/core/src/modules/audit/catalog.ts:149`
+- **File:** `packages/core/src/modules/audit/catalog.ts:187`
 - **Param `action`:** The action.
 - **Returns:** Its category.
 - **Calls:** —
-- **Called by:** [`audit.recordAuditEvent`](audit.md#recordauditevent)
+- **Called by:** [`audit.listAuditCategoryActions`](audit.md#listauditcategoryactions)
 
 ### `recordAuditEvent`
 
 Records one action. Pass the client of the transaction that makes the action, so both commit or roll back together.
 
 ```ts
-recordAuditEvent(client: DatabaseClient, actor: AuditActor, { accountId, storeIds = [], action, details = {} }: AuditEventInput): Promise<void>
+recordAuditEvent(client: DatabaseClient, actor: AuditActor, event: AuditEventInput): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/audit/service.ts:77`
+- **File:** `packages/core/src/modules/audit/service.ts:94`
 - **Param `client`:** The database client (a transaction's, from `runInTransaction`).
 - **Param `actor`:** Who acted and from where.
 - **Param `event`:** Account, stores, action and details.
 - **Returns:** Resolves once written.
 - **Throws:** Error when the database refuses it (the surrounding transaction then rolls back).
-- **Calls:** [`audit.readAuditCategory`](audit.md#readauditcategory), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`audit.runAudited`](audit.md#runaudited), [`imports.markProductImportFinished`](imports.md#markproductimportfinished)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`audit.runAudited`](audit.md#runaudited), [`imports.markProductImportFinished`](imports.md#markproductimportfinished), [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook)
 - **See:** `runAudited` — the usual way in.
+
+### `recordSystemAuditEvent`
+
+Records what the platform did on its own, in the transaction that did it (P5-14: billing's renewals and locks), so both commit or roll back together. The transaction must be the event's account's (`app.account_id` set to it); the database refuses another.
+
+```ts
+recordSystemAuditEvent(tx: TenantTransaction, event: AuditEventInput): Promise<void>
+```
+
+- **File:** `packages/core/src/modules/audit/service.ts:126`
+- **Param `tx`:** The account's transaction.
+- **Param `event`:** Account, stores, action and details.
+- **Returns:** Resolves once written.
+- **Throws:** Error when the database refuses it.
+- **Calls:** —
+- **Called by:** [`billing.recordBillingNotice`](billing.md#recordbillingnotice)
+- **See:** `recordAuditEvent` — the same from a client.
 
 ### `recordUserSecurityEvent`
 
@@ -93,7 +125,7 @@ Records a security event on every account the person belongs to, so each account
 recordUserSecurityEvent(client: DatabaseClient, { userId, action, ip, details = {} }: SecurityEventInput): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/audit/service.ts:179`
+- **File:** `packages/core/src/modules/audit/service.ts:237`
 - **Param `client`:** The database client.
 - **Param `event`:** The person, the action, their address and details.
 - **Returns:** How many accounts it was recorded on.
@@ -127,7 +159,7 @@ Runs an action and records what it did, in one transaction: if either fails, nei
 runAudited(client: DatabaseClient, origin: AuditOrigin, work: (client: DatabaseClient) => Promise<T>, describe: ( result: T, client: DatabaseClient, ) => | AuditEventInput | readonly AuditEventInput[] | Promise<AuditEventInput | readonly AuditEventInput[]>): Promise<T>
 ```
 
-- **File:** `packages/core/src/modules/audit/service.ts:131`
+- **File:** `packages/core/src/modules/audit/service.ts:189`
 - **Param `client`:** The database client.
 - **Param `origin`:** The signed-in person and their address.
 - **Param `work`:** The action; receives the transaction's client to pass to the services.

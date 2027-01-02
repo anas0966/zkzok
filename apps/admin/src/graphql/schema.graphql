@@ -167,10 +167,13 @@ input AreaPermissionInput {
 }
 
 enum AuditCategory {
+  apps
+  billing
   customer
   inventory
   onlineStore
   order
+  payments
   product
   role
   security
@@ -1353,7 +1356,9 @@ type Mutation {
   cancelOrder(orderId: ID!, reason: String!, storeId: ID!): StoreOrder!
   cancelTransfer(accountId: ID!, id: ID!): InventoryTransfer!
 
-  """Checks a connected app’s keys with the provider again."""
+  """
+  Checks a connected app’s keys with the provider again; a refusal is logged.
+  """
   checkAppConnection(appId: ID!, storeId: ID!): AppConnection!
 
   """Previews an import with a mapping and options; nothing is created."""

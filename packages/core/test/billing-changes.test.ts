@@ -7,6 +7,7 @@
 import { runInTenantContext } from '@zkzok/db';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
+import { listAuditEvents } from '../src/modules/audit/index.ts';
 import {
   billingInvoiceLines,
   updateStorePlan,
@@ -259,6 +260,16 @@ describe('the period’s end', () => {
     expect(await runStep(store, store.end)).toBe('cancelled');
     const billing = await readStoreBilling(client, store.owner, store.storeId, store.end);
     expect(billing.subscription.status).toBe('cancelled');
+    const log = await listAuditEvents(client, store.owner, store.accountId, {
+      visibleStoreIds: null,
+      category: 'billing',
+      limit: 5,
+    });
+    expect(log.events[0]).toMatchObject({
+      action: 'billing.subscriptionEnded',
+      actorType: 'system',
+      storeIds: [store.storeId],
+    });
     await expect(
       scheduleSubscriptionEnd(client, store.owner, store.storeId, 'resume', store.end),
     ).rejects.toMatchObject({ code: 'NOT_ALLOWED' });

@@ -1,8 +1,8 @@
 // Plan & billing (Figma 39 and 92) against the real API and the billing simulator
 // (docs/tasks/P5-12-billing.md, part 2): a store in its trial saves a card on the gateway's
 // page and comes back with it, moves to Basic with the server's preview, then schedules its
-// cancellation and keeps the subscription after all. In both languages, on a phone and a
-// computer.
+// cancellation and keeps the subscription after all, and finds each step under "Billing" in the
+// activity log (P5-14). In both languages, on a phone and a computer.
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
 import {
@@ -66,4 +66,13 @@ test('an owner saves a card, changes plan and cancels then keeps the subscriptio
   await expect(keep).toBeVisible();
   await keep.click();
   await expect(keep).toBeHidden();
+
+  // The activity log's "Billing" type gathers the subscription's lines (P5-14), the card
+  // saved included, though it was written under the store's name.
+  await page.goto(`${ADMIN_URL}/activity`);
+  await page.getByRole('combobox', { name: text['admin.activity.filter.type'] }).click();
+  await page.getByRole('option', { name: text['admin.activity.type.billing'] }).click();
+  await expect(page.getByRole('row', { name: /4242/u })).toBeVisible();
+  await expect(page.getByRole('row', { name: new RegExp(basic, 'u') }).first()).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
 });

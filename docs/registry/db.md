@@ -252,7 +252,7 @@ runInPublicStoreContext(client: DatabaseClient, storeId: string, work: (tx: Tena
 - **Returns:** What the work returns.
 - **Throws:** Error naming `storeId` when it is not a UUID, or whatever the work throws.
 - **Calls:** —
-- **Called by:** [`domains.listStoreHosts`](domains.md#liststorehosts), [`payments.isStoreTakingCards`](payments.md#isstoretakingcards), [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients)
+- **Called by:** [`domains.listStoreHosts`](domains.md#liststorehosts), [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook), [`payments.isStoreTakingCards`](payments.md#isstoretakingcards), [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients)
 - **See:** `createPublicReadPolicies` — the policies that read `app.public_store_id`.
 - **See:** `runInTenantContext` — the signed-in counterpart.
 
@@ -289,7 +289,7 @@ runInTransaction(client: DatabaseClient, work: (client: DatabaseClient) => Promi
 - **Returns:** What the work returns.
 - **Throws:** Whatever the work throws, after rolling everything back.
 - **Calls:** —
-- **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`audit.runAudited`](audit.md#runaudited), [`imports.markProductImportFinished`](imports.md#markproductimportfinished), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.removeTeamMember`](team.md#removeteammember), [`team.transferAccountOwnership`](team.md#transferaccountownership)
+- **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`audit.runAudited`](audit.md#runaudited), [`imports.markProductImportFinished`](imports.md#markproductimportfinished), [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.removeTeamMember`](team.md#removeteammember), [`team.transferAccountOwnership`](team.md#transferaccountownership)
 - **See:** `runInTenantContext` — what each service opens inside it.
 
 ### `runMigrations`

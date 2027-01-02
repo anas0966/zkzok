@@ -80,7 +80,7 @@ Screen 86 with the activity log's messages.
 ActivityPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/activity-page.tsx:584`
+- **File:** `apps/admin/src/activity-page.tsx:611`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -5336,7 +5336,7 @@ The recent activity card of the stores page (07), with the log's messages.
 RecentActivityCard(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/activity-page.tsx:597`
+- **File:** `apps/admin/src/activity-page.tsx:624`
 - **Returns:** The card, or nothing for people who may not see the log.
 - **Calls:** —
 - **Called by:** —

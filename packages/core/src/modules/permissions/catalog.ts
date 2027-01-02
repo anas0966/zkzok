@@ -156,6 +156,28 @@ export function hasAccess(grant: AreaGrant | undefined, required: RequiredAccess
   return LEVEL_RANK[grant.level] >= LEVEL_RANK[required];
 }
 
+/** One area, or several any of which is enough (P5-14: billing is read with settings or payouts). */
+export type PermissionAreas = PermissionArea | readonly PermissionArea[];
+
+/**
+ * Tells whether a role reaches what a field needs in one of the given areas.
+ *
+ * @param permissions - The role's grants.
+ * @param areas - The area, or the areas any of which is enough.
+ * @param required - What the field needs.
+ * @returns True when one area allows it.
+ * @see hasAccess - each area.
+ */
+export function hasAreaAccess(
+  permissions: PermissionSet,
+  areas: PermissionAreas,
+  required: RequiredAccess,
+): boolean {
+  return (typeof areas === 'string' ? [areas] : areas).some((area) =>
+    hasAccess(permissions[area], required),
+  );
+}
+
 /**
  * Normalises grants: export without at least view is dropped.
  *

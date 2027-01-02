@@ -6,9 +6,12 @@ import { findUnprotectedTables } from '@zkzok/db/testing';
 import { count, eq } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
+  AUDIT_ACTIONS,
+  AUDIT_CATEGORIES,
   auditEvents,
   listAuditEvents,
   maskIpAddress,
+  listAuditCategoryActions,
   readAuditCategory,
   recordAuditEvent,
   recordUserSecurityEvent,
@@ -76,6 +79,25 @@ describe('maskIpAddress', () => {
   it('reads the category from the action', () => {
     expect(readAuditCategory('team.invited')).toBe('team');
     expect(readAuditCategory('security.signInFailed')).toBe('security');
+    // Areas that had no type of their own keep their stored name (P5-14).
+    expect(readAuditCategory('store.appInstalled')).toBe('apps');
+    expect(readAuditCategory('store.cardSaved')).toBe('billing');
+    expect(readAuditCategory('billing.invoicePaid')).toBe('billing');
+    expect(readAuditCategory('store.detailsUpdated')).toBe('store');
+  });
+
+  it('lists each type’s actions, every action in exactly one type', () => {
+    expect(listAuditCategoryActions('payments')).toEqual([
+      'store.paymentsChanged',
+      'store.verificationUpdated',
+      'store.verificationSubmitted',
+      'payments.verificationApproved',
+      'payments.verificationRejected',
+      'payments.disputeOpened',
+    ]);
+    expect(listAuditCategoryActions('store')).not.toContain('store.planChosen');
+    const all = AUDIT_CATEGORIES.flatMap((category) => listAuditCategoryActions(category));
+    expect([...all].sort()).toEqual([...AUDIT_ACTIONS].sort());
   });
 });
 

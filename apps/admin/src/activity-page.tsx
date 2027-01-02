@@ -6,8 +6,14 @@
  */
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { AUDIT_CATEGORIES, AUDIT_PERIOD_DAYS, type AuditCategory } from '@zkzok/core/audit/catalog';
+import {
+  AUDIT_CATEGORIES,
+  AUDIT_PERIOD_DAYS,
+  readAuditCategory,
+  type AuditCategory,
+} from '@zkzok/core/audit/catalog';
 import { hasAccess, type RoleTemplate } from '@zkzok/core/permissions/catalog';
+import { CURRENCY_MINOR_DIGITS, formatMinorAmount } from '@zkzok/core/stores/money';
 import {
   formatDate,
   formatList,
@@ -77,6 +83,9 @@ const CATEGORY_ICONS: Readonly<Record<AuditCategory, IconName>> = {
   onlineStore: 'globe',
   order: 'cart',
   customer: 'users',
+  apps: 'blocks',
+  payments: 'card',
+  billing: 'receipt',
 };
 
 /**
@@ -207,9 +216,27 @@ function describeAuditEvent(t: Translate, locale: SupportedLocale, event: Activi
     last4: readDetailText(details, 'last4'),
     // An app installed, removed or given new access (P5-02), by its brand name.
     app: readDetailText(details, 'app'),
+    // Billing, payments and apps (P5-14): the invoice, an amount, a check's problem.
+    invoice: readDetailText(details, 'invoice'),
+    amount: formatDetailAmount(locale, details),
+    problem: readDetailText(details, 'problem'),
     member: readDetailText(details, 'memberName') || readDetailText(details, 'newOwnerName'),
     roles: describeStoreRoles(t, locale, details),
   });
+}
+
+/**
+ * Formats an event's amount (`amountCents`, or a dispute's `amount`) in its currency.
+ *
+ * @param locale - The admin's language.
+ * @param details - The details.
+ * @returns The amount, or empty without one.
+ */
+function formatDetailAmount(locale: SupportedLocale, details: ActivityEvent['details']): string {
+  const currency = readDetailText(details, 'currency');
+  const minor = details['amountCents'] ?? details['amount'];
+  if (typeof minor !== 'number' || !Object.hasOwn(CURRENCY_MINOR_DIGITS, currency)) return '';
+  return formatMinorAmount(locale, minor, currency as keyof typeof CURRENCY_MINOR_DIGITS);
 }
 
 /** The store messages an activity entry may name (P4-09, P4-10). */
@@ -554,7 +581,7 @@ function RecentActivityList(): React.JSX.Element | null {
           {recent.data.events.map((event) => (
             <li key={event.id} className="flex items-center gap-3">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
-                <Icon name={CATEGORY_ICONS[event.category]} size={16} />
+                <Icon name={CATEGORY_ICONS[readAuditCategory(event.action)]} size={16} />
               </span>
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="text-body-default">

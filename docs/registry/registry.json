@@ -558,7 +558,7 @@
       "name": "ActivityPage",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 584,
+      "line": 611,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 86 with the activity log's messages.",
       "params": [],
@@ -9434,7 +9434,7 @@
       "name": "RecentActivityCard",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 597,
+      "line": 624,
       "signature": "(): React.JSX.Element",
       "summary": "The recent activity card of the stores page (07), with the log's messages.",
       "params": [],
@@ -18961,7 +18961,7 @@
       "name": "buildAuditNameList",
       "module": "audit",
       "file": "packages/core/src/modules/audit/service.ts",
-      "line": 111,
+      "line": 169,
       "signature": "(names: readonly string[]): {\n  readonly count: number;\n  readonly names: string[];\n}",
       "summary": "Keeps an event's list of names short: how many there were, and the first five (P2-11), so deleting a thousand products does not write a thousand titles.",
       "params": [
@@ -18981,11 +18981,40 @@
       ]
     },
     {
+      "id": "audit.listAuditCategoryActions",
+      "name": "listAuditCategoryActions",
+      "module": "audit",
+      "file": "packages/core/src/modules/audit/catalog.ts",
+      "line": 200,
+      "signature": "(category: AuditCategory): AuditAction[]",
+      "summary": "Lists the actions of a filter type, whatever their stored category (P5-14).",
+      "params": [
+        {
+          "name": "category",
+          "description": "The filter type."
+        }
+      ],
+      "returns": "Its actions.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readAuditCategory",
+          "reason": "each action's type."
+        }
+      ],
+      "calls": [
+        "audit.readAuditCategory"
+      ],
+      "calledBy": [
+        "audit.listAuditEvents"
+      ]
+    },
+    {
       "id": "audit.listAuditEvents",
       "name": "listAuditEvents",
       "module": "audit",
       "file": "packages/core/src/modules/audit/service.ts",
-      "line": 280,
+      "line": 338,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, filters: AuditEventFilters): Promise<AuditEventPage>",
       "summary": "Reads an account's log, newest first, with screen 86's filters and a cursor. The caller has checked the asker may see the log (\"settings: view\") and passes the stores they see.",
       "params": [
@@ -19015,6 +19044,7 @@
         }
       ],
       "calls": [
+        "audit.listAuditCategoryActions",
         "db.runInTenantContext"
       ],
       "calledBy": []
@@ -19024,7 +19054,7 @@
       "name": "maskIpAddress",
       "module": "audit",
       "file": "packages/core/src/modules/audit/service.ts",
-      "line": 58,
+      "line": 75,
       "signature": "(ip: string | null | undefined): string | null",
       "summary": "Hides the host part of an address: the last two parts of IPv4 (`94.249.x.x`), all but the first two groups of IPv6 (`2001:db8:x`).",
       "params": [
@@ -19048,7 +19078,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 149,
+      "line": 187,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -19062,7 +19092,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "audit.recordAuditEvent"
+        "audit.listAuditCategoryActions"
       ]
     },
     {
@@ -19070,8 +19100,8 @@
       "name": "recordAuditEvent",
       "module": "audit",
       "file": "packages/core/src/modules/audit/service.ts",
-      "line": 77,
-      "signature": "(client: DatabaseClient, actor: AuditActor, { accountId, storeIds = [], action, details = {} }: AuditEventInput): Promise<void>",
+      "line": 94,
+      "signature": "(client: DatabaseClient, actor: AuditActor, event: AuditEventInput): Promise<void>",
       "summary": "Records one action. Pass the client of the transaction that makes the action, so both commit or roll back together.",
       "params": [
         {
@@ -19098,13 +19128,46 @@
         }
       ],
       "calls": [
-        "audit.readAuditCategory",
         "db.runInTenantContext"
       ],
       "calledBy": [
         "audit.recordUserSecurityEvent",
         "audit.runAudited",
-        "imports.markProductImportFinished"
+        "imports.markProductImportFinished",
+        "payments.handlePaymentWebhook"
+      ]
+    },
+    {
+      "id": "audit.recordSystemAuditEvent",
+      "name": "recordSystemAuditEvent",
+      "module": "audit",
+      "file": "packages/core/src/modules/audit/service.ts",
+      "line": 126,
+      "signature": "(tx: TenantTransaction, event: AuditEventInput): Promise<void>",
+      "summary": "Records what the platform did on its own, in the transaction that did it (P5-14: billing's renewals and locks), so both commit or roll back together. The transaction must be the event's account's (`app.account_id` set to it); the database refuses another.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The account's transaction."
+        },
+        {
+          "name": "event",
+          "description": "Account, stores, action and details."
+        }
+      ],
+      "returns": "Resolves once written.",
+      "throws": [
+        "Error when the database refuses it."
+      ],
+      "see": [
+        {
+          "target": "recordAuditEvent",
+          "reason": "the same from a client."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "billing.recordBillingNotice"
       ]
     },
     {
@@ -19112,7 +19175,7 @@
       "name": "recordUserSecurityEvent",
       "module": "audit",
       "file": "packages/core/src/modules/audit/service.ts",
-      "line": 179,
+      "line": 237,
       "signature": "(client: DatabaseClient, { userId, action, ip, details = {} }: SecurityEventInput): Promise<number>",
       "summary": "Records a security event on every account the person belongs to, so each account's owners see it (screen 86, \"Failed sign-in\"). A person in no account leaves no trace.",
       "params": [
@@ -19191,7 +19254,7 @@
       "name": "runAudited",
       "module": "audit",
       "file": "packages/core/src/modules/audit/service.ts",
-      "line": 131,
+      "line": 189,
       "signature": "(client: DatabaseClient, origin: AuditOrigin, work: (client: DatabaseClient) => Promise<T>, describe: ( result: T, client: DatabaseClient, ) => | AuditEventInput | readonly AuditEventInput[] | Promise<AuditEventInput | readonly AuditEventInput[]>): Promise<T>",
       "summary": "Runs an action and records what it did, in one transaction: if either fails, neither remains.",
       "params": [
@@ -19337,7 +19400,7 @@
       "name": "createBillingEmailConsumer",
       "module": "billing",
       "file": "packages/core/src/modules/billing/notices.ts",
-      "line": 148,
+      "line": 189,
       "signature": "(deps: BillingEmailDependencies): OutboxConsumer",
       "summary": "Builds the worker's `billing-emails` consumer: each notice becomes an email to the store's people who see its settings. A failed send throws, so the event is tried again (those already sent to may get it twice; no one misses it).",
       "params": [
@@ -19371,7 +19434,7 @@
       "name": "createInvoice",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 166,
+      "line": 167,
       "signature": "(tx: TenantTransaction, subscription: StoreSubscription, period: { readonly start: Date; readonly end: Date }, lines: readonly { readonly kind: 'plan' | 'app' | 'proration' | 'credit'; readonly details: Record<string, string>; readonly amountCents: number; }[], now: Date): Promise<BillingInvoice>",
       "summary": "Issues an invoice for a store's period: its plan line, and any other lines given.",
       "params": [
@@ -19450,7 +19513,7 @@
       "name": "ensureStoreSubscription",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 83,
+      "line": 84,
       "signature": "(tx: TenantTransaction, storeId: string, now: Date): Promise<StoreSubscription | null>",
       "summary": "Starts a store's subscription when its setup is done: its trial, on the plan chosen in screen 05, at the plan's price kept for 12 months. A store that has one keeps it.",
       "params": [
@@ -19519,7 +19582,7 @@
       "name": "findOpenInvoice",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 424,
+      "line": 442,
       "signature": "(tx: TenantTransaction, storeId: string): Promise<BillingInvoice | null>",
       "summary": "Reads a subscription's oldest open invoice.",
       "params": [
@@ -19572,7 +19635,7 @@
       "name": "listBillingPlans",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 329,
+      "line": 341,
       "signature": "(client: DatabaseClient): Promise<BillingPlan[]>",
       "summary": "Lists the plans a store may subscribe to, as published (screens 05 and 92).",
       "params": [
@@ -19619,7 +19682,7 @@
       "name": "readBillingPlan",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 54,
+      "line": 55,
       "signature": "(tx: TenantTransaction, planId: BillingPlanId): Promise<BillingPlan>",
       "summary": "Reads a plan as it is published.",
       "params": [
@@ -19717,7 +19780,7 @@
       "name": "readStoreBilling",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 126,
+      "line": 138,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<StoreBilling>",
       "summary": "Reads a store's billing (screen 39), starting its subscription on first read.",
       "params": [
@@ -19727,7 +19790,7 @@
         },
         {
           "name": "userId",
-          "description": "Who reads (needs settings: view)."
+          "description": "Who reads (needs settings or payouts: view)."
         },
         {
           "name": "storeId",
@@ -19759,9 +19822,9 @@
       "name": "recordBillingNotice",
       "module": "billing",
       "file": "packages/core/src/modules/billing/notices.ts",
-      "line": 49,
+      "line": 50,
       "signature": "(notice: BillingNotice, tx: TenantTransaction): Promise<void>",
-      "summary": "Records a notice in the outbox, in the transaction that made the change: the platform's `BillingNotifier`. The transaction is an account's; the event is its store's.",
+      "summary": "Records a notice in the outbox, in the transaction that made the change, and its line in the store's activity log (P5-14): the platform's `BillingNotifier`. The transaction is an account's; the event is its store's.",
       "params": [
         {
           "name": "notice",
@@ -19781,6 +19844,7 @@
         }
       ],
       "calls": [
+        "audit.recordSystemAuditEvent",
         "events.recordOutboxEvent"
       ],
       "calledBy": []
@@ -19790,7 +19854,7 @@
       "name": "recordWebhookCharge",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 640,
+      "line": 658,
       "signature": "(tx: TenantTransaction, storeId: string, gatewayId: string, charge: GatewayCharge, now: Date, notify: BillingNotifier): Promise<WebhookChargeResult>",
       "summary": "Records what the gateway says became of a charge that waited for the bank: the attempt takes its new state and, once paid, its invoice is paid and its period starts (the store opens). Under the subscription's lock, so a webhook sent twice, or with a retry, pays once.",
       "params": [
@@ -19837,7 +19901,7 @@
       "name": "registerBillingGraphql",
       "module": "billing",
       "file": "packages/core/src/modules/billing/graphql.ts",
-      "line": 244,
+      "line": 245,
       "signature": "(): void",
       "summary": "Adds the billing queries and mutations to the schema.",
       "params": [],
@@ -19911,7 +19975,7 @@
       "name": "retryStorePayment",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 298,
+      "line": 310,
       "signature": "(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, notify: BillingNotifier, now: Date = new Date()): Promise<GatewayCharge>",
       "summary": "Pays what a closed or past-due store owes, now, with the account's card (\"Retry\").",
       "params": [
@@ -20005,7 +20069,7 @@
       "name": "runInBillingScope",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 79,
+      "line": 85,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess, work: (tx: TenantTransaction, subscription: StoreSubscription) => Promise<T>, now: Date): Promise<T>",
       "summary": "Checks the person's access to a store's billing and runs work in its account's transaction, with the store's subscription started if its setup is done.",
       "params": [
@@ -20023,7 +20087,7 @@
         },
         {
           "name": "required",
-          "description": "View to read, edit to change."
+          "description": "View to read (settings or payouts), edit to change (settings)."
         },
         {
           "name": "work",
@@ -20059,7 +20123,7 @@
       "name": "runInvoiceCharge",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 222,
+      "line": 223,
       "signature": "(tx: TenantTransaction, gateway: BillingGateway, invoice: BillingInvoice, subscription: StoreSubscription, now: Date): Promise<GatewayCharge | null>",
       "summary": "Charges an open invoice once more: a new attempt with its own idempotency key, then the invoice paid, or marked failed (the dunning schedule counts from its first failure).",
       "params": [
@@ -20098,7 +20162,7 @@
       "name": "runSubscriptionPayment",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 580,
+      "line": 598,
       "signature": "(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<GatewayCharge | null>",
       "summary": "Pays what a closed or past-due store owes, at once (a new card, or the owner's \"Retry\"): the open invoice charged; a store closed by its trial or a cancellation billed for a period starting now. Paid, the store opens.",
       "params": [
@@ -20140,7 +20204,7 @@
       "name": "runSubscriptionStep",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 503,
+      "line": 521,
       "signature": "(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<string>",
       "summary": "Moves one store's subscription on, as time requires: the trial's end, a period's end (its renewal, cancellation or pause), or the next dunning step. Nothing happens when nothing is due.",
       "params": [
@@ -20180,7 +20244,7 @@
       "name": "saveCardFromSetup",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 244,
+      "line": 256,
       "signature": "(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, setupRef: string, notify: BillingNotifier, now: Date = new Date()): Promise<{ readonly card: BillingCard; readonly charge: GatewayCharge | null }>",
       "summary": "Saves the card a finished setup returned as the account's default, then pays what the store owes with it, if anything (a closed store opens).",
       "params": [
@@ -20320,7 +20384,7 @@
       "name": "startCardSetup",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 191,
+      "line": 203,
       "signature": "(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, request: { readonly email: string; readonly name: string; readonly returnUrl: string }, now: Date = new Date()): Promise<{ readonly url: string }>",
       "summary": "Opens the gateway's page where the owner saves the account's card.",
       "params": [
@@ -20378,7 +20442,7 @@
       "name": "syncBillingWebhook",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 359,
+      "line": 371,
       "signature": "(client: DatabaseClient, gateway: BillingGateway, headers: Headers, body: string, notify: BillingNotifier, now: Date = new Date()): Promise<WebhookChargeResult | 'ignored'>",
       "summary": "Settles a charge that waited for the bank from the gateway's webhook (P5-12 part 1b): the gateway checks the webhook and reads the charge back; the charge's account is found by its reference (the owner's function), then updated in that account's context.",
       "params": [
@@ -25556,7 +25620,7 @@
       "name": "listUploadFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 372,
+      "line": 374,
       "signature": "(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]",
       "summary": "Lists a signed upload form's fields for GraphQL.",
       "params": [
@@ -25668,7 +25732,7 @@
       "name": "readAuditOrigin",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 267,
+      "line": 269,
       "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
       "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
       "params": [
@@ -25766,7 +25830,7 @@
       "name": "removeNullFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 347,
+      "line": 349,
       "signature": "(input: T, keys?: readonly Key[]): { [K in keyof T]: K extends Key ? Exclude<T[K], null> : T[K] }",
       "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults). Given some keys, only their nulls go: the other fields keep `null`, which there means \"clear it\" (P4-03b's bank details).",
       "params": [
@@ -25842,13 +25906,13 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 394,
-      "signature": "(area: StoreFieldArea, access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }",
+      "line": 397,
+      "signature": "(area: StoreFieldArea | readonly StoreFieldArea[], access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => {\n  storeAccess: {\n    id: string;\n    area: StoreFieldArea | readonly StoreFieldArea[];\n    access: 'view' | 'edit';\n  };\n}",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
         {
           "name": "area",
-          "description": "The permission area: `products` (the catalog, its stock and its jobs), `onlineStore` (themes, pages, menus, redirects and preferences, P3-10) or `settings` (the store's locations and domains), or `orders` (P4-06)."
+          "description": "The permission area: `products` (the catalog, its stock and its jobs), `onlineStore` (themes, pages, menus, redirects and preferences, P3-10) or `settings` (the store's locations and domains), or `orders` (P4-06); or several, any of which is enough (billing's read: settings or payouts, P5-14)."
         },
         {
           "name": "access",
@@ -25889,7 +25953,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 252,
+      "line": 254,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -25940,7 +26004,7 @@
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 230,
+      "line": 232,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -27745,6 +27809,7 @@
       "calls": [],
       "calledBy": [
         "domains.listStoreHosts",
+        "payments.handlePaymentWebhook",
         "payments.isStoreTakingCards",
         "team.listStoreAlertRecipients"
       ]
@@ -28071,6 +28136,7 @@
         "audit.recordUserSecurityEvent",
         "audit.runAudited",
         "imports.markProductImportFinished",
+        "payments.handlePaymentWebhook",
         "team.acceptInvitation",
         "team.removeTeamMember",
         "team.transferAccountOwnership"
@@ -31990,7 +32056,7 @@
       "name": "markProductImportFinished",
       "module": "imports",
       "file": "packages/core/src/modules/imports/run.ts",
-      "line": 331,
+      "line": 322,
       "signature": "(context: ImportRunContext, importId: string, ending: ImportEnding): Promise<void>",
       "summary": "Marks an import finished and records how it ended in the audit log, in one transaction (P2-11: by \"System\", tagged with the store). Its job records the outcome separately.",
       "params": [
@@ -43461,7 +43527,7 @@
       "name": "createPaymentConsumers",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 581,
+      "line": 603,
       "signature": "(deps: PaymentDependencies): OutboxConsumer[]",
       "summary": "The payments module's event consumer: refunds the orders send to the payment app (`order.refundSubmitted`), and payments that came after their order ended (`payment.refundDue`).",
       "params": [
@@ -43847,7 +43913,7 @@
       "name": "handlePaymentWebhook",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 357,
+      "line": 359,
       "signature": "(deps: PaymentDependencies, appId: string, storeId: string, headers: Headers, body: string): Promise<'handled' | 'duplicate' | 'ignored'>",
       "summary": "Handles a payment app's webhook for a store: checks it (signature and time, or the provider's own check), handles each event once, then reads the payment or refund from the provider and applies that.",
       "params": [
@@ -43884,9 +43950,13 @@
       ],
       "calls": [
         "apps.recordAppConnectionEvent",
+        "audit.recordAuditEvent",
+        "db.runInPublicStoreContext",
         "db.runInTenantContext",
+        "db.runInTransaction",
         "events.recordOutboxEvent",
-        "payments.resolveStorePaymentApp"
+        "payments.resolveStorePaymentApp",
+        "stores.readPublicStoreAccount"
       ],
       "calledBy": [
         "api.startApiServer"
@@ -43925,7 +43995,7 @@
       "name": "isStoreTakingCards",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 110,
+      "line": 112,
       "signature": "(deps: PaymentDependencies, storeId: string): Promise<boolean>",
       "summary": "Tells whether a store takes cards now: verified, with a payment app connected with working keys that charges in the store's currency (the checkout's `isCardPaymentReady`).",
       "params": [
@@ -43959,7 +44029,7 @@
       "name": "listOrderPaymentAttempts",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 254,
+      "line": 256,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<OrderPaymentAttempt[]>",
       "summary": "Lists a card order's payment attempts for the admin's order page, oldest first; a member who sees the store's orders sees them.",
       "params": [
@@ -44086,7 +44156,7 @@
       "name": "readOrderPaymentState",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 216,
+      "line": 218,
       "signature": "(database: DatabaseClient, storeId: string, orderId: string): Promise<OrderPaymentState>",
       "summary": "Reads an order's card payment for the checkout page: what the server knows, never what the browser says.",
       "params": [
@@ -44365,7 +44435,7 @@
       "name": "startOrderPayment",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 136,
+      "line": 138,
       "signature": "(deps: PaymentDependencies, storeId: string, orderId: string, returnUrl: string, canRunFields: boolean): Promise<PaymentEntry>",
       "summary": "Starts (or resumes) a card order's payment: the amount comes from the saved order; an attempt still open is resumed with its key, a failed one is followed by a new attempt.",
       "params": [
@@ -44414,7 +44484,7 @@
       "name": "syncOrderPayment",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 436,
+      "line": 458,
       "signature": "(deps: PaymentDependencies, storeId: string, orderId: string): Promise<OrderPaymentState>",
       "summary": "Reads a card order's open payment from its provider and applies it, for the shopper coming back from the provider's page: the result shows even before the webhook lands (and PayPal's approved payment is taken).",
       "params": [
@@ -44497,7 +44567,7 @@
       "name": "applyContactLimit",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 987,
+      "line": 990,
       "signature": "(access: EffectiveAccess, contact: T): T",
       "summary": "Masks a customer's contact for a role whose limits hide it (P4-11). The admin's reads call it; the worker and the storefront read the contact whole through their own services.",
       "params": [
@@ -44576,7 +44646,7 @@
       "name": "assignStoreRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 587,
+      "line": 590,
       "signature": "(client: DatabaseClient, userId: string, { storeId, memberUserId, roleId }: StoreRoleAssignment): Promise<void>",
       "summary": "Gives a member a role in a store, replacing any role they held there.",
       "params": [
@@ -44614,7 +44684,7 @@
       "name": "checkRoleGrantable",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 548,
+      "line": 551,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, roleId: string): Promise<GrantableRole>",
       "summary": "Checks the person may hand out a role in a store: \"settings: edit\" there, the role is the account's, and it grants nothing beyond their own access there.",
       "params": [
@@ -44663,7 +44733,7 @@
       "name": "countStoreStaff",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 684,
+      "line": 687,
       "signature": "(tx: TenantTransaction, storeId: string): Promise<number>",
       "summary": "Counts the people with a role in a store: its staff seats in use (the account's owner holds none; P5-12).",
       "params": [
@@ -44691,7 +44761,7 @@
       "name": "createAccessEvaluator",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 833,
+      "line": 836,
       "signature": "(client: DatabaseClient, userId: string): AccessEvaluator",
       "summary": "Creates the evaluator for one request (a new one per request, so role changes apply to the next request, never mid-way through one).",
       "params": [
@@ -44734,7 +44804,7 @@
       "name": "createRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 422,
+      "line": 425,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, input: RoleInput): Promise<Role>",
       "summary": "Creates a custom role (screen 85 \"New role\" and \"Duplicate\").",
       "params": [
@@ -44771,7 +44841,7 @@
       "name": "deleteRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 496,
+      "line": 499,
       "signature": "(client: DatabaseClient, userId: string, roleId: string): Promise<Role>",
       "summary": "Deletes a custom role that nobody holds.",
       "params": [
@@ -44803,7 +44873,7 @@
       "name": "filterVisibleStoreIds",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 871,
+      "line": 874,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, storeIds: readonly string[]): Promise<string[]>",
       "summary": "Lists the stores a person can see in an account: all for an owner, otherwise those where they hold a role.",
       "params": [
@@ -44839,7 +44909,7 @@
       "name": "findGrantViolations",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/catalog.ts",
-      "line": 202,
+      "line": 224,
       "signature": "(actor: PermissionSet, granted: PermissionSet): PermissionArea[]",
       "summary": "Lists the areas where a role would grant more than the person editing it holds (\"a member cannot grant what they do not have\").",
       "params": [
@@ -44863,7 +44933,7 @@
       "name": "findTemplateRoleId",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 780,
+      "line": 783,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, template: RoleTemplate): Promise<string>",
       "summary": "Finds an account's role made from a template, seeding the templates first if needed (ownership transfer gives the previous owner the Admin role everywhere).",
       "params": [
@@ -44931,9 +45001,46 @@
         "apps.listMissingAppAccess",
         "notifications.listMemberAlertPreferences",
         "permissions.checkRoleGrantable",
+        "permissions.hasAreaAccess",
         "permissions.resolveStoreAreaReach",
-        "permissions.resolveStoreAreaScope",
         "team.listStoreAlertRecipients"
+      ]
+    },
+    {
+      "id": "permissions.hasAreaAccess",
+      "name": "hasAreaAccess",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/catalog.ts",
+      "line": 171,
+      "signature": "(permissions: PermissionSet, areas: PermissionAreas, required: RequiredAccess): boolean",
+      "summary": "Tells whether a role reaches what a field needs in one of the given areas.",
+      "params": [
+        {
+          "name": "permissions",
+          "description": "The role's grants."
+        },
+        {
+          "name": "areas",
+          "description": "The area, or the areas any of which is enough."
+        },
+        {
+          "name": "required",
+          "description": "What the field needs."
+        }
+      ],
+      "returns": "True when one area allows it.",
+      "throws": [],
+      "see": [
+        {
+          "target": "hasAccess",
+          "reason": "each area."
+        }
+      ],
+      "calls": [
+        "permissions.hasAccess"
+      ],
+      "calledBy": [
+        "permissions.resolveStoreAreaScope"
       ]
     },
     {
@@ -44941,7 +45048,7 @@
       "name": "isCustomerContactHidden",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 956,
+      "line": 959,
       "signature": "(access: EffectiveAccess): boolean",
       "summary": "Whether a member's role shows customers' contact masked (\"hide customer contact\", screen 85); never for the owner.",
       "params": [
@@ -44989,7 +45096,7 @@
       "name": "listAccountRoleAssignments",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 729,
+      "line": 732,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<AccountRoleAssignment[]>",
       "summary": "Lists every store role held in an account. The caller checks the asker may see the team.",
       "params": [
@@ -45027,7 +45134,7 @@
       "name": "listAccountRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 363,
+      "line": 366,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<{ roles: RoleSummary[]; ownerCount: number }>",
       "summary": "Lists an account's roles (templates seeded on first use) with their member counts.",
       "params": [
@@ -45060,7 +45167,7 @@
       "name": "listAccountRolesById",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 755,
+      "line": 758,
       "signature": "(client: DatabaseClient, accountId: string, roleIds: readonly string[]): Promise<Role[]>",
       "summary": "Reads some of an account's roles in the account's context (an invitation's preview and email, before the reader is a member). The caller has proven the link to the account.",
       "params": [
@@ -45118,7 +45225,7 @@
       "name": "maskCustomerContact",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 969,
+      "line": 972,
       "signature": "(contact: T): T",
       "summary": "Masks a customer's phone and email: `+962•••••4567`, `r•••@example.com`; the rest stays as it is.",
       "params": [
@@ -45153,7 +45260,7 @@
       "name": "mergePermissions",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/catalog.ts",
-      "line": 180,
+      "line": 202,
       "signature": "(sets: readonly PermissionSet[]): PermissionSet",
       "summary": "Combines several roles' grants into the most each allows (a person's reach across stores).",
       "params": [
@@ -45175,7 +45282,7 @@
       "name": "normalizePermissions",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/catalog.ts",
-      "line": 165,
+      "line": 187,
       "signature": "(permissions: PermissionSet): PermissionSet",
       "summary": "Normalises grants: export without at least view is dropped.",
       "params": [
@@ -45212,7 +45319,7 @@
       "name": "removeMemberStoreRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 702,
+      "line": 705,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, memberUserId: string): Promise<void>",
       "summary": "Takes away every store role a member holds in an account (removal from the team).",
       "params": [
@@ -45253,7 +45360,7 @@
       "name": "replaceMemberStoreRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 631,
+      "line": 634,
       "signature": "(client: DatabaseClient, { accountId, actorUserId, memberUserId, storeIds, assignments }: MemberStoreRoles): Promise<void>",
       "summary": "Sets a member's roles in some stores of an account: listed ones are given (replacing the role held there), others among `storeIds` are taken away, stores outside are untouched. The caller has checked the right to do so (`checkRoleGrantable` per store).",
       "params": [
@@ -45294,7 +45401,7 @@
       "name": "resolveAccountAccess",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 210,
+      "line": 212,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, readMember?: MemberLookup): Promise<EffectiveAccess | null>",
       "summary": "The person's effective permissions across an account: everything for an owner, otherwise the most their store roles allow.",
       "params": [
@@ -45336,7 +45443,7 @@
       "name": "resolveStoreAccess",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 248,
+      "line": 250,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, readMember?: MemberLookup): Promise<EffectiveAccess | null>",
       "summary": "The person's effective permissions in one store: everything for an account owner, otherwise their role there. No role there means no access, and the store reads as missing.",
       "params": [
@@ -45381,7 +45488,7 @@
       "name": "resolveStoreAreaReach",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 918,
+      "line": 921,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, area: PermissionArea, required: RequiredAccess): Promise<StoreAreaReach | null>",
       "summary": "Lists the stores of an account where a person reaches an area at a level: every store for an owner, otherwise the stores whose role grants it. Account-wide screens (shared warehouses, P2-07) show and change a store's data only within this reach.",
       "params": [
@@ -45427,8 +45534,8 @@
       "name": "resolveStoreAreaScope",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 302,
-      "signature": "(client: DatabaseClient, userId: string, storeId: string, area: PermissionArea, required: RequiredAccess): Promise<StoreAreaScope | StoreAreaRefusal>",
+      "line": 305,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, area: PermissionAreas, required: RequiredAccess): Promise<StoreAreaScope | StoreAreaRefusal>",
       "summary": "Checks the person may work in one area of a store, the shared first step of every store service (catalog, media…): the store is theirs, their role reaches the area, and a write is not to an archived store. Each module turns a refusal into its own error.",
       "params": [
         {
@@ -45445,7 +45552,7 @@
         },
         {
           "name": "area",
-          "description": "The area, e.g. `products`."
+          "description": "The area, e.g. `products`, or areas any of which is enough."
         },
         {
           "name": "required",
@@ -45458,10 +45565,14 @@
         {
           "target": "resolveStoreAccess",
           "reason": "the permissions it reads."
+        },
+        {
+          "target": "hasAreaAccess",
+          "reason": "the check."
         }
       ],
       "calls": [
-        "permissions.hasAccess",
+        "permissions.hasAreaAccess",
         "permissions.resolveStoreAccess",
         "stores.findUserStore"
       ],
@@ -45487,7 +45598,7 @@
       "name": "updateRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 457,
+      "line": 460,
       "signature": "(client: DatabaseClient, userId: string, roleId: string, input: RoleInput): Promise<Role>",
       "summary": "Saves a role's name, grants and limits (screen 85 \"Save role\"); applies to the next request of everyone holding it.",
       "params": [
@@ -46209,7 +46320,7 @@
       "name": "addPlatformStaff",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 574,
+      "line": 593,
       "signature": "(ownerClient: DatabaseClient, email: string, role: PlatformRole): Promise<PlatformStaffMember>",
       "summary": "Adds a platform staff member, or gives a suspended one their access back with a role (the `platform:staff` command). Runs over the owner's connection: the app role cannot write the staff table.",
       "params": [
@@ -46249,7 +46360,7 @@
       "name": "approvePlatformVerification",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 499,
+      "line": 512,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<void>",
       "summary": "Verifies the store once everything is approved (127b: \"Verify store\").",
       "params": [
@@ -46309,7 +46420,7 @@
       "name": "findPlatformMerchant",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 308,
+      "line": 309,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<PlatformMerchant | null>",
       "summary": "Reads one merchant (127): its owner and its stores with their verification.",
       "params": [
@@ -46372,7 +46483,7 @@
       "name": "listPlatformAuditEvents",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 203,
+      "line": 204,
       "signature": "(client: DatabaseClient, userId: string, filter: { readonly search?: string | null | undefined; readonly action?: PlatformAction | null | undefined; readonly page: number; }): Promise<PlatformPage<PlatformAuditRow>>",
       "summary": "Lists the platform's audit log, newest first (138), for any staff member.",
       "params": [
@@ -46509,7 +46620,7 @@
       "name": "listPlatformMerchants",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 254,
+      "line": 255,
       "signature": "(client: DatabaseClient, userId: string, filter: { readonly search?: string | null | undefined; readonly tab: MerchantTab; readonly page: number; }): Promise<PlatformPage<PlatformMerchantRow>>",
       "summary": "Lists the merchants (126): accounts with their owner, stores, plans, countries and verifications, newest first.",
       "params": [
@@ -46547,7 +46658,7 @@
       "name": "markPlatformDocument",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 468,
+      "line": 481,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, kind: DocumentKind, decision: PlatformDocumentDecision): Promise<void>",
       "summary": "Approves or rejects one document (127b), the rejection with the reason the merchant reads.",
       "params": [
@@ -46592,7 +46703,7 @@
       "name": "openPlatformDocument",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 547,
+      "line": 566,
       "signature": "(deps: Pick<PlatformReviewDependencies, 'database' | 'storage'>, userId: string, storeId: string, kind: DocumentKind): Promise<{ readonly url: string; readonly fileName: string }>",
       "summary": "Opens one document for the reviewer: a link that works five minutes, each view logged.",
       "params": [
@@ -46696,7 +46807,7 @@
       "name": "readPageOffset",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 136,
+      "line": 137,
       "signature": "(page: number): number",
       "summary": "Turns a page number into the rows to skip.",
       "params": [
@@ -46750,7 +46861,7 @@
       "name": "readPlatformStoreReview",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 388,
+      "line": 389,
       "signature": "(deps: PaymentSettingsDependencies, userId: string, storeId: string): Promise<PlatformStoreReview>",
       "summary": "Reads a store's verification for review (127b): the business, the owners, the documents, the bank account masked, and the month's orders against the limit.",
       "params": [
@@ -46789,7 +46900,7 @@
       "name": "recordPlatformAudit",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 184,
+      "line": 185,
       "signature": "(client: DatabaseClient, entry: PlatformAuditEntry): Promise<void>",
       "summary": "Writes one action to the platform's audit log, which keeps it as written.",
       "params": [
@@ -46881,7 +46992,7 @@
       "name": "rejectPlatformVerification",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 521,
+      "line": 539,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, reason: string): Promise<void>",
       "summary": "Rejects the store's verification with its reason (127b: \"Reject verification…\").",
       "params": [
@@ -46956,7 +47067,7 @@
       "name": "requirePlatformStaff",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 162,
+      "line": 163,
       "signature": "(client: DatabaseClient, userId: string, access: PlatformAccess): Promise<PlatformStaffMember>",
       "summary": "Checks that a person is active platform staff whose role allows the access. Refuses the same way for a person who is not staff, a suspended one, or a role without the access.",
       "params": [
@@ -47027,7 +47138,7 @@
       "name": "revokePlatformStaff",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 605,
+      "line": 624,
       "signature": "(ownerClient: DatabaseClient, email: string): Promise<void>",
       "summary": "Suspends a platform staff member: their next request to the platform admin is refused.",
       "params": [
@@ -47176,7 +47287,7 @@
       "name": "startPlatformReview",
       "module": "platform",
       "file": "packages/core/src/modules/platform/service.ts",
-      "line": 445,
+      "line": 458,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<void>",
       "summary": "Takes a submitted verification into review (127b: \"Start review\").",
       "params": [
@@ -54700,6 +54811,7 @@
       ],
       "calls": [],
       "calledBy": [
+        "payments.handlePaymentWebhook",
         "team.listStoreAlertRecipients"
       ]
     },
@@ -58866,6 +58978,7 @@
       "identity"
     ],
     "billing": [
+      "audit",
       "core",
       "db",
       "events",
@@ -59040,11 +59153,13 @@
     "payments": [
       "app-sdk",
       "apps",
+      "audit",
       "core",
       "db",
       "events",
       "orders",
-      "permissions"
+      "permissions",
+      "stores"
     ],
     "permissions": [
       "accounts",

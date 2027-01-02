@@ -4,6 +4,7 @@
 // a dispute event alerts the store once; and the bank transfers waiting, per currency.
 import type { PaymentProvider } from '@zkzok/app-sdk/payments';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { listAuditEvents } from '../src/modules/audit/index.ts';
 import { registerOutboxConsumer } from '../src/modules/events/index.ts';
 import { createOrder, sumUnpaidStoreOrders } from '../src/modules/orders/index.ts';
 import {
@@ -145,6 +146,19 @@ describe('a dispute at the provider', () => {
     const deliveries = await takeStoreDeliveries(CONSUMER, shop.storeId);
     expect(deliveries.map((delivery) => [delivery.kind, delivery.payload])).toEqual([
       ['payment.disputeOpened', { appId: 'stripe', ...dispute }],
+    ]);
+    // Once in the store's activity log too, by "System", under "Payments" (P5-14).
+    const log = await listAuditEvents(client, shop.owner, shop.accountId, {
+      visibleStoreIds: null,
+      category: 'payments',
+      limit: 10,
+    });
+    expect(log.events.filter((event) => event.action === 'payments.disputeOpened')).toEqual([
+      expect.objectContaining({
+        actorType: 'system',
+        storeIds: [shop.storeId],
+        details: { app: 'stripe', amount: 8900, currency: 'JOD', reason: 'fraudulent' },
+      }),
     ]);
   });
 });

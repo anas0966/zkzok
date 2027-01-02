@@ -211,16 +211,32 @@ export function registerAppConnectionsGraphql(): void {
     }),
     checkAppConnection: t.field({
       type: AppConnectionType,
-      description: 'Checks a connected app’s keys with the provider again.',
+      description: 'Checks a connected app’s keys with the provider again; a refusal is logged.',
       authScopes: writeScope,
       args: { storeId: t.arg.id({ required: true }), appId: t.arg.id({ required: true }) },
       resolve: (_root, { storeId, appId }, context) =>
-        checkAppConnection(
-          readAppConnectionDependencies(context),
-          requireViewer(context).viewer.userId,
+        runStoreAudited(
+          context,
           storeId,
-          appId,
-        ).catch(rethrowAsGraphqlError),
+          (database, userId) =>
+            checkAppConnection(
+              { ...readAppConnectionDependencies(context), database },
+              userId,
+              storeId,
+              appId,
+            ),
+          // A check the provider refuses is in the log (P5-14); a passing one changes nothing.
+          (connection) =>
+            connection.problem
+              ? {
+                  action: 'apps.connectionFailed',
+                  details: {
+                    app: findAppListing(connection.appId)?.name ?? connection.appId,
+                    problem: connection.problem,
+                  },
+                }
+              : null,
+        ),
     }),
     disconnectApp: t.field({
       type: 'ID',

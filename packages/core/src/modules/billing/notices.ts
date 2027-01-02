@@ -8,6 +8,7 @@
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
 import { desc, eq, sql } from 'drizzle-orm';
 import type { BillingNotice } from '../../billing-gateway.ts';
+import { recordSystemAuditEvent, type AuditAction, type AuditDetails } from '../audit/index.ts';
 import { recordOutboxEvent, type OutboxConsumer, type OutboxDelivery } from '../events/index.ts';
 import type { Mailer } from '../mail/index.ts';
 import { readStoreBillingFacts } from '../stores/index.ts';
@@ -38,8 +39,8 @@ export interface BillingEmailDependencies {
 }
 
 /**
- * Records a notice in the outbox, in the transaction that made the change: the platform's
- * `BillingNotifier`. The transaction is an account's; the event is its store's.
+ * Records a notice in the outbox, in the transaction that made the change, and its line in
+ * the store's activity log (P5-14): the platform's `BillingNotifier`. The transaction is an account's; the event is its store's.
  *
  * @param notice - What to tell the owner.
  * @param tx - The change's transaction.
@@ -57,6 +58,46 @@ export async function recordBillingNotice(
     kind: `billing.${notice.kind}`,
     payload: { invoiceId: notice.invoiceId, accountId: notice.accountId },
   });
+  await recordSystemAuditEvent(tx, {
+    accountId: notice.accountId,
+    storeIds: [notice.storeId],
+    action: NOTICE_AUDIT_ACTIONS[notice.kind],
+    details: await readNoticeInvoiceDetails(tx, notice.invoiceId),
+  });
+}
+
+/** The activity log's action for each notice (P5-14): what the platform did, by "System". */
+const NOTICE_AUDIT_ACTIONS = {
+  paid: 'billing.invoicePaid',
+  failed: 'billing.paymentFailed',
+  retryFailed: 'billing.paymentFailed',
+  locked: 'billing.storeLocked',
+  trialEnded: 'billing.trialEnded',
+} as const satisfies Record<BillingNotice['kind'], AuditAction>;
+
+/**
+ * Reads the invoice a notice names, for its log line: its number and total.
+ *
+ * @param tx - The account's transaction.
+ * @param invoiceId - The invoice, or `null`.
+ * @returns The details, or none without an invoice.
+ */
+async function readNoticeInvoiceDetails(
+  tx: TenantTransaction,
+  invoiceId: string | null,
+): Promise<AuditDetails> {
+  if (!invoiceId) return {};
+  const [invoice] = await tx
+    .select({
+      number: billingInvoices.number,
+      totalCents: billingInvoices.totalCents,
+      currency: billingInvoices.currency,
+    })
+    .from(billingInvoices)
+    .where(eq(billingInvoices.id, invoiceId));
+  return invoice
+    ? { invoice: invoice.number, amountCents: invoice.totalCents, currency: invoice.currency }
+    : {};
 }
 
 /**

@@ -5,12 +5,29 @@
  * @module audit
  */
 import { isIP } from 'node:net';
-import { runInTenantContext, runInTransaction, type DatabaseClient } from '@zkzok/db';
-import { and, arrayContains, arrayOverlaps, desc, eq, gte, ilike, or, sql } from 'drizzle-orm';
+import {
+  runInTenantContext,
+  runInTransaction,
+  type DatabaseClient,
+  type TenantTransaction,
+} from '@zkzok/db';
+import {
+  and,
+  arrayContains,
+  arrayOverlaps,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { z } from 'zod';
 import { listUserAccountIds } from '../accounts/index.ts';
 import { listUserProfiles } from '../identity/index.ts';
 import {
+  listAuditCategoryActions,
   readAuditCategory,
   type AuditAction,
   type AuditActorType,
@@ -77,25 +94,66 @@ export function maskIpAddress(ip: string | null | undefined): string | null {
 export async function recordAuditEvent(
   client: DatabaseClient,
   actor: AuditActor,
-  { accountId, storeIds = [], action, details = {} }: AuditEventInput,
+  event: AuditEventInput,
 ): Promise<void> {
   await runInTenantContext(
     client,
-    { accountId, ...(actor.userId ? { userId: actor.userId } : {}) },
-    (tx) =>
-      tx.insert(auditEvents).values({
-        accountId,
-        storeIds: [...new Set(storeIds)],
-        actorType: actor.type,
-        actorUserId: actor.userId,
-        actorName: actor.name,
-        action,
-        category: readAuditCategory(action),
-        details,
-        source: actor.source,
-        ipMasked: actor.ipMasked,
-      }),
+    { accountId: event.accountId, ...(actor.userId ? { userId: actor.userId } : {}) },
+    (tx) => writeAuditEvent(tx, actor, event),
   );
+}
+
+/** The platform acting on its own (renewals, a provider's webhook, a review's outcome). */
+export const SYSTEM_AUDIT_ACTOR: AuditActor = {
+  type: 'system',
+  userId: null,
+  name: '',
+  source: 'system',
+  ipMasked: null,
+};
+
+/**
+ * Records what the platform did on its own, in the transaction that did it (P5-14: billing's
+ * renewals and locks), so both commit or roll back together. The transaction must be the
+ * event's account's (`app.account_id` set to it); the database refuses another.
+ *
+ * @param tx - The account's transaction.
+ * @param event - Account, stores, action and details.
+ * @returns Resolves once written.
+ * @throws Error when the database refuses it.
+ * @see recordAuditEvent - the same from a client.
+ */
+export async function recordSystemAuditEvent(
+  tx: TenantTransaction,
+  event: AuditEventInput,
+): Promise<void> {
+  await writeAuditEvent(tx, SYSTEM_AUDIT_ACTOR, event);
+}
+
+/**
+ * Writes one event row.
+ *
+ * @param tx - A transaction of the event's account.
+ * @param actor - Who acted and from where.
+ * @param event - Account, stores, action and details.
+ */
+async function writeAuditEvent(
+  tx: TenantTransaction,
+  actor: AuditActor,
+  { accountId, storeIds = [], action, details = {} }: AuditEventInput,
+): Promise<void> {
+  await tx.insert(auditEvents).values({
+    accountId,
+    storeIds: [...new Set(storeIds)],
+    actorType: actor.type,
+    actorUserId: actor.userId,
+    actorName: actor.name,
+    action,
+    category: readAuditCategory(action),
+    details,
+    source: actor.source,
+    ipMasked: actor.ipMasked,
+  });
 }
 
 /** How many names an event keeps; the rest are only counted. */
@@ -294,7 +352,11 @@ export async function listAuditEvents(
       : undefined,
     filters.storeId ? arrayContains(auditEvents.storeIds, [filters.storeId]) : undefined,
     filters.actorUserId ? eq(auditEvents.actorUserId, filters.actorUserId) : undefined,
-    filters.category ? eq(auditEvents.category, filters.category) : undefined,
+    // By the type's actions, not the stored category: rows written before an area had its own
+    // type (P5-14) keep `store`.
+    filters.category
+      ? inArray(auditEvents.action, listAuditCategoryActions(filters.category))
+      : undefined,
     filters.since ? gte(auditEvents.occurredAt, filters.since) : undefined,
     search
       ? or(

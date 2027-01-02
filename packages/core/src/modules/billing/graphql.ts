@@ -30,6 +30,7 @@ import {
   type BillingPlan,
 } from './rules.ts';
 import {
+  BILLING_READ_AREAS,
   listBillingPlans,
   readStoreBilling,
   retryStorePayment,
@@ -242,7 +243,7 @@ function requireBillingGateway(context: GraphqlContext): {
  * @see createGraphqlSchema - its caller.
  */
 export function registerBillingGraphql(): void {
-  const readScope = requireStoreArea('settings', 'view');
+  const readScope = requireStoreArea(BILLING_READ_AREAS, 'view');
   const writeScope = requireStoreArea('settings', 'edit');
   builder.queryFields((t) => ({
     billingPlans: t.field({
@@ -326,15 +327,13 @@ export function registerBillingGraphql(): void {
       authScopes: writeScope,
       args: { storeId: t.arg.id({ required: true }) },
       resolve: (_root, { storeId }, context) => {
-        const signedIn = requireViewer(context);
         const { gateway, notify } = requireBillingGateway(context);
-        return retryStorePayment(
-          signedIn.database,
-          gateway,
-          signedIn.viewer.userId,
+        return runStoreAudited(
+          context,
           storeId,
-          notify,
-        ).catch(rethrowAsGraphqlError);
+          (client, userId) => retryStorePayment(client, gateway, userId, storeId, notify),
+          (charge) => ({ action: 'billing.paymentRetried', details: { status: charge.status } }),
+        );
       },
     }),
     updateStorePlan: t.field({

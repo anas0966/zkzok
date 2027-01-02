@@ -2,7 +2,7 @@
 
 # Module `billing`
 
-32 functions · calls into: core, db, events, i18n, inventory, mail, permissions, stores, team
+32 functions · calls into: audit, core, db, events, i18n, inventory, mail, permissions, stores, team
 
 ### `addCalendarMonths`
 
@@ -62,7 +62,7 @@ Builds the worker's `billing-emails` consumer: each notice becomes an email to t
 createBillingEmailConsumer(deps: BillingEmailDependencies): OutboxConsumer
 ```
 
-- **File:** `packages/core/src/modules/billing/notices.ts:148`
+- **File:** `packages/core/src/modules/billing/notices.ts:189`
 - **Param `deps`:** The database, the mailer and the admin's origin.
 - **Returns:** The consumer.
 - **Calls:** [`billing.renderBillingEmail`](billing.md#renderbillingemail), [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients)
@@ -78,7 +78,7 @@ Issues an invoice for a store's period: its plan line, and any other lines given
 createInvoice(tx: TenantTransaction, subscription: StoreSubscription, period: { readonly start: Date; readonly end: Date }, lines: readonly { readonly kind: 'plan' | 'app' | 'proration' | 'credit'; readonly details: Record<string, string>; readonly amountCents: number; }[], now: Date): Promise<BillingInvoice>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:166`
+- **File:** `packages/core/src/modules/billing/engine.ts:167`
 - **Param `tx`:** The account's transaction.
 - **Param `subscription`:** The subscription.
 - **Param `period`:** The period billed.
@@ -135,7 +135,7 @@ Starts a store's subscription when its setup is done: its trial, on the plan cho
 ensureStoreSubscription(tx: TenantTransaction, storeId: string, now: Date): Promise<StoreSubscription | null>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:83`
+- **File:** `packages/core/src/modules/billing/engine.ts:84`
 - **Param `tx`:** The account's transaction.
 - **Param `storeId`:** The store.
 - **Param `now`:** The current time.
@@ -168,7 +168,7 @@ Reads a subscription's oldest open invoice.
 findOpenInvoice(tx: TenantTransaction, storeId: string): Promise<BillingInvoice | null>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:424`
+- **File:** `packages/core/src/modules/billing/engine.ts:442`
 - **Param `tx`:** The account's transaction.
 - **Param `storeId`:** The store.
 - **Returns:** The invoice, or null.
@@ -198,7 +198,7 @@ Lists the plans a store may subscribe to, as published (screens 05 and 92).
 listBillingPlans(client: DatabaseClient): Promise<BillingPlan[]>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:329`
+- **File:** `packages/core/src/modules/billing/service.ts:341`
 - **Param `client`:** The database client (plans are public).
 - **Returns:** The plans, cheapest first.
 - **Calls:** —
@@ -227,7 +227,7 @@ Reads a plan as it is published.
 readBillingPlan(tx: TenantTransaction, planId: BillingPlanId): Promise<BillingPlan>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:54`
+- **File:** `packages/core/src/modules/billing/engine.ts:55`
 - **Param `tx`:** Any transaction (plans are public).
 - **Param `planId`:** The plan.
 - **Returns:** The plan.
@@ -277,9 +277,9 @@ Reads a store's billing (screen 39), starting its subscription on first read.
 readStoreBilling(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<StoreBilling>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:126`
+- **File:** `packages/core/src/modules/billing/service.ts:138`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who reads (needs settings: view).
+- **Param `userId`:** Who reads (needs settings or payouts: view).
 - **Param `storeId`:** The store.
 - **Param `now`:** The current time.
 - **Returns:** The subscription, plan, card, open invoice and invoices.
@@ -289,17 +289,17 @@ readStoreBilling(client: DatabaseClient, userId: string, storeId: string, now: D
 
 ### `recordBillingNotice`
 
-Records a notice in the outbox, in the transaction that made the change: the platform's `BillingNotifier`. The transaction is an account's; the event is its store's.
+Records a notice in the outbox, in the transaction that made the change, and its line in the store's activity log (P5-14): the platform's `BillingNotifier`. The transaction is an account's; the event is its store's.
 
 ```ts
 recordBillingNotice(notice: BillingNotice, tx: TenantTransaction): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/billing/notices.ts:49`
+- **File:** `packages/core/src/modules/billing/notices.ts:50`
 - **Param `notice`:** What to tell the owner.
 - **Param `tx`:** The change's transaction.
 - **Returns:** Resolves once recorded.
-- **Calls:** [`events.recordOutboxEvent`](events.md#recordoutboxevent)
+- **Calls:** [`audit.recordSystemAuditEvent`](audit.md#recordsystemauditevent), [`events.recordOutboxEvent`](events.md#recordoutboxevent)
 - **Called by:** —
 - **See:** `createBillingEmailConsumer` — sends it.
 
@@ -311,7 +311,7 @@ Records what the gateway says became of a charge that waited for the bank: the a
 recordWebhookCharge(tx: TenantTransaction, storeId: string, gatewayId: string, charge: GatewayCharge, now: Date, notify: BillingNotifier): Promise<WebhookChargeResult>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:640`
+- **File:** `packages/core/src/modules/billing/engine.ts:658`
 - **Param `tx`:** The account's transaction.
 - **Param `storeId`:** The charge's store.
 - **Param `gatewayId`:** The gateway the webhook came from.
@@ -331,7 +331,7 @@ Adds the billing queries and mutations to the schema.
 registerBillingGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/billing/graphql.ts:244`
+- **File:** `packages/core/src/modules/billing/graphql.ts:245`
 - **Calls:** [`billing.listBillingPlans`](billing.md#listbillingplans), [`billing.readPlanChangePreview`](billing.md#readplanchangepreview), [`billing.readStoreBilling`](billing.md#readstorebilling), [`billing.retryStorePayment`](billing.md#retrystorepayment), [`billing.saveCardFromSetup`](billing.md#savecardfromsetup), [`billing.scheduleSubscriptionEnd`](billing.md#schedulesubscriptionend), [`billing.startCardSetup`](billing.md#startcardsetup), [`billing.updateStorePlan`](billing.md#updatestoreplan), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 - **See:** `createGraphqlSchema` — its caller.
@@ -361,7 +361,7 @@ Pays what a closed or past-due store owes, now, with the account's card ("Retry"
 retryStorePayment(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, notify: BillingNotifier, now: Date = new Date()): Promise<GatewayCharge>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:298`
+- **File:** `packages/core/src/modules/billing/service.ts:310`
 - **Param `client`:** The database client.
 - **Param `gateway`:** The gateway.
 - **Param `userId`:** Who pays (needs settings: edit).
@@ -400,11 +400,11 @@ Checks the person's access to a store's billing and runs work in its account's t
 runInBillingScope(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess, work: (tx: TenantTransaction, subscription: StoreSubscription) => Promise<T>, now: Date): Promise<T>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:79`
+- **File:** `packages/core/src/modules/billing/service.ts:85`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
-- **Param `required`:** View to read, edit to change.
+- **Param `required`:** View to read (settings or payouts), edit to change (settings).
 - **Param `work`:** What runs with the subscription.
 - **Param `now`:** The current time.
 - **Returns:** What the work returns.
@@ -420,7 +420,7 @@ Charges an open invoice once more: a new attempt with its own idempotency key, t
 runInvoiceCharge(tx: TenantTransaction, gateway: BillingGateway, invoice: BillingInvoice, subscription: StoreSubscription, now: Date): Promise<GatewayCharge | null>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:222`
+- **File:** `packages/core/src/modules/billing/engine.ts:223`
 - **Param `tx`:** The account's transaction.
 - **Param `gateway`:** The gateway.
 - **Param `invoice`:** The invoice.
@@ -438,7 +438,7 @@ Pays what a closed or past-due store owes, at once (a new card, or the owner's "
 runSubscriptionPayment(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<GatewayCharge | null>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:580`
+- **File:** `packages/core/src/modules/billing/engine.ts:598`
 - **Param `tx`:** The account's transaction.
 - **Param `gateway`:** The gateway.
 - **Param `storeId`:** The store.
@@ -456,7 +456,7 @@ Moves one store's subscription on, as time requires: the trial's end, a period's
 runSubscriptionStep(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:503`
+- **File:** `packages/core/src/modules/billing/engine.ts:521`
 - **Param `tx`:** The account's transaction.
 - **Param `gateway`:** The gateway.
 - **Param `storeId`:** The store.
@@ -474,7 +474,7 @@ Saves the card a finished setup returned as the account's default, then pays wha
 saveCardFromSetup(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, setupRef: string, notify: BillingNotifier, now: Date = new Date()): Promise<{ readonly card: BillingCard; readonly charge: GatewayCharge | null }>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:244`
+- **File:** `packages/core/src/modules/billing/service.ts:256`
 - **Param `client`:** The database client.
 - **Param `gateway`:** The gateway.
 - **Param `userId`:** Who saves it (needs settings: edit).
@@ -533,7 +533,7 @@ Opens the gateway's page where the owner saves the account's card.
 startCardSetup(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, request: { readonly email: string; readonly name: string; readonly returnUrl: string }, now: Date = new Date()): Promise<{ readonly url: string }>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:191`
+- **File:** `packages/core/src/modules/billing/service.ts:203`
 - **Param `client`:** The database client.
 - **Param `gateway`:** The gateway.
 - **Param `userId`:** Who saves it (needs settings: edit).
@@ -556,7 +556,7 @@ Settles a charge that waited for the bank from the gateway's webhook (P5-12 part
 syncBillingWebhook(client: DatabaseClient, gateway: BillingGateway, headers: Headers, body: string, notify: BillingNotifier, now: Date = new Date()): Promise<WebhookChargeResult | 'ignored'>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:359`
+- **File:** `packages/core/src/modules/billing/service.ts:371`
 - **Param `client`:** The database client.
 - **Param `gateway`:** The gateway the webhook came to.
 - **Param `headers`:** The webhook's headers.

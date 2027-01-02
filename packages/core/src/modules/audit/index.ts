@@ -10,6 +10,8 @@ export {
   listAuditEvents,
   maskIpAddress,
   recordAuditEvent,
+  recordSystemAuditEvent,
+  SYSTEM_AUDIT_ACTOR,
   recordUserSecurityEvent,
   buildAuditNameList,
   runAudited,

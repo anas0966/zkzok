@@ -2,7 +2,7 @@
 
 # Module `payments`
 
-31 functions · calls into: app-sdk, apps, core, db, events, orders, permissions
+31 functions · calls into: app-sdk, apps, audit, core, db, events, orders, permissions, stores
 
 ### `createFirstPartyPaymentRegistry`
 
@@ -28,7 +28,7 @@ The payments module's event consumer: refunds the orders send to the payment app
 createPaymentConsumers(deps: PaymentDependencies): OutboxConsumer[]
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:581`
+- **File:** `packages/core/src/modules/payments/service.ts:603`
 - **Param `deps`:** The database and the providers.
 - **Returns:** The consumer.
 - **Calls:** —
@@ -218,7 +218,7 @@ Handles a payment app's webhook for a store: checks it (signature and time, or t
 handlePaymentWebhook(deps: PaymentDependencies, appId: string, storeId: string, headers: Headers, body: string): Promise<'handled' | 'duplicate' | 'ignored'>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:357`
+- **File:** `packages/core/src/modules/payments/service.ts:359`
 - **Param `deps`:** The database, connectors and cipher.
 - **Param `appId`:** The app the webhook is addressed to.
 - **Param `storeId`:** The store, from the webhook's address.
@@ -226,7 +226,7 @@ handlePaymentWebhook(deps: PaymentDependencies, appId: string, storeId: string, 
 - **Param `body`:** The raw body.
 - **Returns:** `handled`, `duplicate` (seen before) or `ignored` (not one of ours).
 - **Throws:** PaymentError `NOT_FOUND` (no such app or connection), `INVALID_SIGNATURE`.
-- **Calls:** [`apps.recordAppConnectionEvent`](apps.md#recordappconnectionevent), [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp)
+- **Calls:** [`apps.recordAppConnectionEvent`](apps.md#recordappconnectionevent), [`audit.recordAuditEvent`](audit.md#recordauditevent), [`db.runInPublicStoreContext`](db.md#runinpublicstorecontext), [`db.runInTenantContext`](db.md#runintenantcontext), [`db.runInTransaction`](db.md#runintransaction), [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp), [`stores.readPublicStoreAccount`](stores.md#readpublicstoreaccount)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `startOrderPayment` — the payment it answers.
 
@@ -254,7 +254,7 @@ Tells whether a store takes cards now: verified, with a payment app connected wi
 isStoreTakingCards(deps: PaymentDependencies, storeId: string): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:110`
+- **File:** `packages/core/src/modules/payments/service.ts:112`
 - **Param `deps`:** The database and the providers.
 - **Param `storeId`:** The store.
 - **Returns:** True when the card option shows.
@@ -270,7 +270,7 @@ Lists a card order's payment attempts for the admin's order page, oldest first; 
 listOrderPaymentAttempts(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<OrderPaymentAttempt[]>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:254`
+- **File:** `packages/core/src/modules/payments/service.ts:256`
 - **Param `client`:** The database client.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -334,7 +334,7 @@ Reads an order's card payment for the checkout page: what the server knows, neve
 readOrderPaymentState(database: DatabaseClient, storeId: string, orderId: string): Promise<OrderPaymentState>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:216`
+- **File:** `packages/core/src/modules/payments/service.ts:218`
 - **Param `database`:** The database client.
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
@@ -467,7 +467,7 @@ Starts (or resumes) a card order's payment: the amount comes from the saved orde
 startOrderPayment(deps: PaymentDependencies, storeId: string, orderId: string, returnUrl: string, canRunFields: boolean): Promise<PaymentEntry>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:136`
+- **File:** `packages/core/src/modules/payments/service.ts:138`
 - **Param `deps`:** The database and the providers.
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order (paid by card, waiting for its payment).
@@ -487,7 +487,7 @@ Reads a card order's open payment from its provider and applies it, for the shop
 syncOrderPayment(deps: PaymentDependencies, storeId: string, orderId: string): Promise<OrderPaymentState>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:436`
+- **File:** `packages/core/src/modules/payments/service.ts:458`
 - **Param `deps`:** The database, connectors and cipher.
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.

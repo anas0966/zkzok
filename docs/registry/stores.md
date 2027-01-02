@@ -371,7 +371,7 @@ readPublicStoreAccount(tx: TenantTransaction): Promise<{ readonly accountId: str
 - **Param `tx`:** A public store transaction.
 - **Returns:** The account and the store's currency, or `null` when the store is not public.
 - **Calls:** —
-- **Called by:** [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients)
+- **Called by:** [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook), [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients)
 - **See:** `readPublicStore` — what shoppers may know.
 
 ### `readRegionName`

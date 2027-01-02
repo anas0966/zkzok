@@ -14,6 +14,7 @@ import {
   listAppConnections,
   readAppConnection,
 } from '../src/modules/apps/index.ts';
+import { listAuditEvents } from '../src/modules/audit/index.ts';
 import { createOrder } from '../src/modules/orders/index.ts';
 import {
   isStoreTakingCards,
@@ -317,6 +318,13 @@ describe('app connections in GraphQL', () => {
         ),
       ).checkAppConnection.status,
     ).toBe('connected');
+    // The "Apps" type gathers the lines written as `store.*` (P5-14); a passing check adds none.
+    const apps = await listAuditEvents(client, owner, shop.accountId, {
+      visibleStoreIds: null,
+      category: 'apps',
+      limit: 10,
+    });
+    expect(apps.events.map((event) => event.action)).toEqual(['store.appConnected']);
     expect(
       readData<{ disconnectApp: string }>(
         await runAs(

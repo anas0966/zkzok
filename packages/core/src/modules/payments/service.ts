@@ -9,12 +9,14 @@ import type { PaymentEntry, PaymentProvider, ProviderPayment } from '@zkzok/app-
 import {
   runInPublicStoreContext,
   runInTenantContext,
+  runInTransaction,
   type DatabaseClient,
   type TenantTransaction,
 } from '@zkzok/db';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { listApprovedStoreAppIds, recordAppConnectionEvent } from '../apps/index.ts';
+import { recordAuditEvent, SYSTEM_AUDIT_ACTOR } from '../audit/index.ts';
 import { PermanentDeliveryError, recordOutboxEvent, type OutboxConsumer } from '../events/index.ts';
 import {
   applyCardPaymentToOrder,
@@ -368,22 +370,42 @@ export async function handlePaymentWebhook(
   if (!app) throw new PaymentError('NOT_FOUND');
   const event = await app.provider.verifyWebhook(headers, body);
   if (!event) throw new PaymentError('INVALID_SIGNATURE');
-  // A dispute (P5-07): handled once, it alerts the store's people; nothing else is kept.
+  // A dispute (P5-07): handled once, it alerts the store's people and is in the store's
+  // activity log (P5-14, by "System"); nothing else is kept.
   const { dispute } = event;
   if (dispute) {
-    return runInTenantContext(deps.database, { storeId }, async (tx) => {
-      const [fresh] = await tx
-        .insert(paymentEvents)
-        .values({ storeId, appId, eventId: event.eventId, type: event.type })
-        .onConflictDoNothing()
-        .returning({ id: paymentEvents.id });
-      if (!fresh) return 'duplicate';
-      await recordAppConnectionEvent(tx, appId, event.type);
-      await recordOutboxEvent(tx, storeId, {
-        kind: 'payment.disputeOpened',
-        payload: { appId, ...dispute },
+    const account = await runInPublicStoreContext(deps.database, storeId, (tx) =>
+      readPublicStoreAccount(tx),
+    );
+    return runInTransaction(deps.database, async (client) => {
+      const outcome = await runInTenantContext(client, { storeId }, async (tx) => {
+        const [fresh] = await tx
+          .insert(paymentEvents)
+          .values({ storeId, appId, eventId: event.eventId, type: event.type })
+          .onConflictDoNothing()
+          .returning({ id: paymentEvents.id });
+        if (!fresh) return 'duplicate';
+        await recordAppConnectionEvent(tx, appId, event.type);
+        await recordOutboxEvent(tx, storeId, {
+          kind: 'payment.disputeOpened',
+          payload: { appId, ...dispute },
+        });
+        return 'handled';
       });
-      return 'handled';
+      if (outcome === 'handled' && account) {
+        await recordAuditEvent(client, SYSTEM_AUDIT_ACTOR, {
+          accountId: account.accountId,
+          storeIds: [storeId],
+          action: 'payments.disputeOpened',
+          details: {
+            app: appId,
+            amount: dispute.amount,
+            currency: dispute.currency,
+            reason: dispute.reason,
+          },
+        });
+      }
+      return outcome;
     });
   }
   const [known] = await runInTenantContext(deps.database, { storeId }, (tx) =>

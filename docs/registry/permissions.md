@@ -2,7 +2,7 @@
 
 # Module `permissions`
 
-29 functions · calls into: accounts, core, db, notifications, stores
+30 functions · calls into: accounts, core, db, notifications, stores
 
 ### `applyContactLimit`
 
@@ -12,7 +12,7 @@ Masks a customer's contact for a role whose limits hide it (P4-11). The admin's 
 applyContactLimit(access: EffectiveAccess, contact: T): T
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:987`
+- **File:** `packages/core/src/modules/permissions/service.ts:990`
 - **Param `access`:** The member's access in the store.
 - **Param `contact`:** What holds the contact.
 - **Returns:** The same, masked when the limit applies.
@@ -47,7 +47,7 @@ Gives a member a role in a store, replacing any role they held there.
 assignStoreRole(client: DatabaseClient, userId: string, { storeId, memberUserId, roleId }: StoreRoleAssignment): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:587`
+- **File:** `packages/core/src/modules/permissions/service.ts:590`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who assigns it (needs settings: edit in that store, and every grant).
 - **Param `assignment`:** Store, member and role.
@@ -65,7 +65,7 @@ Checks the person may hand out a role in a store: "settings: edit" there, the ro
 checkRoleGrantable(client: DatabaseClient, userId: string, storeId: string, roleId: string): Promise<GrantableRole>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:548`
+- **File:** `packages/core/src/modules/permissions/service.ts:551`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who hands it out.
 - **Param `storeId`:** The store.
@@ -85,7 +85,7 @@ Counts the people with a role in a store: its staff seats in use (the account's 
 countStoreStaff(tx: TenantTransaction, storeId: string): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:684`
+- **File:** `packages/core/src/modules/permissions/service.ts:687`
 - **Param `tx`:** The account's transaction.
 - **Param `storeId`:** The store.
 - **Returns:** How many hold a role there.
@@ -100,7 +100,7 @@ Creates the evaluator for one request (a new one per request, so role changes ap
 createAccessEvaluator(client: DatabaseClient, userId: string): AccessEvaluator
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:833`
+- **File:** `packages/core/src/modules/permissions/service.ts:836`
 - **Param `client`:** The database client.
 - **Param `userId`:** The signed-in person.
 - **Returns:** The evaluator.
@@ -118,7 +118,7 @@ Creates a custom role (screen 85 "New role" and "Duplicate").
 createRole(client: DatabaseClient, userId: string, accountId: string, input: RoleInput): Promise<Role>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:422`
+- **File:** `packages/core/src/modules/permissions/service.ts:425`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who creates it (needs settings: edit, and every grant themself).
 - **Param `accountId`:** The account.
@@ -136,7 +136,7 @@ Deletes a custom role that nobody holds.
 deleteRole(client: DatabaseClient, userId: string, roleId: string): Promise<Role>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:496`
+- **File:** `packages/core/src/modules/permissions/service.ts:499`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who deletes it (needs settings: edit).
 - **Param `roleId`:** The role.
@@ -153,7 +153,7 @@ Lists the stores a person can see in an account: all for an owner, otherwise tho
 filterVisibleStoreIds(client: DatabaseClient, userId: string, accountId: string, storeIds: readonly string[]): Promise<string[]>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:871`
+- **File:** `packages/core/src/modules/permissions/service.ts:874`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `accountId`:** The account.
@@ -170,7 +170,7 @@ Lists the areas where a role would grant more than the person editing it holds (
 findGrantViolations(actor: PermissionSet, granted: PermissionSet): PermissionArea[]
 ```
 
-- **File:** `packages/core/src/modules/permissions/catalog.ts:202`
+- **File:** `packages/core/src/modules/permissions/catalog.ts:224`
 - **Param `actor`:** The editor's own permissions.
 - **Param `granted`:** The permissions being saved.
 - **Returns:** The areas exceeding the editor's reach; empty when allowed.
@@ -185,7 +185,7 @@ Finds an account's role made from a template, seeding the templates first if nee
 findTemplateRoleId(client: DatabaseClient, userId: string, accountId: string, template: RoleTemplate): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:780`
+- **File:** `packages/core/src/modules/permissions/service.ts:783`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (a member).
 - **Param `accountId`:** The account.
@@ -208,7 +208,24 @@ hasAccess(grant: AreaGrant | undefined, required: RequiredAccess): boolean
 - **Param `required`:** What the field needs.
 - **Returns:** True when allowed.
 - **Calls:** —
-- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`admin.describeSharedWarehouseAccess`](admin.md#describesharedwarehouseaccess), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess), [`admin.useInventoryAccount`](admin.md#useinventoryaccount), [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess), [`apps.listMissingAppAccess`](apps.md#listmissingappaccess), [`notifications.listMemberAlertPreferences`](notifications.md#listmemberalertpreferences), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.resolveStoreAreaReach`](permissions.md#resolvestoreareareach), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope), [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients)
+- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`admin.describeSharedWarehouseAccess`](admin.md#describesharedwarehouseaccess), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess), [`admin.useInventoryAccount`](admin.md#useinventoryaccount), [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess), [`apps.listMissingAppAccess`](apps.md#listmissingappaccess), [`notifications.listMemberAlertPreferences`](notifications.md#listmemberalertpreferences), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.hasAreaAccess`](permissions.md#hasareaaccess), [`permissions.resolveStoreAreaReach`](permissions.md#resolvestoreareareach), [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients)
+
+### `hasAreaAccess`
+
+Tells whether a role reaches what a field needs in one of the given areas.
+
+```ts
+hasAreaAccess(permissions: PermissionSet, areas: PermissionAreas, required: RequiredAccess): boolean
+```
+
+- **File:** `packages/core/src/modules/permissions/catalog.ts:171`
+- **Param `permissions`:** The role's grants.
+- **Param `areas`:** The area, or the areas any of which is enough.
+- **Param `required`:** What the field needs.
+- **Returns:** True when one area allows it.
+- **Calls:** [`permissions.hasAccess`](permissions.md#hasaccess)
+- **Called by:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **See:** `hasAccess` — each area.
 
 ### `isCustomerContactHidden`
 
@@ -218,7 +235,7 @@ Whether a member's role shows customers' contact masked ("hide customer contact"
 isCustomerContactHidden(access: EffectiveAccess): boolean
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:956`
+- **File:** `packages/core/src/modules/permissions/service.ts:959`
 - **Param `access`:** The member's access in the store.
 - **Returns:** Whether to mask.
 - **Calls:** —
@@ -247,7 +264,7 @@ Lists every store role held in an account. The caller checks the asker may see t
 listAccountRoleAssignments(client: DatabaseClient, userId: string, accountId: string): Promise<AccountRoleAssignment[]>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:729`
+- **File:** `packages/core/src/modules/permissions/service.ts:732`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (a member).
 - **Param `accountId`:** The account.
@@ -264,7 +281,7 @@ Lists an account's roles (templates seeded on first use) with their member count
 listAccountRoles(client: DatabaseClient, userId: string, accountId: string): Promise<{ roles: RoleSummary[]; ownerCount: number }>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:363`
+- **File:** `packages/core/src/modules/permissions/service.ts:366`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs settings: view).
 - **Param `accountId`:** The account.
@@ -281,7 +298,7 @@ Reads some of an account's roles in the account's context (an invitation's previ
 listAccountRolesById(client: DatabaseClient, accountId: string, roleIds: readonly string[]): Promise<Role[]>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:755`
+- **File:** `packages/core/src/modules/permissions/service.ts:758`
 - **Param `client`:** The database client.
 - **Param `accountId`:** The account.
 - **Param `roleIds`:** The roles.
@@ -312,7 +329,7 @@ Masks a customer's phone and email: `+962•••••4567`, `r•••@examp
 maskCustomerContact(contact: T): T
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:969`
+- **File:** `packages/core/src/modules/permissions/service.ts:972`
 - **Param `contact`:** What holds the contact (an order, a customer, an address…).
 - **Returns:** The same, masked.
 - **Calls:** [`notifications.maskEmailAddress`](notifications.md#maskemailaddress), [`notifications.maskPhoneNumber`](notifications.md#maskphonenumber)
@@ -328,7 +345,7 @@ Combines several roles' grants into the most each allows (a person's reach acros
 mergePermissions(sets: readonly PermissionSet[]): PermissionSet
 ```
 
-- **File:** `packages/core/src/modules/permissions/catalog.ts:180`
+- **File:** `packages/core/src/modules/permissions/catalog.ts:202`
 - **Param `sets`:** Permission sets.
 - **Returns:** The highest level and export right per area; all `none` for no sets.
 - **Calls:** —
@@ -342,7 +359,7 @@ Normalises grants: export without at least view is dropped.
 normalizePermissions(permissions: PermissionSet): PermissionSet
 ```
 
-- **File:** `packages/core/src/modules/permissions/catalog.ts:165`
+- **File:** `packages/core/src/modules/permissions/catalog.ts:187`
 - **Param `permissions`:** Grants as given.
 - **Returns:** The same grants, consistent.
 - **Calls:** —
@@ -369,7 +386,7 @@ Takes away every store role a member holds in an account (removal from the team)
 removeMemberStoreRoles(client: DatabaseClient, userId: string, accountId: string, memberUserId: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:702`
+- **File:** `packages/core/src/modules/permissions/service.ts:705`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who removes them (checked by the caller).
 - **Param `accountId`:** The account.
@@ -387,7 +404,7 @@ Sets a member's roles in some stores of an account: listed ones are given (repla
 replaceMemberStoreRoles(client: DatabaseClient, { accountId, actorUserId, memberUserId, storeIds, assignments }: MemberStoreRoles): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:631`
+- **File:** `packages/core/src/modules/permissions/service.ts:634`
 - **Param `client`:** The database client.
 - **Param `change`:** Account, actor, member, the stores decided and the roles to hold.
 - **Returns:** Resolves once saved.
@@ -404,7 +421,7 @@ The person's effective permissions across an account: everything for an owner, o
 resolveAccountAccess(client: DatabaseClient, userId: string, accountId: string, readMember?: MemberLookup): Promise<EffectiveAccess | null>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:210`
+- **File:** `packages/core/src/modules/permissions/service.ts:212`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `accountId`:** The account.
@@ -422,7 +439,7 @@ The person's effective permissions in one store: everything for an account owner
 resolveStoreAccess(client: DatabaseClient, userId: string, storeId: string, readMember?: MemberLookup): Promise<EffectiveAccess | null>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:248`
+- **File:** `packages/core/src/modules/permissions/service.ts:250`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -440,7 +457,7 @@ Lists the stores of an account where a person reaches an area at a level: every 
 resolveStoreAreaReach(client: DatabaseClient, userId: string, accountId: string, area: PermissionArea, required: RequiredAccess): Promise<StoreAreaReach | null>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:918`
+- **File:** `packages/core/src/modules/permissions/service.ts:921`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `accountId`:** The account (anything not a UUID is "not found").
@@ -456,19 +473,20 @@ resolveStoreAreaReach(client: DatabaseClient, userId: string, accountId: string,
 Checks the person may work in one area of a store, the shared first step of every store service (catalog, media…): the store is theirs, their role reaches the area, and a write is not to an archived store. Each module turns a refusal into its own error.
 
 ```ts
-resolveStoreAreaScope(client: DatabaseClient, userId: string, storeId: string, area: PermissionArea, required: RequiredAccess): Promise<StoreAreaScope | StoreAreaRefusal>
+resolveStoreAreaScope(client: DatabaseClient, userId: string, storeId: string, area: PermissionAreas, required: RequiredAccess): Promise<StoreAreaScope | StoreAreaRefusal>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:302`
+- **File:** `packages/core/src/modules/permissions/service.ts:305`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store (anything not a UUID is "not found").
-- **Param `area`:** The area, e.g. `products`.
+- **Param `area`:** The area, e.g. `products`, or areas any of which is enough.
 - **Param `required`:** View to read; edit or export otherwise (refused in archived stores).
 - **Returns:** The scope, or why it was refused.
-- **Calls:** [`permissions.hasAccess`](permissions.md#hasaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`stores.findUserStore`](stores.md#finduserstore)
+- **Calls:** [`permissions.hasAreaAccess`](permissions.md#hasareaaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`stores.findUserStore`](stores.md#finduserstore)
 - **Called by:** [`apps.requireAppsAccess`](apps.md#requireappsaccess), [`billing.runInBillingScope`](billing.md#runinbillingscope), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`imports.requireImportAccess`](imports.md#requireimportaccess), [`inventory.requireStoreInventoryAccess`](inventory.md#requirestoreinventoryaccess), [`jobs.scheduleMediaExpiry`](jobs.md#schedulemediaexpiry), [`messages.renderStoreMessagePreview`](messages.md#renderstoremessagepreview), [`notifications.requireMessageSettingsAccess`](notifications.md#requiremessagesettingsaccess), [`online-store.resolveOnlineStoreScope`](online-store.md#resolveonlinestorescope), [`orders.readCodRemittanceOverview`](orders.md#readcodremittanceoverview), [`orders.resolveOrderAreaScope`](orders.md#resolveorderareascope), [`payments.requirePaymentAreaAccess`](payments.md#requirepaymentareaaccess), [`shipping.requireShippingAccess`](shipping.md#requireshippingaccess)
 - **See:** `resolveStoreAccess` — the permissions it reads.
+- **See:** `hasAreaAccess` — the check.
 
 ### `updateRole`
 
@@ -478,7 +496,7 @@ Saves a role's name, grants and limits (screen 85 "Save role"); applies to the n
 updateRole(client: DatabaseClient, userId: string, roleId: string, input: RoleInput): Promise<Role>
 ```
 
-- **File:** `packages/core/src/modules/permissions/service.ts:457`
+- **File:** `packages/core/src/modules/permissions/service.ts:460`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who edits it (needs settings: edit, and every grant themself).
 - **Param `roleId`:** The role.

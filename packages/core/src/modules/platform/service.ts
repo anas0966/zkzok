@@ -8,6 +8,7 @@
 import type { DatabaseClient } from '@zkzok/db';
 import { eq, sql } from 'drizzle-orm';
 import type { PaymentSettingsDependencies } from '../checkout/index.ts';
+import { recordAuditEvent, SYSTEM_AUDIT_ACTOR, type AuditAction } from '../audit/index.ts';
 import { findUserIdByEmail } from '../identity/index.ts';
 import type { MediaStorage } from '../media/index.ts';
 import { readOrderUsageInContext, type StoreOrderUsage } from '../orders/index.ts';
@@ -409,6 +410,7 @@ export async function readPlatformStoreReview(
  * @param storeId - The store.
  * @param entry - The log line's action, reason and details.
  * @param action - What to do once allowed.
+ * @param storeAction - The line for the store's own log, when the merchant should see it.
  * @returns What the action returns.
  * @throws PlatformError `FORBIDDEN`, `NOT_FOUND`; whatever the action throws.
  */
@@ -418,6 +420,7 @@ async function runReviewAction<T>(
   storeId: string,
   entry: Pick<PlatformAuditEntry, 'action' | 'reason' | 'details'>,
   action: () => Promise<T>,
+  storeAction?: AuditAction,
 ): Promise<T> {
   await requirePlatformStaff(client, userId, 'review');
   const store = await requirePlatformStore(client, storeId);
@@ -429,6 +432,16 @@ async function runReviewAction<T>(
     targetId: storeId,
     targetLabel: `${store.accountName} · ${store.storeName}`,
   });
+  // The outcome in the store's own log too (P5-14), by "System": the merchant never sees
+  // which reviewer decided.
+  if (storeAction) {
+    await recordAuditEvent(client, SYSTEM_AUDIT_ACTOR, {
+      accountId: store.accountId,
+      storeIds: [storeId],
+      action: storeAction,
+      ...(entry.reason ? { details: { reason: entry.reason } } : {}),
+    });
+  }
   return result;
 }
 
@@ -501,8 +514,13 @@ export async function approvePlatformVerification(
   userId: string,
   storeId: string,
 ): Promise<void> {
-  await runReviewAction(client, userId, storeId, { action: 'verification.approved' }, () =>
-    approveStoreVerification(client, storeId),
+  await runReviewAction(
+    client,
+    userId,
+    storeId,
+    { action: 'verification.approved' },
+    () => approveStoreVerification(client, storeId),
+    'payments.verificationApproved',
   );
 }
 
@@ -530,6 +548,7 @@ export async function rejectPlatformVerification(
     storeId,
     { action: 'verification.rejected', reason: reason.trim() },
     () => rejectStoreVerification(client, storeId, reason),
+    'payments.verificationRejected',
   );
 }
 

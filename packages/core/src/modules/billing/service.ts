@@ -64,13 +64,19 @@ const CARD_COLUMNS = {
 };
 
 /**
+ * Who reads a store's billing (P5-14, the "Payouts & billing" row of screen 85): whoever sees
+ * its settings or its payouts. Changing the plan or the card stays with settings: edit.
+ */
+export const BILLING_READ_AREAS = ['settings', 'payouts'] as const;
+
+/**
  * Checks the person's access to a store's billing and runs work in its account's transaction,
  * with the store's subscription started if its setup is done.
  *
  * @param client - The database client.
  * @param userId - The person.
  * @param storeId - The store.
- * @param required - View to read, edit to change.
+ * @param required - View to read (settings or payouts), edit to change (settings).
  * @param work - What runs with the subscription.
  * @param now - The current time.
  * @returns What the work returns.
@@ -84,7 +90,13 @@ export async function runInBillingScope<T>(
   work: (tx: TenantTransaction, subscription: StoreSubscription) => Promise<T>,
   now: Date,
 ): Promise<T> {
-  const scope = await resolveStoreAreaScope(client, userId, storeId, 'settings', required);
+  const scope = await resolveStoreAreaScope(
+    client,
+    userId,
+    storeId,
+    required === 'view' ? BILLING_READ_AREAS : 'settings',
+    required,
+  );
   if (typeof scope === 'string') throw new BillingError(scope);
   return runInTenantContext(client, { userId, accountId: scope.context.accountId }, async (tx) => {
     const subscription = await ensureStoreSubscription(tx, storeId, now);
@@ -117,7 +129,7 @@ async function readDefaultCard(
  * Reads a store's billing (screen 39), starting its subscription on first read.
  *
  * @param client - The database client.
- * @param userId - Who reads (needs settings: view).
+ * @param userId - Who reads (needs settings or payouts: view).
  * @param storeId - The store.
  * @param now - The current time.
  * @returns The subscription, plan, card, open invoice and invoices.

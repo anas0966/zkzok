@@ -139,5 +139,19 @@
   "admin.activity.messageName.shippingUpdate": "تحديث الشحن",
   "admin.activity.messageName.orderCancelled": "إلغاء الطلب",
   "admin.activity.messageName.orderRefunded": "الاسترداد",
-  "admin.activity.messageName.abandonedCheckout": "تذكير السلة"
+  "admin.activity.messageName.abandonedCheckout": "تذكير السلة",
+  "admin.activity.type.apps": "التطبيقات",
+  "admin.activity.type.payments": "المدفوعات",
+  "admin.activity.type.billing": "الفوترة",
+  "admin.activity.action.billing.paymentRetried": "أعاد محاولة دفع الاشتراك ({status, select, succeeded {دُفع} requiresAction {بانتظار البنك} other {رُفض}})",
+  "admin.activity.action.billing.invoicePaid": "دُفعت الفاتورة {invoice} ({amount})",
+  "admin.activity.action.billing.paymentFailed": "رُفضت البطاقة للفاتورة {invoice} ({amount})",
+  "admin.activity.action.billing.storeLocked": "أغلق المتجر: الفاتورة {invoice} غير مدفوعة",
+  "admin.activity.action.billing.storeUnlocked": "أعاد فتح المتجر: دُفعت الفاتورة {invoice}",
+  "admin.activity.action.billing.trialEnded": "أغلق المتجر: انتهت التجربة بلا بطاقة",
+  "admin.activity.action.billing.subscriptionEnded": "أغلق المتجر: انتهى اشتراكه",
+  "admin.activity.action.payments.verificationApproved": "قُبل توثيق النشاط",
+  "admin.activity.action.payments.verificationRejected": "رُفض توثيق النشاط: {reason}",
+  "admin.activity.action.payments.disputeOpened": "اعترض عميل على {amount} لدى {app}",
+  "admin.activity.action.apps.connectionFailed": "رفض {app} مفاتيح المتجر عند الفحص"
 }

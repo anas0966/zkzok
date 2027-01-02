@@ -125,7 +125,7 @@ Marks an import finished and records how it ended in the audit log, in one trans
 markProductImportFinished(context: ImportRunContext, importId: string, ending: ImportEnding): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/imports/run.ts:331`
+- **File:** `packages/core/src/modules/imports/run.ts:322`
 - **Param `context`:** Database and the starter's context.
 - **Param `importId`:** The import.
 - **Param `ending`:** The job's status and the products created, updated and failed.

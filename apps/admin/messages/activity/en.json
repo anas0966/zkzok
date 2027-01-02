@@ -139,5 +139,19 @@
   "admin.activity.messageName.shippingUpdate": "shipping update",
   "admin.activity.messageName.orderCancelled": "order cancelled",
   "admin.activity.messageName.orderRefunded": "refund",
-  "admin.activity.messageName.abandonedCheckout": "cart reminder"
+  "admin.activity.messageName.abandonedCheckout": "cart reminder",
+  "admin.activity.type.apps": "Apps",
+  "admin.activity.type.payments": "Payments",
+  "admin.activity.type.billing": "Billing",
+  "admin.activity.action.billing.paymentRetried": "Retried the subscription payment ({status, select, succeeded {paid} requiresAction {waiting for the bank} other {declined}})",
+  "admin.activity.action.billing.invoicePaid": "Invoice {invoice} paid ({amount})",
+  "admin.activity.action.billing.paymentFailed": "The card was declined for invoice {invoice} ({amount})",
+  "admin.activity.action.billing.storeLocked": "Closed the store: invoice {invoice} is unpaid",
+  "admin.activity.action.billing.storeUnlocked": "Opened the store again: invoice {invoice} is paid",
+  "admin.activity.action.billing.trialEnded": "Closed the store: the trial ended with no card",
+  "admin.activity.action.billing.subscriptionEnded": "Closed the store: its subscription ended",
+  "admin.activity.action.payments.verificationApproved": "Business verification approved",
+  "admin.activity.action.payments.verificationRejected": "Business verification rejected: {reason}",
+  "admin.activity.action.payments.disputeOpened": "A customer disputed {amount} at {app}",
+  "admin.activity.action.apps.connectionFailed": "{app} refused the store’s keys on a check"
 }

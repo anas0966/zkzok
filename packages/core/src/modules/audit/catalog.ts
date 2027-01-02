@@ -1,7 +1,8 @@
 /**
  * What the audit log records (P1-07; products and inventory in P2-11; the online store in P3-06b,
- * its menus, redirects and domains in P3-10): every action with its category, so the admin can
- * filter by type and describe each event in its own language. Dependency-free, so the
+ * its menus, redirects and domains in P3-10; apps, payments and billing in P5-14): every
+ * action with its category, so the admin can filter by type and describe each event in its
+ * own language. Dependency-free, so the
  * browser can import it (`@zkzok/core/audit/catalog`).
  * @module audit
  */
@@ -101,6 +102,18 @@ export const AUDIT_ACTIONS = [
   'onlineStore.domainAdded',
   'onlineStore.domainRemoved',
   'onlineStore.primaryDomainChanged',
+  // P5-14: a person's retry, then what the platform did on its own (by "System").
+  'billing.paymentRetried',
+  'billing.invoicePaid',
+  'billing.paymentFailed',
+  'billing.storeLocked',
+  'billing.storeUnlocked',
+  'billing.trialEnded',
+  'billing.subscriptionEnded',
+  'payments.verificationApproved',
+  'payments.verificationRejected',
+  'payments.disputeOpened',
+  'apps.connectionFailed',
 ] as const;
 
 /** One recorded action. */
@@ -117,6 +130,9 @@ export const AUDIT_CATEGORIES = [
   'onlineStore',
   'order',
   'customer',
+  'apps',
+  'payments',
+  'billing',
 ] as const;
 
 /** One filter type. */
@@ -141,11 +157,46 @@ export type AuditSource = (typeof AUDIT_SOURCES)[number];
 export const AUDIT_PERIOD_DAYS = [1, 7, 30, 90, 365] as const;
 
 /**
+ * Actions recorded as `store.*` before their area had its own type (P5-14). Their stored
+ * name and category stay as written (the log is append-only); the filter and the new rows
+ * read the type from here.
+ */
+const AUDIT_CATEGORY_OVERRIDES: Partial<Record<AuditAction, AuditCategory>> = {
+  'store.appInstalled': 'apps',
+  'store.appUninstalled': 'apps',
+  'store.paymentAppConnected': 'apps',
+  'store.paymentAppDisconnected': 'apps',
+  'store.appConnected': 'apps',
+  'store.appDisconnected': 'apps',
+  'store.appAccessApproved': 'apps',
+  'store.paymentsChanged': 'payments',
+  'store.verificationUpdated': 'payments',
+  'store.verificationSubmitted': 'payments',
+  'store.planChosen': 'billing',
+  'store.planChanged': 'billing',
+  'store.subscriptionScheduled': 'billing',
+  'store.cardSaved': 'billing',
+};
+
+/**
  * Reads an action's category.
  *
  * @param action - The action.
  * @returns Its category.
  */
 export function readAuditCategory(action: AuditAction): AuditCategory {
-  return action.slice(0, action.indexOf('.')) as AuditCategory;
+  return (
+    AUDIT_CATEGORY_OVERRIDES[action] ?? (action.slice(0, action.indexOf('.')) as AuditCategory)
+  );
+}
+
+/**
+ * Lists the actions of a filter type, whatever their stored category (P5-14).
+ *
+ * @param category - The filter type.
+ * @returns Its actions.
+ * @see readAuditCategory - each action's type.
+ */
+export function listAuditCategoryActions(category: AuditCategory): AuditAction[] {
+  return AUDIT_ACTIONS.filter((action) => readAuditCategory(action) === category);
 }

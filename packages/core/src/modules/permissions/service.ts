@@ -30,8 +30,10 @@ import {
   mergePermissions,
   findGrantViolations,
   hasAccess,
+  hasAreaAccess,
   normalizePermissions,
   type PermissionArea,
+  type PermissionAreas,
   type PermissionSet,
   type RequiredAccess,
   type RoleLimits,
@@ -294,16 +296,17 @@ export type StoreAreaRefusal = 'NOT_FOUND' | 'FORBIDDEN' | 'ARCHIVED';
  * @param client - The database client.
  * @param userId - The person.
  * @param storeId - The store (anything not a UUID is "not found").
- * @param area - The area, e.g. `products`.
+ * @param area - The area, e.g. `products`, or areas any of which is enough.
  * @param required - View to read; edit or export otherwise (refused in archived stores).
  * @returns The scope, or why it was refused.
  * @see resolveStoreAccess - the permissions it reads.
+ * @see hasAreaAccess - the check.
  */
 export async function resolveStoreAreaScope(
   client: DatabaseClient,
   userId: string,
   storeId: string,
-  area: PermissionArea,
+  area: PermissionAreas,
   required: RequiredAccess,
 ): Promise<StoreAreaScope | StoreAreaRefusal> {
   const access = z.uuid().safeParse(storeId).success
@@ -311,7 +314,7 @@ export async function resolveStoreAreaScope(
     : null;
   const store = access ? await findUserStore(client, userId, storeId) : null;
   if (!access || !store) return 'NOT_FOUND';
-  if (!hasAccess(access.permissions[area], required)) return 'FORBIDDEN';
+  if (!hasAreaAccess(access.permissions, area, required)) return 'FORBIDDEN';
   if (required !== 'view' && store.archivedAt) return 'ARCHIVED';
   return { context: { userId, accountId: access.accountId, storeId }, store, access };
 }

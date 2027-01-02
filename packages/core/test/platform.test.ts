@@ -6,6 +6,7 @@ import { closeDatabaseClient, createDatabaseClient, readDatabaseConfig } from '@
 import { sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createLocalFieldCipher } from '../src/field-cipher.ts';
+import { listAuditEvents } from '../src/modules/audit/index.ts';
 import {
   PlatformError,
   addPlatformStaff,
@@ -68,6 +69,22 @@ async function catchRefusalCode(work: Promise<unknown>): Promise<string> {
     throw error;
   }
   throw new Error('expected a refusal');
+}
+
+/**
+ * Reads the newest "Payments" line of a store's activity log, as its owner sees it.
+ *
+ * @param owner - The store's owner.
+ * @param accountId - Its account.
+ * @returns The line.
+ */
+async function readStoreLogLine(owner: string, accountId: string) {
+  const log = await listAuditEvents(client, owner, accountId, {
+    visibleStoreIds: null,
+    category: 'payments',
+    limit: 1,
+  });
+  return log.events[0];
 }
 
 /**
@@ -191,7 +208,7 @@ describe('the verification review', () => {
   it('reviews document by document, logs each step, and verifies the store', async () => {
     const reviewer = await createStaff('ops');
     const finance = await createStaff('finance');
-    const { owner, storeId } = await submitVerification();
+    const { owner, storeId, accountId } = await submitVerification();
 
     const review = await readPlatformStoreReview(deps, finance.userId, storeId);
     expect(review).toMatchObject({
@@ -257,6 +274,13 @@ describe('the verification review', () => {
     expect(
       (await readPlatformStoreReview(deps, reviewer.userId, storeId)).verification.status,
     ).toBe('verified');
+    // The merchant's own log has the outcome, not the reviewer's name (P5-14).
+    expect(await readStoreLogLine(owner, accountId)).toMatchObject({
+      action: 'payments.verificationApproved',
+      actorType: 'system',
+      actorName: '',
+      storeIds: [storeId],
+    });
 
     const log = await listPlatformAuditEvents(client, finance.userId, {
       search: 'Urban Threads',
@@ -284,7 +308,7 @@ describe('the verification review', () => {
 
   it('rejects a verification with its reason', async () => {
     const reviewer = await createStaff('risk');
-    const { storeId } = await submitVerification();
+    const { storeId, owner, accountId } = await submitVerification();
     await startPlatformReview(client, reviewer.userId, storeId);
     expect(
       await catchRefusalCode(rejectPlatformVerification(client, reviewer.userId, storeId, '')),
@@ -299,6 +323,10 @@ describe('the verification review', () => {
     expect(review.verification).toMatchObject({
       status: 'rejected',
       reviewNote: 'Not a registered business.',
+    });
+    expect(await readStoreLogLine(owner, accountId)).toMatchObject({
+      action: 'payments.verificationRejected',
+      details: { reason: 'Not a registered business.' },
     });
     expect(
       await catchRefusalCode(readPlatformStoreReview(deps, reviewer.userId, crypto.randomUUID())),

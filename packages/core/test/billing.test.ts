@@ -17,9 +17,12 @@ import {
   saveCardFromSetup,
   startCardSetup,
   storeSubscriptions,
+  recordBillingNotice,
   type BillingNotice,
+  type BillingNotifier,
   type SimulatedCardDigits,
 } from '../src/modules/billing/index.ts';
+import { listAuditEvents } from '../src/modules/audit/index.ts';
 import { stores } from '../src/modules/stores/index.ts';
 import { addMemberWithRole, client, createCatalogStore } from './store-harness.ts';
 
@@ -40,9 +43,10 @@ async function createBilledStore() {
   const store = await createCatalogStore();
   const billing = await readStoreBilling(client, store.owner, store.storeId);
   const notices: BillingNotice[] = [];
-  const notify = (notice: BillingNotice) => {
+  // Through the real notifier, so the store's activity log gets its lines (P5-14).
+  const notify: BillingNotifier = (notice, tx) => {
     notices.push(notice);
-    return Promise.resolve();
+    return recordBillingNotice(notice, tx);
   };
   return { ...store, billing, notices, notify };
 }
@@ -62,7 +66,7 @@ async function createBilledStore() {
 function saveTestCard(
   store: { owner: string; storeId: string; accountId: string },
   digits: SimulatedCardDigits,
-  notify: (notice: BillingNotice) => Promise<void>,
+  notify: BillingNotifier,
   now: Date,
 ) {
   return saveCardFromSetup(
@@ -88,7 +92,7 @@ function saveTestCard(
  */
 function runStepAt(
   store: { storeId: string; accountId: string },
-  notify: (notice: BillingNotice) => Promise<void>,
+  notify: BillingNotifier,
   now: Date,
 ): Promise<string> {
   return runInTenantContext(client, { accountId: store.accountId }, (tx) =>
@@ -221,6 +225,29 @@ describe('a store’s subscription', () => {
     expect(rows.lock?.lockReason).toBeNull();
     expect(rows.invoices.at(-1)).toMatchObject({ status: 'paid' });
     expect(rows.charges.at(-1)).toMatchObject({ attempt: 4, status: 'succeeded' });
+
+    // Each step is in the store's activity log by "System", under "Billing" (P5-14).
+    const log = await listAuditEvents(client, store.owner, store.accountId, {
+      visibleStoreIds: null,
+      category: 'billing',
+      limit: 20,
+    });
+    expect(log.events.map((event) => event.action).reverse()).toEqual([
+      'billing.invoicePaid',
+      'billing.paymentFailed',
+      'billing.paymentFailed',
+      'billing.paymentFailed',
+      'billing.storeLocked',
+      'billing.storeUnlocked',
+      'billing.invoicePaid',
+    ]);
+    const invoice = rows.invoices.at(-1);
+    expect(log.events[0]).toMatchObject({
+      actorType: 'system',
+      storeIds: [store.storeId],
+      details: { invoice: invoice?.number, amountCents: invoice?.totalCents, currency: 'USD' },
+    });
+    expect(log.events[1]?.details).toEqual({ invoice: invoice?.number });
   });
 
   it('charges once when the same step runs twice at once', async () => {
@@ -244,6 +271,18 @@ describe('a store’s subscription', () => {
     await expect(readStoreBilling(client, staff, store.storeId)).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });
+    // The accountant sees payouts, so billing too ("Payouts & billing", P5-14), and changes
+    // nothing of it.
+    const accountant = await addMemberWithRole(
+      store.owner,
+      store.accountId,
+      store.storeId,
+      'accountant',
+    );
+    expect((await readStoreBilling(client, accountant, store.storeId)).plan.id).toBe('pro');
+    await expect(
+      retryStorePayment(client, gateway, accountant, store.storeId, store.notify),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await expect(readStoreBilling(client, randomUUID(), store.storeId)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });

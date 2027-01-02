@@ -24,8 +24,9 @@ import type { JobStarter } from '../modules/jobs/starter.ts';
 import type { MediaStorage } from '../modules/media/storage.ts';
 import type { IdentityVerifier } from '../modules/verification/identity.ts';
 import {
-  hasAccess,
+  hasAreaAccess,
   type PermissionArea,
+  type PermissionAreas,
   type PermissionSet,
   type RequiredAccess,
 } from '../modules/permissions/catalog.ts';
@@ -83,7 +84,8 @@ export interface GraphqlAccessEvaluator {
 /** What a field needs in a store or account (scopes `storeAccess` and `accountAccess`). */
 export interface ScopedAccess {
   readonly id: string;
-  readonly area: PermissionArea;
+  /** The area, or areas any of which is enough. */
+  readonly area: PermissionAreas;
   readonly access: RequiredAccess;
 }
 
@@ -168,7 +170,7 @@ async function checkScopedAccess(
     answeredChecks.set(context, visible);
   }
   visible.set(`${kind}:${scope.id}`, found !== null);
-  return found !== null && hasAccess(found.permissions[scope.area], scope.access);
+  return found !== null && hasAreaAccess(found.permissions, scope.area, scope.access);
 }
 
 /** A failed store or account check, as the scope plugin reports it. */
@@ -387,17 +389,24 @@ type StoreFieldArea = Extract<
  *
  * @param area - The permission area: `products` (the catalog, its stock and its jobs),
  *   `onlineStore` (themes, pages, menus, redirects and preferences, P3-10) or `settings` (the
- *   store's locations and domains), or `orders` (P4-06).
+ *   store's locations and domains), or `orders` (P4-06); or several, any of which is enough
+ *   (billing's read: settings or payouts, P5-14).
  * @param access - View to read, edit to change.
  * @returns The scope builder for `authScopes`.
  */
 export function requireStoreArea(
-  area: StoreFieldArea,
+  area: StoreFieldArea | readonly StoreFieldArea[],
   access: 'view' | 'edit',
 ): (
   root: unknown,
   args: { storeId: string | number },
-) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } } {
+) => {
+  storeAccess: {
+    id: string;
+    area: StoreFieldArea | readonly StoreFieldArea[];
+    access: 'view' | 'edit';
+  };
+} {
   return (_root, { storeId }) => ({
     storeAccess: { id: String(storeId), area, access },
   });
