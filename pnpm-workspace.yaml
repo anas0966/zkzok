@@ -44,6 +44,9 @@ overrides:
   # domutils <4.1 and css-what <8.1, reached via svgo (astro's SVG step, @temporalio/worker's
   # webpack), and svgo's own css-what 7. css-select 7 depends on the fixed releases.
   'svgo>css-select': 7.0.0
+  # The same css-select 6 via react-native-svg (the phone's icons, P6-03); only its
+  # `react-native-svg/css` entry reads it, which the app does not load.
+  'react-native-svg>css-select': 7.0.0
   'svgo>css-what': 8.1.0
   # The phone app's test and build tooling (P6-01), not the app itself:
   # GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3: glob

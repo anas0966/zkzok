@@ -390,3 +390,51 @@ export async function listLocationStock(
 export function connectInventoryToCatalog(): void {
   registerProductStockSource(buildVariantStockSum);
 }
+
+/** How much of a store's stock is low or out, and where most of it is (screen 213, P6-03). */
+export interface StoreLowStock {
+  /** Tracked variants low or out, counted at each of the store's locations. */
+  readonly count: number;
+  /** The location with the most, or `null` when none is low. */
+  readonly locationName: string | null;
+}
+
+/**
+ * Counts the store's low or out-of-stock variants across its locations, as screen 16's
+ * "low only" filter counts them at each (products: view).
+ *
+ * @param client - The database client.
+ * @param userId - Who asks.
+ * @param storeId - The store.
+ * @returns The count and the location with the most.
+ * @throws InventoryError `NOT_FOUND`, `FORBIDDEN`.
+ * @see listStoreStockLocations - the store's locations.
+ * @see listStoreStock - each location's low rows.
+ */
+export async function countStoreLowStock(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+): Promise<StoreLowStock> {
+  const locations = await listStoreStockLocations(client, userId, storeId);
+  const counts = await Promise.all(
+    locations.map(async (row) => ({
+      name: row.location.name,
+      low: (
+        await listStoreStock(client, userId, storeId, {
+          locationId: row.location.id,
+          lowOnly: true,
+          limit: 1,
+        })
+      ).total,
+    })),
+  );
+  const most = counts.reduce<(typeof counts)[number] | null>(
+    (best, entry) => (entry.low > (best?.low ?? 0) ? entry : best),
+    null,
+  );
+  return {
+    count: counts.reduce((sum, entry) => sum + entry.low, 0),
+    locationName: most?.name ?? null,
+  };
+}

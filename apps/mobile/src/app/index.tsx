@@ -34,5 +34,5 @@ export default function StartScreen(): React.JSX.Element {
   }
   if (user.isPending || chosen.isPending) return <LoadingScreen />;
   if (!user.data) return <Redirect href="/sign-in" />;
-  return <Redirect href={chosen.data ? '/store' : '/stores'} />;
+  return <Redirect href={chosen.data ? '/home' : '/stores'} />;
 }

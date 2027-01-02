@@ -4,13 +4,7 @@
  * admin does.
  * @module mobile
  */
-import {
-  GraphqlRequestError,
-  readGraphqlAnswer,
-  readGraphqlText,
-  type ResultOf,
-  type VariablesOf,
-} from '@zkzok/graphql';
+import { GraphqlRequestError, readGraphqlAnswer, readGraphqlText } from '@zkzok/graphql';
 import type { SupportedLocale } from '@zkzok/i18n/locales';
 import type { TadaDocumentNode } from 'gql.tada';
 import { readSessionCookie } from '../auth/session.ts';
@@ -28,13 +22,11 @@ import { readApiUrl } from './addresses.ts';
  * @throws GraphqlRequestError with the first error's code, or `NETWORK`.
  * @see readGraphqlAnswer - reads the answer.
  */
-export async function requestPhoneGraphql<
-  D extends TadaDocumentNode<unknown, Record<string, unknown>>,
->(
-  operation: D,
+export async function requestPhoneGraphql<T, V extends Record<string, unknown>>(
+  operation: TadaDocumentNode<T, V>,
   locale: SupportedLocale,
-  variables: VariablesOf<D> = {} as VariablesOf<D>,
-): Promise<ResultOf<D>> {
+  ...[variables]: Record<string, never> extends V ? [V?] : [V]
+): Promise<T> {
   const cookie = await readSessionCookie();
   let response: Response;
   try {
@@ -47,10 +39,10 @@ export async function requestPhoneGraphql<
         'accept-language': locale,
         ...(cookie ? { cookie } : {}),
       },
-      body: JSON.stringify({ query: readGraphqlText(operation), variables }),
+      body: JSON.stringify({ query: readGraphqlText(operation), variables: variables ?? {} }),
     });
   } catch {
     throw new GraphqlRequestError('NETWORK');
   }
-  return readGraphqlAnswer<ResultOf<D>>(response);
+  return readGraphqlAnswer<T>(response);
 }

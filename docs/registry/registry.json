@@ -28027,6 +28027,7 @@
         "orders.readCustomerOrder",
         "orders.readOrderByTrackingToken",
         "orders.readOrderUsageInContext",
+        "orders.readStoreSales",
         "orders.runLockedOrderChange",
         "orders.sumUnpaidStoreOrders",
         "payments.handlePaymentWebhook",
@@ -31740,13 +31741,18 @@
         "admin.useCustomerMutation",
         "admin.useOrderChange",
         "mobile.AuthFormScreen",
+        "mobile.HomeScreen",
+        "mobile.MoreScreen",
         "mobile.SignInScreen",
         "mobile.StartScreen",
-        "mobile.StoreScreen",
+        "mobile.StoreTabsLayout",
         "mobile.StoresScreen",
         "mobile.ThemeProvider",
         "mobile.TwoFactorScreen",
         "mobile.useMyStores",
+        "mobile.useStoreLowStock",
+        "mobile.useStoreOrderWork",
+        "mobile.useStoreSales",
         "platform-admin.AuditPage",
         "platform-admin.DunningPage",
         "platform-admin.MerchantPage",
@@ -33402,6 +33408,50 @@
       ]
     },
     {
+      "id": "inventory.countStoreLowStock",
+      "name": "countStoreLowStock",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/stock.ts",
+      "line": 414,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreLowStock>",
+      "summary": "Counts the store's low or out-of-stock variants across its locations, as screen 16's \"low only\" filter counts them at each (products: view).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The count and the location with the most.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [
+        {
+          "target": "listStoreStockLocations",
+          "reason": "the store's locations."
+        },
+        {
+          "target": "listStoreStock",
+          "reason": "each location's low rows."
+        }
+      ],
+      "calls": [
+        "inventory.listStoreStock",
+        "inventory.listStoreStockLocations"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
       "id": "inventory.createLocation",
       "name": "createLocation",
       "module": "inventory",
@@ -33990,6 +34040,7 @@
         "inventory.requireStoreInventoryAccess"
       ],
       "calledBy": [
+        "inventory.countStoreLowStock",
         "inventory.registerInventoryGraphql"
       ]
     },
@@ -34032,6 +34083,7 @@
       ],
       "calledBy": [
         "imports.checkProductImport",
+        "inventory.countStoreLowStock",
         "inventory.registerInventoryGraphql"
       ]
     },
@@ -34351,7 +34403,7 @@
       "name": "registerInventoryGraphql",
       "module": "inventory",
       "file": "packages/core/src/modules/inventory/graphql.ts",
-      "line": 499,
+      "line": 509,
       "signature": "(): void",
       "summary": "Registers the inventory module's types and fields on the shared builder.",
       "params": [],
@@ -34371,6 +34423,7 @@
         "inventory.applyInventoryAdjustment",
         "inventory.cancelTransfer",
         "inventory.connectInventoryToCatalog",
+        "inventory.countStoreLowStock",
         "inventory.createLocation",
         "inventory.createStoreLocation",
         "inventory.createTransfer",
@@ -36451,6 +36504,26 @@
       ]
     },
     {
+      "id": "mobile.ActiveStoreProvider",
+      "name": "ActiveStoreProvider",
+      "module": "mobile",
+      "file": "apps/mobile/src/stores/active-store.tsx",
+      "line": 23,
+      "signature": "({ store, children, }: ActiveStoreProviderProps): React.JSX.Element",
+      "summary": "Hands the store down to the tabs.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store and the tabs."
+        }
+      ],
+      "returns": "The provider.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "mobile.applyLayoutDirection",
       "name": "applyLayoutDirection",
       "module": "mobile",
@@ -36559,6 +36632,34 @@
       "calledBy": []
     },
     {
+      "id": "mobile.BarChart",
+      "name": "BarChart",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/bar-chart.tsx",
+      "line": 28,
+      "signature": "({ values, label }: BarChartProps): React.JSX.Element",
+      "summary": "Renders the bars, oldest first (mirrored in Arabic with the layout).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The values and their description."
+        }
+      ],
+      "returns": "The chart.",
+      "throws": [],
+      "see": [
+        {
+          "target": "calculateBarHeights",
+          "reason": "the heights."
+        }
+      ],
+      "calls": [
+        "mobile.calculateBarHeights",
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "mobile.buildAdminUrl",
       "name": "buildAdminUrl",
       "module": "mobile",
@@ -36577,6 +36678,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "mobile.MoreScreen",
         "mobile.SignInScreen",
         "mobile.StoresScreen"
       ]
@@ -36586,7 +36688,7 @@
       "name": "buildTextStyle",
       "module": "mobile",
       "file": "apps/mobile/src/theme/theme.tsx",
-      "line": 76,
+      "line": 78,
       "signature": "(name: TextStyleName, locale: SupportedLocale): TextStyle",
       "summary": "Builds a Figma text style for a language.",
       "params": [
@@ -36615,6 +36717,112 @@
       ]
     },
     {
+      "id": "mobile.calculateAverageOrder",
+      "name": "calculateAverageOrder",
+      "module": "mobile",
+      "file": "apps/mobile/src/home/home-figures.ts",
+      "line": 84,
+      "signature": "(sales: number, orders: number): number",
+      "summary": "Works out the average order, in minor units.",
+      "params": [
+        {
+          "name": "sales",
+          "description": "Net sales."
+        },
+        {
+          "name": "orders",
+          "description": "How many orders."
+        }
+      ],
+      "returns": "The average, rounded, or 0 without orders.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.calculateBarHeights",
+      "name": "calculateBarHeights",
+      "module": "mobile",
+      "file": "apps/mobile/src/home/home-figures.ts",
+      "line": 125,
+      "signature": "(series: readonly number[]): readonly number[]",
+      "summary": "Scales the chart's bars to the tallest one.",
+      "params": [
+        {
+          "name": "series",
+          "description": "The sales per bar."
+        }
+      ],
+      "returns": "Each bar's height from 0 to 1 (all 0 when nothing sold).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.BarChart"
+      ]
+    },
+    {
+      "id": "mobile.calculateChange",
+      "name": "calculateChange",
+      "module": "mobile",
+      "file": "apps/mobile/src/home/home-figures.ts",
+      "line": 72,
+      "signature": "(current: number, previous: number): number | null",
+      "summary": "Works out the change from the period before, in whole percent.",
+      "params": [
+        {
+          "name": "current",
+          "description": "This period's value."
+        },
+        {
+          "name": "previous",
+          "description": "The period before's."
+        }
+      ],
+      "returns": "The change, or `null` when there was nothing before to compare with.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.canViewStoreArea",
+      "name": "canViewStoreArea",
+      "module": "mobile",
+      "file": "apps/mobile/src/stores/my-stores.ts",
+      "line": 77,
+      "signature": "(store: SwitcherStore, area: PermissionArea): boolean",
+      "summary": "Tells whether the person may see an area of a store, by their role there (the server refuses the same; the screen leaves out what it would refuse).",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store, with the person's grants in it."
+        },
+        {
+          "name": "area",
+          "description": "The area, e.g. `orders`."
+        }
+      ],
+      "returns": "True with at least view.",
+      "throws": [],
+      "see": [
+        {
+          "target": "hasAccess",
+          "reason": "the rule, shared with the server."
+        }
+      ],
+      "calls": [
+        "permissions.hasAccess"
+      ],
+      "calledBy": [
+        "mobile.HomeScreen",
+        "mobile.useStoreLowStock",
+        "mobile.useStoreOrderWork",
+        "mobile.useStoreSales"
+      ]
+    },
+    {
       "id": "mobile.clearChosenStore",
       "name": "clearChosenStore",
       "module": "mobile",
@@ -36630,7 +36838,7 @@
         "mobile.deleteDeviceValue"
       ],
       "calledBy": [
-        "mobile.StoreScreen",
+        "mobile.StoreTabsLayout",
         "mobile.usePhoneSignOut"
       ]
     },
@@ -36639,7 +36847,7 @@
       "name": "convertTokenTextStyle",
       "module": "mobile",
       "file": "apps/mobile/src/theme/theme.tsx",
-      "line": 57,
+      "line": 58,
       "signature": "(style: TokenTextStyle, locale: SupportedLocale): TextStyle",
       "summary": "Turns a text style's token values into React Native values for a language: the size from the language's scale (Arabic has its own), the line height from the style's ratio, and no letter spacing in Arabic, where it breaks the joins between letters (as on the web).",
       "params": [
@@ -36660,7 +36868,9 @@
           "reason": "the same for a style by name."
         }
       ],
-      "calls": [],
+      "calls": [
+        "mobile.readFontFamily"
+      ],
       "calledBy": [
         "mobile.buildTextStyle"
       ]
@@ -36708,7 +36918,7 @@
       "name": "describeStoreStanding",
       "module": "mobile",
       "file": "apps/mobile/src/stores/my-stores.ts",
-      "line": 45,
+      "line": 49,
       "signature": "(store: SwitcherStore, now: Date): StoreStanding",
       "summary": "Tells how a store stands: locked (subscription or trial ended), in its trial with whole days left (a part day counts as one), or selling.",
       "params": [
@@ -36759,7 +36969,7 @@
       "name": "formatStoreAddress",
       "module": "mobile",
       "file": "apps/mobile/src/stores/my-stores.ts",
-      "line": 60,
+      "line": 64,
       "signature": "(store: SwitcherStore): string",
       "summary": "Gives the store's address as the switcher writes it, without the scheme.",
       "params": [
@@ -36775,11 +36985,95 @@
       "calledBy": []
     },
     {
+      "id": "mobile.HomeScreen",
+      "name": "HomeScreen",
+      "module": "mobile",
+      "file": "apps/mobile/src/app/(store)/home.tsx",
+      "line": 302,
+      "signature": "(): React.JSX.Element",
+      "summary": "The store's home.",
+      "params": [],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useStoreSales",
+          "reason": "the figures."
+        },
+        {
+          "target": "listAttentionItems",
+          "reason": "what waits."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.canViewStoreArea",
+        "mobile.listAttentionItems",
+        "mobile.readGreetingTime",
+        "mobile.readNameInitials",
+        "mobile.useActiveStore",
+        "mobile.usePhoneUser",
+        "mobile.useStoreLowStock",
+        "mobile.useStoreOrderWork",
+        "mobile.useStoreSales",
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.IconTile",
+      "name": "IconTile",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/card.tsx",
+      "line": 114,
+      "signature": "({ children }: IconTileProps): React.JSX.Element",
+      "summary": "Renders the muted square behind a row's icon or initials.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The icon."
+        }
+      ],
+      "returns": "The tile.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.listAttentionItems",
+      "name": "listAttentionItems",
+      "module": "mobile",
+      "file": "apps/mobile/src/home/home-figures.ts",
+      "line": 143,
+      "signature": "(orders: OrderWork | undefined, stock: LowStock | undefined): readonly AttentionItem[]",
+      "summary": "Lists what waits for the merchant, the most pressing first, leaving out what is at zero or what the person may not see (`undefined`).",
+      "params": [
+        {
+          "name": "orders",
+          "description": "The orders' counts and returns, when the person sees orders."
+        },
+        {
+          "name": "stock",
+          "description": "The low stock, when the person sees products."
+        }
+      ],
+      "returns": "The items.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.HomeScreen"
+      ]
+    },
+    {
       "id": "mobile.listOpenStores",
       "name": "listOpenStores",
       "module": "mobile",
       "file": "apps/mobile/src/stores/my-stores.ts",
-      "line": 33,
+      "line": 37,
       "signature": "(stores: readonly SwitcherStore[]): readonly SwitcherStore[]",
       "summary": "Keeps the stores the switcher offers: every store but the archived ones, in the server's order.",
       "params": [
@@ -36797,6 +37091,28 @@
       ]
     },
     {
+      "id": "mobile.ListRow",
+      "name": "ListRow",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/card.tsx",
+      "line": 61,
+      "signature": "({ title, detail, lead, trailing, onPress, divided = false, }: ListRowProps): React.JSX.Element",
+      "summary": "Renders a row: a lead, a title with its detail, and what follows.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The row's parts."
+        }
+      ],
+      "returns": "The row.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "mobile.LoadingScreen",
       "name": "LoadingScreen",
       "module": "mobile",
@@ -36806,6 +37122,52 @@
       "summary": "Renders the waiting screen.",
       "params": [],
       "returns": "The screen.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.MoreScreen",
+      "name": "MoreScreen",
+      "module": "mobile",
+      "file": "apps/mobile/src/app/(store)/more.tsx",
+      "line": 45,
+      "signature": "(): React.JSX.Element",
+      "summary": "The More tab.",
+      "params": [],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.buildAdminUrl",
+        "mobile.readNameInitials",
+        "mobile.useActiveStore",
+        "mobile.useMyStores",
+        "mobile.usePhoneSignOut",
+        "mobile.usePhoneUser",
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.PhoneBadge",
+      "name": "PhoneBadge",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/card.tsx",
+      "line": 155,
+      "signature": "({ label, tone = 'neutral' }: PhoneBadgeProps): React.JSX.Element",
+      "summary": "Renders a small label: a count, a status or a change.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The label and its tone."
+        }
+      ],
+      "returns": "The badge.",
       "throws": [],
       "see": [],
       "calls": [
@@ -36835,6 +37197,28 @@
           "reason": "colours and radius."
         }
       ],
+      "calls": [
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.PhoneCard",
+      "name": "PhoneCard",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/card.tsx",
+      "line": 23,
+      "signature": "({ children, padded = true }: PhoneCardProps): React.JSX.Element",
+      "summary": "Renders a bordered card.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The content."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
       "calls": [
         "mobile.useTheme"
       ],
@@ -36897,6 +37281,94 @@
       ]
     },
     {
+      "id": "mobile.readFontFamily",
+      "name": "readFontFamily",
+      "module": "mobile",
+      "file": "apps/mobile/src/theme/fonts.ts",
+      "line": 50,
+      "signature": "(locale: SupportedLocale, weight: string): string",
+      "summary": "Names the font file a language and weight use; an unknown weight falls back to regular.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language shown."
+        },
+        {
+          "name": "weight",
+          "description": "The text style's weight."
+        }
+      ],
+      "returns": "The family name, e.g. `NotoSansArabic_600SemiBold`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.convertTokenTextStyle"
+      ]
+    },
+    {
+      "id": "mobile.readGreetingTime",
+      "name": "readGreetingTime",
+      "module": "mobile",
+      "file": "apps/mobile/src/home/home-figures.ts",
+      "line": 59,
+      "signature": "(now: Date): GreetingTime",
+      "summary": "Picks the greeting by the phone's hour: morning until noon, afternoon until six, then evening.",
+      "params": [
+        {
+          "name": "now",
+          "description": "The phone's time."
+        }
+      ],
+      "returns": "The part of the day.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.HomeScreen"
+      ]
+    },
+    {
+      "id": "mobile.readNameInitials",
+      "name": "readNameInitials",
+      "module": "mobile",
+      "file": "apps/mobile/src/home/home-figures.ts",
+      "line": 168,
+      "signature": "(name: string): string",
+      "summary": "Takes a name's initials for a badge (a store, a person): the first letters of its first two words.",
+      "params": [
+        {
+          "name": "name",
+          "description": "The name."
+        }
+      ],
+      "returns": "One or two letters, upper case.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.HomeScreen",
+        "mobile.MoreScreen"
+      ]
+    },
+    {
+      "id": "mobile.readPhoneTimeZone",
+      "name": "readPhoneTimeZone",
+      "module": "mobile",
+      "file": "apps/mobile/src/home/home-figures.ts",
+      "line": 183,
+      "signature": "(): string",
+      "summary": "Finds the phone's time zone, for \"today\".",
+      "params": [],
+      "returns": "An IANA time zone, UTC when the phone does not say.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.useStoreSales"
+      ]
+    },
+    {
       "id": "mobile.readSessionCookie",
       "name": "readSessionCookie",
       "module": "mobile",
@@ -36935,8 +37407,8 @@
       "name": "requestPhoneGraphql",
       "module": "mobile",
       "file": "apps/mobile/src/api/graphql-client.ts",
-      "line": 31,
-      "signature": "(operation: D, locale: SupportedLocale, variables: VariablesOf<D> = {} as VariablesOf<D>): Promise<ResultOf<D>>",
+      "line": 25,
+      "signature": "(operation: TadaDocumentNode<T, V>, locale: SupportedLocale, ...[variables]: Record<string, never> extends V ? [V?] : [V]): Promise<T>",
       "summary": "Runs one GraphQL operation and returns its data, typed from the document. A phone sends its session in the `cookie` header (no browser origin, so the API's forgery check does not apply); the web build lets the browser send its cookie.",
       "params": [
         {
@@ -36969,7 +37441,10 @@
         "mobile.readSessionCookie"
       ],
       "calledBy": [
-        "mobile.useMyStores"
+        "mobile.useMyStores",
+        "mobile.useStoreLowStock",
+        "mobile.useStoreOrderWork",
+        "mobile.useStoreSales"
       ]
     },
     {
@@ -37001,9 +37476,9 @@
       "name": "RootLayout",
       "module": "mobile",
       "file": "apps/mobile/src/app/_layout.tsx",
-      "line": 19,
+      "line": 21,
       "signature": "(): React.JSX.Element",
-      "summary": "Starts the app in the phone's language, with the layout mirrored for Arabic.",
+      "summary": "Starts the app in the phone's language, with the layout mirrored for Arabic, once the design's fonts are loaded.",
       "params": [],
       "returns": "The root layout.",
       "throws": [],
@@ -37015,7 +37490,8 @@
       ],
       "calls": [
         "mobile.applyLayoutDirection",
-        "mobile.resolveDeviceLocale"
+        "mobile.resolveDeviceLocale",
+        "mobile.useAppFonts"
       ],
       "calledBy": []
     },
@@ -37048,13 +37524,13 @@
       "name": "Screen",
       "module": "mobile",
       "file": "apps/mobile/src/components/screen.tsx",
-      "line": 24,
-      "signature": "({ children }: ScreenProps): React.JSX.Element",
+      "line": 26,
+      "signature": "({ children, refresh }: ScreenProps): React.JSX.Element",
       "summary": "Frames a screen: the background colour edge to edge, the content clear of the notch and the home indicator, with the design's 16-pixel margin and gap.",
       "params": [
         {
           "name": "props",
-          "description": "The content."
+          "description": "The content, and pull to refresh when the screen has it."
         }
       ],
       "returns": "The screen.",
@@ -37065,6 +37541,28 @@
           "reason": "colours and spacing."
         }
       ],
+      "calls": [
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.SegmentedControl",
+      "name": "SegmentedControl",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/segmented-control.tsx",
+      "line": 23,
+      "signature": "({ options, value, onChange, }: SegmentedControlProps<Value>): React.JSX.Element",
+      "summary": "Renders the options side by side; the chosen one is raised. Screen readers hear tabs.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The options and the choice."
+        }
+      ],
+      "returns": "The control.",
+      "throws": [],
+      "see": [],
       "calls": [
         "mobile.useTheme"
       ],
@@ -37148,6 +37646,34 @@
       ]
     },
     {
+      "id": "mobile.splitSalesFigures",
+      "name": "splitSalesFigures",
+      "module": "mobile",
+      "file": "apps/mobile/src/home/home-figures.ts",
+      "line": 97,
+      "signature": "(figures: readonly SalesFigure[], currency: string | null, bars: number): { readonly main: SalesFigure; readonly others: readonly SalesFigure[] }",
+      "summary": "Splits the sales into the store's currency, shown in the cards and the chart, and the other currencies, listed under them (no exchange rates exist to add them up).",
+      "params": [
+        {
+          "name": "figures",
+          "description": "The sales per currency."
+        },
+        {
+          "name": "currency",
+          "description": "The store's default currency, if set."
+        },
+        {
+          "name": "bars",
+          "description": "How many bars the period's chart has, for a store with no sales yet."
+        }
+      ],
+      "returns": "The main figure (zeros when none) and the others with sales.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "mobile.StartScreen",
       "name": "StartScreen",
       "module": "mobile",
@@ -37163,27 +37689,6 @@
         "i18n.useI18n",
         "mobile.useChosenStoreId",
         "mobile.usePhoneUser"
-      ],
-      "calledBy": []
-    },
-    {
-      "id": "mobile.StoreScreen",
-      "name": "StoreScreen",
-      "module": "mobile",
-      "file": "apps/mobile/src/app/store.tsx",
-      "line": 23,
-      "signature": "(): React.JSX.Element",
-      "summary": "The store screen.",
-      "params": [],
-      "returns": "The screen, or the switcher when the store is not the person's.",
-      "throws": [],
-      "see": [],
-      "calls": [
-        "i18n.useI18n",
-        "mobile.clearChosenStore",
-        "mobile.useChosenStoreId",
-        "mobile.useMyStores",
-        "mobile.usePhoneSignOut"
       ],
       "calledBy": []
     },
@@ -37210,6 +37715,31 @@
         "mobile.saveChosenStoreId",
         "mobile.useMyStores",
         "mobile.usePhoneSignOut"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.StoreTabsLayout",
+      "name": "StoreTabsLayout",
+      "module": "mobile",
+      "file": "apps/mobile/src/app/(store)/_layout.tsx",
+      "line": 27,
+      "signature": "(): React.JSX.Element",
+      "summary": "Shows the tabs of the chosen store.",
+      "params": [],
+      "returns": "The tabs, a wait, an error with a retry, or the switcher.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useCurrentStore",
+          "reason": "which store."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.clearChosenStore",
+        "mobile.useCurrentStore",
+        "mobile.useTheme"
       ],
       "calledBy": []
     },
@@ -37265,7 +37795,7 @@
       "name": "ThemeProvider",
       "module": "mobile",
       "file": "apps/mobile/src/theme/theme.tsx",
-      "line": 99,
+      "line": 101,
       "signature": "({ scheme, children }: ThemeProviderProps): React.JSX.Element",
       "summary": "Provides the theme: the phone's light or dark setting and the language from `I18nProvider`, which must be above it.",
       "params": [
@@ -37313,6 +37843,43 @@
       "calledBy": []
     },
     {
+      "id": "mobile.useActiveStore",
+      "name": "useActiveStore",
+      "module": "mobile",
+      "file": "apps/mobile/src/stores/active-store.tsx",
+      "line": 36,
+      "signature": "(): SwitcherStore",
+      "summary": "Reads the store the tabs show.",
+      "params": [],
+      "returns": "The store.",
+      "throws": [
+        "Error outside the tabs."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.HomeScreen",
+        "mobile.MoreScreen"
+      ]
+    },
+    {
+      "id": "mobile.useAppFonts",
+      "name": "useAppFonts",
+      "module": "mobile",
+      "file": "apps/mobile/src/theme/fonts.ts",
+      "line": 61,
+      "signature": "(): boolean",
+      "summary": "Loads the design's fonts. A file that fails to load leaves the phone's own font in its place, so the app still opens.",
+      "params": [],
+      "returns": "True once the fonts are ready, or failed.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.RootLayout"
+      ]
+    },
+    {
       "id": "mobile.useChosenStoreId",
       "name": "useChosenStoreId",
       "module": "mobile",
@@ -37332,7 +37899,32 @@
       "calls": [],
       "calledBy": [
         "mobile.StartScreen",
-        "mobile.StoreScreen"
+        "mobile.useCurrentStore"
+      ]
+    },
+    {
+      "id": "mobile.useCurrentStore",
+      "name": "useCurrentStore",
+      "module": "mobile",
+      "file": "apps/mobile/src/stores/use-my-stores.ts",
+      "line": 42,
+      "signature": "(): CurrentStore",
+      "summary": "Finds the chosen store among the person's stores: still loading, failed to load, gone (no longer theirs, or none chosen), or ready.",
+      "params": [],
+      "returns": "The current store.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useChosenStoreId",
+          "reason": "the choice kept on the phone."
+        }
+      ],
+      "calls": [
+        "mobile.useChosenStoreId",
+        "mobile.useMyStores"
+      ],
+      "calledBy": [
+        "mobile.StoreTabsLayout"
       ]
     },
     {
@@ -37340,7 +37932,7 @@
       "name": "useMyStores",
       "module": "mobile",
       "file": "apps/mobile/src/stores/use-my-stores.ts",
-      "line": 19,
+      "line": 20,
       "signature": "(): UseQueryResult<readonly SwitcherStore[]>",
       "summary": "Reads the person's open stores (archived ones left out).",
       "params": [],
@@ -37358,8 +37950,9 @@
         "mobile.requestPhoneGraphql"
       ],
       "calledBy": [
-        "mobile.StoreScreen",
-        "mobile.StoresScreen"
+        "mobile.MoreScreen",
+        "mobile.StoresScreen",
+        "mobile.useCurrentStore"
       ]
     },
     {
@@ -37384,7 +37977,7 @@
         "mobile.signOutOfPhone"
       ],
       "calledBy": [
-        "mobile.StoreScreen",
+        "mobile.MoreScreen",
         "mobile.StoresScreen"
       ]
     },
@@ -37407,6 +38000,8 @@
       ],
       "calls": [],
       "calledBy": [
+        "mobile.HomeScreen",
+        "mobile.MoreScreen",
         "mobile.StartScreen"
       ]
     },
@@ -37434,11 +38029,104 @@
       ]
     },
     {
+      "id": "mobile.useStoreLowStock",
+      "name": "useStoreLowStock",
+      "module": "mobile",
+      "file": "apps/mobile/src/home/use-store-home.ts",
+      "line": 96,
+      "signature": "(store: SwitcherStore): UseQueryResult<LowStock>",
+      "summary": "Reads the store's low stock (products: view).",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store."
+        }
+      ],
+      "returns": "The query; idle without the permission.",
+      "throws": [],
+      "see": [
+        {
+          "target": "countStoreLowStock",
+          "reason": "the server's read."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.canViewStoreArea",
+        "mobile.requestPhoneGraphql"
+      ],
+      "calledBy": [
+        "mobile.HomeScreen"
+      ]
+    },
+    {
+      "id": "mobile.useStoreOrderWork",
+      "name": "useStoreOrderWork",
+      "module": "mobile",
+      "file": "apps/mobile/src/home/use-store-home.ts",
+      "line": 80,
+      "signature": "(store: SwitcherStore): UseQueryResult<OrderWork>",
+      "summary": "Reads the orders and returns that wait, and the latest orders (orders: view).",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store."
+        }
+      ],
+      "returns": "The query; idle without the permission.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.canViewStoreArea",
+        "mobile.requestPhoneGraphql"
+      ],
+      "calledBy": [
+        "mobile.HomeScreen"
+      ]
+    },
+    {
+      "id": "mobile.useStoreSales",
+      "name": "useStoreSales",
+      "module": "mobile",
+      "file": "apps/mobile/src/home/use-store-home.ts",
+      "line": 55,
+      "signature": "(store: SwitcherStore, period: HomePeriod): UseQueryResult<readonly SalesFigure[]>",
+      "summary": "Reads the store's sales for a period, in the phone's time zone (orders: view).",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store."
+        },
+        {
+          "name": "period",
+          "description": "The period chosen."
+        }
+      ],
+      "returns": "The query; idle without the permission.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreSales",
+          "reason": "the server's read."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.canViewStoreArea",
+        "mobile.readPhoneTimeZone",
+        "mobile.requestPhoneGraphql"
+      ],
+      "calledBy": [
+        "mobile.HomeScreen"
+      ]
+    },
+    {
       "id": "mobile.useTheme",
       "name": "useTheme",
       "module": "mobile",
       "file": "apps/mobile/src/theme/theme.tsx",
-      "line": 122,
+      "line": 124,
       "signature": "(): Theme",
       "summary": "Reads the theme.",
       "params": [],
@@ -37450,10 +38138,19 @@
       "calls": [],
       "calledBy": [
         "mobile.AppText",
+        "mobile.BarChart",
         "mobile.ErrorNotice",
+        "mobile.HomeScreen",
+        "mobile.IconTile",
+        "mobile.ListRow",
         "mobile.LoadingScreen",
+        "mobile.MoreScreen",
+        "mobile.PhoneBadge",
         "mobile.PhoneButton",
+        "mobile.PhoneCard",
         "mobile.Screen",
+        "mobile.SegmentedControl",
+        "mobile.StoreTabsLayout",
         "mobile.TextField"
       ]
     },
@@ -42727,6 +43424,38 @@
       "calledBy": []
     },
     {
+      "id": "orders.buildSalesWindows",
+      "name": "buildSalesWindows",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/sales.ts",
+      "line": 65,
+      "signature": "(period: SalesPeriod, timeZone: string, now: Date): { readonly current: SalesWindow; readonly previous: SalesWindow }",
+      "summary": "Builds a period's window and the same-length window before it: today since midnight in the merchant's time zone (yesterday up to the same hour before it), or the last 7 or 30 days.",
+      "params": [
+        {
+          "name": "period",
+          "description": "The period."
+        },
+        {
+          "name": "timeZone",
+          "description": "The merchant's time zone (their phone's)."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "The current and previous windows.",
+      "throws": [
+        "OrderError `VALIDATION` for an unknown time zone."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "orders.readStoreSales"
+      ]
+    },
+    {
       "id": "orders.calculateCheckoutQuote",
       "name": "calculateCheckoutQuote",
       "module": "orders",
@@ -44289,6 +45018,59 @@
       ]
     },
     {
+      "id": "orders.readStoreSales",
+      "name": "readStoreSales",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/sales.ts",
+      "line": 128,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, period: SalesPeriod, timeZone: string, now: Date = new Date()): Promise<StoreSalesFigure[]>",
+      "summary": "Reads the store's sales for a period, per currency, the busiest first (orders: view). Cancelled orders do not count; a refund comes off its order's period.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "period",
+          "description": "Today, 7 or 30 days."
+        },
+        {
+          "name": "timeZone",
+          "description": "The merchant's time zone, for \"today\"."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "One figure per currency with orders in either window, with its chart.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION` (time zone)."
+      ],
+      "see": [
+        {
+          "target": "buildSalesWindows",
+          "reason": "the windows."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "orders.buildSalesWindows",
+        "orders.requireOrdersAccess"
+      ],
+      "calledBy": [
+        "orders.registerOrdersGraphql"
+      ]
+    },
+    {
       "id": "orders.recordCardPaymentFailure",
       "name": "recordCardPaymentFailure",
       "module": "orders",
@@ -44416,7 +45198,7 @@
       "name": "registerOrdersGraphql",
       "module": "orders",
       "file": "packages/core/src/modules/orders/graphql.ts",
-      "line": 409,
+      "line": 431,
       "signature": "(): typeof StoreOrderType",
       "summary": "Adds the orders' queries and mutations to the schema.",
       "params": [],
@@ -44437,6 +45219,7 @@
         "orders.readCodRemittanceOverview",
         "orders.readOrderLabelQuotes",
         "orders.readStoreOrderUsage",
+        "orders.readStoreSales",
         "orders.registerOrderReturnsGraphql",
         "orders.sumUnpaidStoreOrders",
         "stores.runStoreAudited"
@@ -44582,6 +45365,7 @@
         "orders.markOrderPaid",
         "orders.readOrderLabelQuotes",
         "orders.readStoreOrderUsage",
+        "orders.readStoreSales",
         "orders.sumUnpaidStoreOrders",
         "payments.listOrderPaymentAttempts"
       ]
@@ -46377,6 +47161,7 @@
         "admin.useInventoryAccount",
         "admin.useOnlineStoreAccess",
         "apps.listMissingAppAccess",
+        "mobile.canViewStoreArea",
         "notifications.listMemberAlertPreferences",
         "permissions.checkRoleGrantable",
         "permissions.hasAreaAccess",
@@ -60588,7 +61373,8 @@
     ],
     "mobile": [
       "graphql",
-      "i18n"
+      "i18n",
+      "permissions"
     ],
     "notifications": [
       "apps",

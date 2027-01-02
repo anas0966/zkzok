@@ -2,7 +2,7 @@
 
 # Module `orders`
 
-62 functions · calls into: cart, checkout, core, customers, db, events, inventory, notifications, online-store, permissions, shipping, stores, verification
+64 functions · calls into: cart, checkout, core, customers, db, events, inventory, notifications, online-store, permissions, shipping, stores, verification
 
 ### `addOrderNote`
 
@@ -132,6 +132,23 @@ approveOrderReturn(client: DatabaseClient, member: OrderMember, target: { readon
 - **Calls:** —
 - **Called by:** —
 - **See:** `rejectOrderReturn` — the other answer.
+
+### `buildSalesWindows`
+
+Builds a period's window and the same-length window before it: today since midnight in the merchant's time zone (yesterday up to the same hour before it), or the last 7 or 30 days.
+
+```ts
+buildSalesWindows(period: SalesPeriod, timeZone: string, now: Date): { readonly current: SalesWindow; readonly previous: SalesWindow }
+```
+
+- **File:** `packages/core/src/modules/orders/sales.ts:65`
+- **Param `period`:** The period.
+- **Param `timeZone`:** The merchant's time zone (their phone's).
+- **Param `now`:** The current time.
+- **Returns:** The current and previous windows.
+- **Throws:** OrderError `VALIDATION` for an unknown time zone.
+- **Calls:** —
+- **Called by:** [`orders.readStoreSales`](orders.md#readstoresales)
 
 ### `calculateCheckoutQuote`
 
@@ -847,6 +864,27 @@ readStoreOrderUsage(client: DatabaseClient, userId: string, storeId: string, now
 - **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
 - **See:** `readStoreOrderLimit` — the limit.
 
+### `readStoreSales`
+
+Reads the store's sales for a period, per currency, the busiest first (orders: view). Cancelled orders do not count; a refund comes off its order's period.
+
+```ts
+readStoreSales(client: DatabaseClient, userId: string, storeId: string, period: SalesPeriod, timeZone: string, now: Date = new Date()): Promise<StoreSalesFigure[]>
+```
+
+- **File:** `packages/core/src/modules/orders/sales.ts:128`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks.
+- **Param `storeId`:** The store.
+- **Param `period`:** Today, 7 or 30 days.
+- **Param `timeZone`:** The merchant's time zone, for "today".
+- **Param `now`:** The current time.
+- **Returns:** One figure per currency with orders in either window, with its chart.
+- **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION` (time zone).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.buildSalesWindows`](orders.md#buildsaleswindows), [`orders.requireOrdersAccess`](orders.md#requireordersaccess)
+- **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
+- **See:** `buildSalesWindows` — the windows.
+
 ### `recordCardPaymentFailure`
 
 Records a failed card attempt on the order's timeline (declined, or the bank check failed); the order keeps waiting for another card until its time runs out.
@@ -906,9 +944,9 @@ Adds the orders' queries and mutations to the schema.
 registerOrdersGraphql(): typeof StoreOrderType
 ```
 
-- **File:** `packages/core/src/modules/orders/graphql.ts:409`
+- **File:** `packages/core/src/modules/orders/graphql.ts:431`
 - **Returns:** The order's type, for the modules that add to it (card payments, P5-05).
-- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readCodRemittanceOverview`](orders.md#readcodremittanceoverview), [`orders.readOrderLabelQuotes`](orders.md#readorderlabelquotes), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.sumUnpaidStoreOrders`](orders.md#sumunpaidstoreorders), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readCodRemittanceOverview`](orders.md#readcodremittanceoverview), [`orders.readOrderLabelQuotes`](orders.md#readorderlabelquotes), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`orders.readStoreSales`](orders.md#readstoresales), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.sumUnpaidStoreOrders`](orders.md#sumunpaidstoreorders), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 
 ### `rejectOrderReturn`
@@ -965,7 +1003,7 @@ requireOrdersAccess(client: DatabaseClient, userId: string, storeId: string, req
 - **Returns:** The store's tenant context (person, account, store).
 - **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (an archived store).
 - **Calls:** [`orders.resolveOrderAreaScope`](orders.md#resolveorderareascope)
-- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.createOrderReturn`](orders.md#createorderreturn), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.findStoreReturn`](orders.md#findstorereturn), [`orders.listOrderFulfillmentLocations`](orders.md#listorderfulfillmentlocations), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.listStoreReturns`](orders.md#liststorereturns), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readOrderLabelQuotes`](orders.md#readorderlabelquotes), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`orders.sumUnpaidStoreOrders`](orders.md#sumunpaidstoreorders), [`payments.listOrderPaymentAttempts`](payments.md#listorderpaymentattempts)
+- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.createOrderReturn`](orders.md#createorderreturn), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.findStoreReturn`](orders.md#findstorereturn), [`orders.listOrderFulfillmentLocations`](orders.md#listorderfulfillmentlocations), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.listStoreReturns`](orders.md#liststorereturns), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readOrderLabelQuotes`](orders.md#readorderlabelquotes), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`orders.readStoreSales`](orders.md#readstoresales), [`orders.sumUnpaidStoreOrders`](orders.md#sumunpaidstoreorders), [`payments.listOrderPaymentAttempts`](payments.md#listorderpaymentattempts)
 - **See:** `resolveOrderAreaScope` — the check, with the area.
 
 ### `resolveOrderAreaScope`

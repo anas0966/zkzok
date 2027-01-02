@@ -7,6 +7,7 @@ import { useI18n } from '@zkzok/i18n/react';
 import type { SupportedLocale } from '@zkzok/i18n/locales';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useColorScheme, type TextStyle } from 'react-native';
+import { readFontFamily } from './fonts.ts';
 import { NATIVE_TOKENS } from './tokens.ts';
 
 /** Light or dark. */
@@ -58,6 +59,7 @@ export function convertTokenTextStyle(style: TokenTextStyle, locale: SupportedLo
   const fontSize = NATIVE_TOKENS.fonts[locale].fontSizes[style.size];
   const lineHeight = style.lineHeight === null ? null : Math.round(fontSize * style.lineHeight);
   return {
+    fontFamily: readFontFamily(locale, String(style.fontWeight)),
     fontSize,
     fontWeight: style.fontWeight,
     letterSpacing: locale === 'ar' ? 0 : Number((fontSize * style.letterSpacing).toFixed(2)),

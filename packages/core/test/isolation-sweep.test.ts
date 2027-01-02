@@ -1059,6 +1059,8 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   storeVerification: () => `{ storeVerification(storeId: "${a.storeId}") { status legalName } }`,
   storeOrders: () => `{ storeOrders(storeId: "${a.storeId}") { total } }`,
   storeOrderUsage: () => `{ storeOrderUsage(storeId: "${a.storeId}") { ordersThisMonth } }`,
+  storeSales: () =>
+    `{ storeSales(storeId: "${a.storeId}", period: today, timeZone: "UTC") { currency } }`,
   storeOrder: () => `{ storeOrder(storeId: "${a.storeId}", orderId: "${target.orderId}") { id } }`,
   storeReturns: () => `{ storeReturns(storeId: "${a.storeId}") { page } }`,
   storeCustomers: () => `{ storeCustomers(storeId: "${a.storeId}") { total } }`,
@@ -1178,6 +1180,7 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   cancelBackgroundJob: () =>
     `mutation { cancelBackgroundJob(storeId: "${a.storeId}", id: "${target.jobId}") { id } }`,
   storeStockLocations: () => `{ storeStockLocations(storeId: "${a.storeId}") { onHand } }`,
+  storeLowStock: () => `{ storeLowStock(storeId: "${a.storeId}") { count } }`,
   storeStock: () =>
     `{ storeStock(storeId: "${a.storeId}", filter: { locationId: "${target.locationId}" }) { total } }`,
   productStock: () =>

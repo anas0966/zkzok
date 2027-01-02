@@ -89,7 +89,7 @@ export default function StoresScreen(): React.JSX.Element {
   const choose = async (storeId: string): Promise<void> => {
     await saveChosenStoreId(storeId);
     queryClient.setQueryData(SESSION_KEYS.chosenStore, storeId);
-    router.replace('/store');
+    router.replace('/home');
   };
   return (
     <Screen>

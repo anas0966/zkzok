@@ -2,7 +2,21 @@
 
 # Module `mobile`
 
-44 functions · calls into: graphql, i18n
+69 functions · calls into: graphql, i18n, permissions
+
+### `ActiveStoreProvider`
+
+Hands the store down to the tabs.
+
+```ts
+ActiveStoreProvider({ store, children, }: ActiveStoreProviderProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/stores/active-store.tsx:23`
+- **Param `props`:** The store and the tabs.
+- **Returns:** The provider.
+- **Calls:** —
+- **Called by:** —
 
 ### `applyLayoutDirection`
 
@@ -64,6 +78,21 @@ AuthFormScreen({ title, description, error, children, }: AuthFormScreenProps): R
 - **Called by:** —
 - **See:** `ErrorNotice` — the error.
 
+### `BarChart`
+
+Renders the bars, oldest first (mirrored in Arabic with the layout).
+
+```ts
+BarChart({ values, label }: BarChartProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/bar-chart.tsx:28`
+- **Param `props`:** The values and their description.
+- **Returns:** The chart.
+- **Calls:** [`mobile.calculateBarHeights`](mobile.md#calculatebarheights), [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+- **See:** `calculateBarHeights` — the heights.
+
 ### `buildAdminUrl`
 
 Gives the address of a web admin page, for what the phone leaves to it.
@@ -76,7 +105,7 @@ buildAdminUrl(path: string): string
 - **Param `path`:** The page, e.g. `/sign-up`.
 - **Returns:** The full address.
 - **Calls:** —
-- **Called by:** [`mobile.SignInScreen`](mobile.md#signinscreen), [`mobile.StoresScreen`](mobile.md#storesscreen)
+- **Called by:** [`mobile.MoreScreen`](mobile.md#morescreen), [`mobile.SignInScreen`](mobile.md#signinscreen), [`mobile.StoresScreen`](mobile.md#storesscreen)
 
 ### `buildTextStyle`
 
@@ -86,13 +115,73 @@ Builds a Figma text style for a language.
 buildTextStyle(name: TextStyleName, locale: SupportedLocale): TextStyle
 ```
 
-- **File:** `apps/mobile/src/theme/theme.tsx:76`
+- **File:** `apps/mobile/src/theme/theme.tsx:78`
 - **Param `name`:** The text style.
 - **Param `locale`:** The interface language.
 - **Returns:** React Native text style values.
 - **Calls:** [`mobile.convertTokenTextStyle`](mobile.md#converttokentextstyle)
 - **Called by:** [`mobile.ThemeProvider`](mobile.md#themeprovider)
 - **See:** `convertTokenTextStyle` — the conversion of the values `pnpm tokens` generates.
+
+### `calculateAverageOrder`
+
+Works out the average order, in minor units.
+
+```ts
+calculateAverageOrder(sales: number, orders: number): number
+```
+
+- **File:** `apps/mobile/src/home/home-figures.ts:84`
+- **Param `sales`:** Net sales.
+- **Param `orders`:** How many orders.
+- **Returns:** The average, rounded, or 0 without orders.
+- **Calls:** —
+- **Called by:** —
+
+### `calculateBarHeights`
+
+Scales the chart's bars to the tallest one.
+
+```ts
+calculateBarHeights(series: readonly number[]): readonly number[]
+```
+
+- **File:** `apps/mobile/src/home/home-figures.ts:125`
+- **Param `series`:** The sales per bar.
+- **Returns:** Each bar's height from 0 to 1 (all 0 when nothing sold).
+- **Calls:** —
+- **Called by:** [`mobile.BarChart`](mobile.md#barchart)
+
+### `calculateChange`
+
+Works out the change from the period before, in whole percent.
+
+```ts
+calculateChange(current: number, previous: number): number | null
+```
+
+- **File:** `apps/mobile/src/home/home-figures.ts:72`
+- **Param `current`:** This period's value.
+- **Param `previous`:** The period before's.
+- **Returns:** The change, or `null` when there was nothing before to compare with.
+- **Calls:** —
+- **Called by:** —
+
+### `canViewStoreArea`
+
+Tells whether the person may see an area of a store, by their role there (the server refuses the same; the screen leaves out what it would refuse).
+
+```ts
+canViewStoreArea(store: SwitcherStore, area: PermissionArea): boolean
+```
+
+- **File:** `apps/mobile/src/stores/my-stores.ts:77`
+- **Param `store`:** The store, with the person's grants in it.
+- **Param `area`:** The area, e.g. `orders`.
+- **Returns:** True with at least view.
+- **Calls:** [`permissions.hasAccess`](permissions.md#hasaccess)
+- **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen), [`mobile.useStoreLowStock`](mobile.md#usestorelowstock), [`mobile.useStoreOrderWork`](mobile.md#usestoreorderwork), [`mobile.useStoreSales`](mobile.md#usestoresales)
+- **See:** `hasAccess` — the rule, shared with the server.
 
 ### `clearChosenStore`
 
@@ -105,7 +194,7 @@ clearChosenStore(): Promise<void>
 - **File:** `apps/mobile/src/stores/chosen-store.ts:34`
 - **Returns:** Resolves once forgotten.
 - **Calls:** [`mobile.deleteDeviceValue`](mobile.md#deletedevicevalue)
-- **Called by:** [`mobile.StoreScreen`](mobile.md#storescreen), [`mobile.usePhoneSignOut`](mobile.md#usephonesignout)
+- **Called by:** [`mobile.StoreTabsLayout`](mobile.md#storetabslayout), [`mobile.usePhoneSignOut`](mobile.md#usephonesignout)
 
 ### `convertTokenTextStyle`
 
@@ -115,11 +204,11 @@ Turns a text style's token values into React Native values for a language: the s
 convertTokenTextStyle(style: TokenTextStyle, locale: SupportedLocale): TextStyle
 ```
 
-- **File:** `apps/mobile/src/theme/theme.tsx:57`
+- **File:** `apps/mobile/src/theme/theme.tsx:58`
 - **Param `style`:** The style's token values.
 - **Param `locale`:** The interface language.
 - **Returns:** React Native text style values.
-- **Calls:** —
+- **Calls:** [`mobile.readFontFamily`](mobile.md#readfontfamily)
 - **Called by:** [`mobile.buildTextStyle`](mobile.md#buildtextstyle)
 - **See:** `buildTextStyle` — the same for a style by name.
 
@@ -158,7 +247,7 @@ Tells how a store stands: locked (subscription or trial ended), in its trial wit
 describeStoreStanding(store: SwitcherStore, now: Date): StoreStanding
 ```
 
-- **File:** `apps/mobile/src/stores/my-stores.ts:45`
+- **File:** `apps/mobile/src/stores/my-stores.ts:49`
 - **Param `store`:** The store.
 - **Param `now`:** The current time.
 - **Returns:** Its standing.
@@ -188,11 +277,55 @@ Gives the store's address as the switcher writes it, without the scheme.
 formatStoreAddress(store: SwitcherStore): string
 ```
 
-- **File:** `apps/mobile/src/stores/my-stores.ts:60`
+- **File:** `apps/mobile/src/stores/my-stores.ts:64`
 - **Param `store`:** The store.
 - **Returns:** E.g. `urbanthreads.com`.
 - **Calls:** —
 - **Called by:** —
+
+### `HomeScreen`
+
+The store's home.
+
+```ts
+HomeScreen(): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/app/(store)/home.tsx:302`
+- **Returns:** The screen.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.canViewStoreArea`](mobile.md#canviewstorearea), [`mobile.listAttentionItems`](mobile.md#listattentionitems), [`mobile.readGreetingTime`](mobile.md#readgreetingtime), [`mobile.readNameInitials`](mobile.md#readnameinitials), [`mobile.useActiveStore`](mobile.md#useactivestore), [`mobile.usePhoneUser`](mobile.md#usephoneuser), [`mobile.useStoreLowStock`](mobile.md#usestorelowstock), [`mobile.useStoreOrderWork`](mobile.md#usestoreorderwork), [`mobile.useStoreSales`](mobile.md#usestoresales), [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+- **See:** `useStoreSales` — the figures.
+- **See:** `listAttentionItems` — what waits.
+
+### `IconTile`
+
+Renders the muted square behind a row's icon or initials.
+
+```ts
+IconTile({ children }: IconTileProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/card.tsx:114`
+- **Param `props`:** The icon.
+- **Returns:** The tile.
+- **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+
+### `listAttentionItems`
+
+Lists what waits for the merchant, the most pressing first, leaving out what is at zero or what the person may not see (`undefined`).
+
+```ts
+listAttentionItems(orders: OrderWork | undefined, stock: LowStock | undefined): readonly AttentionItem[]
+```
+
+- **File:** `apps/mobile/src/home/home-figures.ts:143`
+- **Param `orders`:** The orders' counts and returns, when the person sees orders.
+- **Param `stock`:** The low stock, when the person sees products.
+- **Returns:** The items.
+- **Calls:** —
+- **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen)
 
 ### `listOpenStores`
 
@@ -202,11 +335,25 @@ Keeps the stores the switcher offers: every store but the archived ones, in the 
 listOpenStores(stores: readonly SwitcherStore[]): readonly SwitcherStore[]
 ```
 
-- **File:** `apps/mobile/src/stores/my-stores.ts:33`
+- **File:** `apps/mobile/src/stores/my-stores.ts:37`
 - **Param `stores`:** The person's stores.
 - **Returns:** The open stores.
 - **Calls:** —
 - **Called by:** [`mobile.useMyStores`](mobile.md#usemystores)
+
+### `ListRow`
+
+Renders a row: a lead, a title with its detail, and what follows.
+
+```ts
+ListRow({ title, detail, lead, trailing, onPress, divided = false, }: ListRowProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/card.tsx:61`
+- **Param `props`:** The row's parts.
+- **Returns:** The row.
+- **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
 
 ### `LoadingScreen`
 
@@ -218,6 +365,33 @@ LoadingScreen(): React.JSX.Element
 
 - **File:** `apps/mobile/src/components/loading-screen.tsx:13`
 - **Returns:** The screen.
+- **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+
+### `MoreScreen`
+
+The More tab.
+
+```ts
+MoreScreen(): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/app/(store)/more.tsx:45`
+- **Returns:** The screen.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.buildAdminUrl`](mobile.md#buildadminurl), [`mobile.readNameInitials`](mobile.md#readnameinitials), [`mobile.useActiveStore`](mobile.md#useactivestore), [`mobile.useMyStores`](mobile.md#usemystores), [`mobile.usePhoneSignOut`](mobile.md#usephonesignout), [`mobile.usePhoneUser`](mobile.md#usephoneuser), [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+
+### `PhoneBadge`
+
+Renders a small label: a count, a status or a change.
+
+```ts
+PhoneBadge({ label, tone = 'neutral' }: PhoneBadgeProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/card.tsx:155`
+- **Param `props`:** The label and its tone.
+- **Returns:** The badge.
 - **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
 - **Called by:** —
 
@@ -235,6 +409,20 @@ PhoneButton({ label, onPress, variant = 'primary', busy = false, disabled = fals
 - **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
 - **Called by:** —
 - **See:** `useTheme` — colours and radius.
+
+### `PhoneCard`
+
+Renders a bordered card.
+
+```ts
+PhoneCard({ children, padded = true }: PhoneCardProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/card.tsx:23`
+- **Param `props`:** The content.
+- **Returns:** The card.
+- **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
 
 ### `readApiUrl`
 
@@ -276,6 +464,62 @@ readDeviceValue(key: string): Promise<string | null>
 - **Calls:** —
 - **Called by:** [`mobile.readChosenStoreId`](mobile.md#readchosenstoreid)
 
+### `readFontFamily`
+
+Names the font file a language and weight use; an unknown weight falls back to regular.
+
+```ts
+readFontFamily(locale: SupportedLocale, weight: string): string
+```
+
+- **File:** `apps/mobile/src/theme/fonts.ts:50`
+- **Param `locale`:** The language shown.
+- **Param `weight`:** The text style's weight.
+- **Returns:** The family name, e.g. `NotoSansArabic_600SemiBold`.
+- **Calls:** —
+- **Called by:** [`mobile.convertTokenTextStyle`](mobile.md#converttokentextstyle)
+
+### `readGreetingTime`
+
+Picks the greeting by the phone's hour: morning until noon, afternoon until six, then evening.
+
+```ts
+readGreetingTime(now: Date): GreetingTime
+```
+
+- **File:** `apps/mobile/src/home/home-figures.ts:59`
+- **Param `now`:** The phone's time.
+- **Returns:** The part of the day.
+- **Calls:** —
+- **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen)
+
+### `readNameInitials`
+
+Takes a name's initials for a badge (a store, a person): the first letters of its first two words.
+
+```ts
+readNameInitials(name: string): string
+```
+
+- **File:** `apps/mobile/src/home/home-figures.ts:168`
+- **Param `name`:** The name.
+- **Returns:** One or two letters, upper case.
+- **Calls:** —
+- **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen), [`mobile.MoreScreen`](mobile.md#morescreen)
+
+### `readPhoneTimeZone`
+
+Finds the phone's time zone, for "today".
+
+```ts
+readPhoneTimeZone(): string
+```
+
+- **File:** `apps/mobile/src/home/home-figures.ts:183`
+- **Returns:** An IANA time zone, UTC when the phone does not say.
+- **Calls:** —
+- **Called by:** [`mobile.useStoreSales`](mobile.md#usestoresales)
+
 ### `readSessionCookie`
 
 Gives the session cookie to send with a request outside the identity client (GraphQL).
@@ -308,17 +552,17 @@ readSignedInUser(): Promise<PhoneUser | null>
 Runs one GraphQL operation and returns its data, typed from the document. A phone sends its session in the `cookie` header (no browser origin, so the API's forgery check does not apply); the web build lets the browser send its cookie.
 
 ```ts
-requestPhoneGraphql(operation: D, locale: SupportedLocale, variables: VariablesOf<D> = {} as VariablesOf<D>): Promise<ResultOf<D>>
+requestPhoneGraphql(operation: TadaDocumentNode<T, V>, locale: SupportedLocale, ...[variables]: Record<string, never> extends V ? [V?] : [V]): Promise<T>
 ```
 
-- **File:** `apps/mobile/src/api/graphql-client.ts:31`
+- **File:** `apps/mobile/src/api/graphql-client.ts:25`
 - **Param `operation`:** The operation, from `parseGraphql`.
 - **Param `locale`:** The app's language, for the server's messages.
 - **Param `variables`:** Its variables.
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** [`graphql.readGraphqlAnswer`](graphql.md#readgraphqlanswer), [`graphql.readGraphqlText`](graphql.md#readgraphqltext), [`mobile.readApiUrl`](mobile.md#readapiurl), [`mobile.readSessionCookie`](mobile.md#readsessioncookie)
-- **Called by:** [`mobile.useMyStores`](mobile.md#usemystores)
+- **Called by:** [`mobile.useMyStores`](mobile.md#usemystores), [`mobile.useStoreLowStock`](mobile.md#usestorelowstock), [`mobile.useStoreOrderWork`](mobile.md#usestoreorderwork), [`mobile.useStoreSales`](mobile.md#usestoresales)
 - **See:** `readGraphqlAnswer` — reads the answer.
 
 ### `resolveDeviceLocale`
@@ -337,15 +581,15 @@ resolveDeviceLocale(): SupportedLocale
 
 ### `RootLayout`
 
-Starts the app in the phone's language, with the layout mirrored for Arabic.
+Starts the app in the phone's language, with the layout mirrored for Arabic, once the design's fonts are loaded.
 
 ```ts
 RootLayout(): React.JSX.Element
 ```
 
-- **File:** `apps/mobile/src/app/_layout.tsx:19`
+- **File:** `apps/mobile/src/app/_layout.tsx:21`
 - **Returns:** The root layout.
-- **Calls:** [`mobile.applyLayoutDirection`](mobile.md#applylayoutdirection), [`mobile.resolveDeviceLocale`](mobile.md#resolvedevicelocale)
+- **Calls:** [`mobile.applyLayoutDirection`](mobile.md#applylayoutdirection), [`mobile.resolveDeviceLocale`](mobile.md#resolvedevicelocale), [`mobile.useAppFonts`](mobile.md#useappfonts)
 - **Called by:** —
 - **See:** `AppProviders` — the providers.
 
@@ -368,15 +612,29 @@ saveChosenStoreId(storeId: string): Promise<void>
 Frames a screen: the background colour edge to edge, the content clear of the notch and the home indicator, with the design's 16-pixel margin and gap.
 
 ```ts
-Screen({ children }: ScreenProps): React.JSX.Element
+Screen({ children, refresh }: ScreenProps): React.JSX.Element
 ```
 
-- **File:** `apps/mobile/src/components/screen.tsx:24`
-- **Param `props`:** The content.
+- **File:** `apps/mobile/src/components/screen.tsx:26`
+- **Param `props`:** The content, and pull to refresh when the screen has it.
 - **Returns:** The screen.
 - **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
 - **Called by:** —
 - **See:** `useTheme` — colours and spacing.
+
+### `SegmentedControl`
+
+Renders the options side by side; the chosen one is raised. Screen readers hear tabs.
+
+```ts
+SegmentedControl({ options, value, onChange, }: SegmentedControlProps<Value>): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/segmented-control.tsx:23`
+- **Param `props`:** The options and the choice.
+- **Returns:** The control.
+- **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
 
 ### `SignInScreen`
 
@@ -422,6 +680,22 @@ signOutOfPhone(): Promise<void>
 - **Calls:** [`mobile.deleteDeviceValue`](mobile.md#deletedevicevalue)
 - **Called by:** [`mobile.usePhoneSignOut`](mobile.md#usephonesignout)
 
+### `splitSalesFigures`
+
+Splits the sales into the store's currency, shown in the cards and the chart, and the other currencies, listed under them (no exchange rates exist to add them up).
+
+```ts
+splitSalesFigures(figures: readonly SalesFigure[], currency: string | null, bars: number): { readonly main: SalesFigure; readonly others: readonly SalesFigure[] }
+```
+
+- **File:** `apps/mobile/src/home/home-figures.ts:97`
+- **Param `figures`:** The sales per currency.
+- **Param `currency`:** The store's default currency, if set.
+- **Param `bars`:** How many bars the period's chart has, for a store with no sales yet.
+- **Returns:** The main figure (zeros when none) and the others with sales.
+- **Calls:** —
+- **Called by:** —
+
 ### `StartScreen`
 
 Sends the person where they belong.
@@ -433,19 +707,6 @@ StartScreen(): React.JSX.Element
 - **File:** `apps/mobile/src/app/index.tsx:20`
 - **Returns:** A redirect, or the wait or the failure to reach the server.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.useChosenStoreId`](mobile.md#usechosenstoreid), [`mobile.usePhoneUser`](mobile.md#usephoneuser)
-- **Called by:** —
-
-### `StoreScreen`
-
-The store screen.
-
-```ts
-StoreScreen(): React.JSX.Element
-```
-
-- **File:** `apps/mobile/src/app/store.tsx:23`
-- **Returns:** The screen, or the switcher when the store is not the person's.
-- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.clearChosenStore`](mobile.md#clearchosenstore), [`mobile.useChosenStoreId`](mobile.md#usechosenstoreid), [`mobile.useMyStores`](mobile.md#usemystores), [`mobile.usePhoneSignOut`](mobile.md#usephonesignout)
 - **Called by:** —
 
 ### `StoresScreen`
@@ -461,6 +722,20 @@ StoresScreen(): React.JSX.Element
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.buildAdminUrl`](mobile.md#buildadminurl), [`mobile.saveChosenStoreId`](mobile.md#savechosenstoreid), [`mobile.useMyStores`](mobile.md#usemystores), [`mobile.usePhoneSignOut`](mobile.md#usephonesignout)
 - **Called by:** —
 - **See:** `useMyStores` — the stores.
+
+### `StoreTabsLayout`
+
+Shows the tabs of the chosen store.
+
+```ts
+StoreTabsLayout(): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/app/(store)/_layout.tsx:27`
+- **Returns:** The tabs, a wait, an error with a retry, or the switcher.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.clearChosenStore`](mobile.md#clearchosenstore), [`mobile.useCurrentStore`](mobile.md#usecurrentstore), [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+- **See:** `useCurrentStore` — which store.
 
 ### `TextField`
 
@@ -499,7 +774,7 @@ Provides the theme: the phone's light or dark setting and the language from `I18
 ThemeProvider({ scheme, children }: ThemeProviderProps): React.JSX.Element
 ```
 
-- **File:** `apps/mobile/src/theme/theme.tsx:99`
+- **File:** `apps/mobile/src/theme/theme.tsx:101`
 - **Param `props`:** The optional fixed scheme and the app.
 - **Returns:** The provider.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.buildTextStyle`](mobile.md#buildtextstyle)
@@ -520,6 +795,33 @@ TwoFactorScreen(): React.JSX.Element
 - **Called by:** —
 - **See:** `verifySecondFactor` — the request.
 
+### `useActiveStore`
+
+Reads the store the tabs show.
+
+```ts
+useActiveStore(): SwitcherStore
+```
+
+- **File:** `apps/mobile/src/stores/active-store.tsx:36`
+- **Returns:** The store.
+- **Throws:** Error outside the tabs.
+- **Calls:** —
+- **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen), [`mobile.MoreScreen`](mobile.md#morescreen)
+
+### `useAppFonts`
+
+Loads the design's fonts. A file that fails to load leaves the phone's own font in its place, so the app still opens.
+
+```ts
+useAppFonts(): boolean
+```
+
+- **File:** `apps/mobile/src/theme/fonts.ts:61`
+- **Returns:** True once the fonts are ready, or failed.
+- **Calls:** —
+- **Called by:** [`mobile.RootLayout`](mobile.md#rootlayout)
+
 ### `useChosenStoreId`
 
 Reads the store the app opens in.
@@ -531,8 +833,22 @@ useChosenStoreId(): UseQueryResult<string | null>
 - **File:** `apps/mobile/src/auth/use-phone-session.ts:35`
 - **Returns:** The query; `data` is `null` when none was chosen.
 - **Calls:** —
-- **Called by:** [`mobile.StartScreen`](mobile.md#startscreen), [`mobile.StoreScreen`](mobile.md#storescreen)
+- **Called by:** [`mobile.StartScreen`](mobile.md#startscreen), [`mobile.useCurrentStore`](mobile.md#usecurrentstore)
 - **See:** `readChosenStoreId` — the kept choice.
+
+### `useCurrentStore`
+
+Finds the chosen store among the person's stores: still loading, failed to load, gone (no longer theirs, or none chosen), or ready.
+
+```ts
+useCurrentStore(): CurrentStore
+```
+
+- **File:** `apps/mobile/src/stores/use-my-stores.ts:42`
+- **Returns:** The current store.
+- **Calls:** [`mobile.useChosenStoreId`](mobile.md#usechosenstoreid), [`mobile.useMyStores`](mobile.md#usemystores)
+- **Called by:** [`mobile.StoreTabsLayout`](mobile.md#storetabslayout)
+- **See:** `useChosenStoreId` — the choice kept on the phone.
 
 ### `useMyStores`
 
@@ -542,10 +858,10 @@ Reads the person's open stores (archived ones left out).
 useMyStores(): UseQueryResult<readonly SwitcherStore[]>
 ```
 
-- **File:** `apps/mobile/src/stores/use-my-stores.ts:19`
+- **File:** `apps/mobile/src/stores/use-my-stores.ts:20`
 - **Returns:** The query.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.listOpenStores`](mobile.md#listopenstores), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
-- **Called by:** [`mobile.StoreScreen`](mobile.md#storescreen), [`mobile.StoresScreen`](mobile.md#storesscreen)
+- **Called by:** [`mobile.MoreScreen`](mobile.md#morescreen), [`mobile.StoresScreen`](mobile.md#storesscreen), [`mobile.useCurrentStore`](mobile.md#usecurrentstore)
 - **See:** `listOpenStores` — which stores are offered.
 
 ### `usePhoneSignOut`
@@ -559,7 +875,7 @@ usePhoneSignOut(): UseMutationResult<void, Error, void>
 - **File:** `apps/mobile/src/auth/use-phone-session.ts:65`
 - **Returns:** The mutation; `mutate()` signs out.
 - **Calls:** [`mobile.clearChosenStore`](mobile.md#clearchosenstore), [`mobile.signOutOfPhone`](mobile.md#signoutofphone)
-- **Called by:** [`mobile.StoreScreen`](mobile.md#storescreen), [`mobile.StoresScreen`](mobile.md#storesscreen)
+- **Called by:** [`mobile.MoreScreen`](mobile.md#morescreen), [`mobile.StoresScreen`](mobile.md#storesscreen)
 - **See:** `signOutOfPhone` — ends the session.
 
 ### `usePhoneUser`
@@ -573,7 +889,7 @@ usePhoneUser(): UseQueryResult<PhoneUser | null>
 - **File:** `apps/mobile/src/auth/use-phone-session.ts:25`
 - **Returns:** The query; `data` is `null` when signed out.
 - **Calls:** —
-- **Called by:** [`mobile.StartScreen`](mobile.md#startscreen)
+- **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen), [`mobile.MoreScreen`](mobile.md#morescreen), [`mobile.StartScreen`](mobile.md#startscreen)
 - **See:** `readSignedInUser` — the request.
 
 ### `useRefreshSession`
@@ -590,6 +906,51 @@ useRefreshSession(): () => Promise<void>
 - **Called by:** [`mobile.SignInScreen`](mobile.md#signinscreen), [`mobile.TwoFactorScreen`](mobile.md#twofactorscreen)
 - **See:** `readSignedInUser` — the request.
 
+### `useStoreLowStock`
+
+Reads the store's low stock (products: view).
+
+```ts
+useStoreLowStock(store: SwitcherStore): UseQueryResult<LowStock>
+```
+
+- **File:** `apps/mobile/src/home/use-store-home.ts:96`
+- **Param `store`:** The store.
+- **Returns:** The query; idle without the permission.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.canViewStoreArea`](mobile.md#canviewstorearea), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
+- **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen)
+- **See:** `countStoreLowStock` — the server's read.
+
+### `useStoreOrderWork`
+
+Reads the orders and returns that wait, and the latest orders (orders: view).
+
+```ts
+useStoreOrderWork(store: SwitcherStore): UseQueryResult<OrderWork>
+```
+
+- **File:** `apps/mobile/src/home/use-store-home.ts:80`
+- **Param `store`:** The store.
+- **Returns:** The query; idle without the permission.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.canViewStoreArea`](mobile.md#canviewstorearea), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
+- **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen)
+
+### `useStoreSales`
+
+Reads the store's sales for a period, in the phone's time zone (orders: view).
+
+```ts
+useStoreSales(store: SwitcherStore, period: HomePeriod): UseQueryResult<readonly SalesFigure[]>
+```
+
+- **File:** `apps/mobile/src/home/use-store-home.ts:55`
+- **Param `store`:** The store.
+- **Param `period`:** The period chosen.
+- **Returns:** The query; idle without the permission.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.canViewStoreArea`](mobile.md#canviewstorearea), [`mobile.readPhoneTimeZone`](mobile.md#readphonetimezone), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
+- **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen)
+- **See:** `readStoreSales` — the server's read.
+
 ### `useTheme`
 
 Reads the theme.
@@ -598,11 +959,11 @@ Reads the theme.
 useTheme(): Theme
 ```
 
-- **File:** `apps/mobile/src/theme/theme.tsx:122`
+- **File:** `apps/mobile/src/theme/theme.tsx:124`
 - **Returns:** The theme of the nearest `ThemeProvider`.
 - **Throws:** Error when there is none above.
 - **Calls:** —
-- **Called by:** [`mobile.AppText`](mobile.md#apptext), [`mobile.ErrorNotice`](mobile.md#errornotice), [`mobile.LoadingScreen`](mobile.md#loadingscreen), [`mobile.PhoneButton`](mobile.md#phonebutton), [`mobile.Screen`](mobile.md#screen), [`mobile.TextField`](mobile.md#textfield)
+- **Called by:** [`mobile.AppText`](mobile.md#apptext), [`mobile.BarChart`](mobile.md#barchart), [`mobile.ErrorNotice`](mobile.md#errornotice), [`mobile.HomeScreen`](mobile.md#homescreen), [`mobile.IconTile`](mobile.md#icontile), [`mobile.ListRow`](mobile.md#listrow), [`mobile.LoadingScreen`](mobile.md#loadingscreen), [`mobile.MoreScreen`](mobile.md#morescreen), [`mobile.PhoneBadge`](mobile.md#phonebadge), [`mobile.PhoneButton`](mobile.md#phonebutton), [`mobile.PhoneCard`](mobile.md#phonecard), [`mobile.Screen`](mobile.md#screen), [`mobile.SegmentedControl`](mobile.md#segmentedcontrol), [`mobile.StoreTabsLayout`](mobile.md#storetabslayout), [`mobile.TextField`](mobile.md#textfield)
 
 ### `verifySecondFactor`
 

@@ -16,6 +16,7 @@ const TRANSFORMED = [
   'intl-messageformat',
   '@formatjs',
   'standard-navigation',
+  'react-native-svg',
 ];
 
 module.exports = {
@@ -29,6 +30,10 @@ module.exports = {
   moduleNameMapper: {
     '^react$': '<rootDir>/node_modules/react',
     '^react/(.*)$': '<rootDir>/node_modules/react/$1',
+    // The icons' "react-native" export is an ES module Jest cannot load; its CommonJS build is
+    // the same icons.
+    '^lucide-react-native$':
+      '<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js',
   },
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/theme/tokens.ts'],
   coverageThreshold: { global: { lines: 80, functions: 80, branches: 80, statements: 80 } },

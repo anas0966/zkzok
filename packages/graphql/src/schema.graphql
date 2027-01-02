@@ -2527,6 +2527,11 @@ type Query {
   """Screen 44: a store’s locations in priority order."""
   storeLocations(storeId: ID!): [StoreLocation!]!
 
+  """
+  Screen 213: the store’s low or out-of-stock variants, and where most are.
+  """
+  storeLowStock(storeId: ID!): StoreLowStock!
+
   """A customer message’s email for a sample order, with the texts given."""
   storeMessagePreview(locale: MessageLocale!, message: CustomerMessage!, storeId: ID!, texts: MessageTextsInput): MessagePreview!
 
@@ -2562,6 +2567,9 @@ type Query {
 
   """A page of the store’s returns in one status (screen 59)."""
   storeReturns(page: Int, status: ReturnStatus, storeId: ID!): ReturnListPage!
+
+  """The store’s sales for a period, per currency (screen 213, P6-03)."""
+  storeSales(period: SalesPeriod!, storeId: ID!, timeZone: String!): [StoreSalesFigure!]!
 
   """The boxes the store ships in, the default first (screen 42)."""
   storeShippingPackages(storeId: ID!): [ShippingPackage!]!
@@ -2768,6 +2776,15 @@ enum RoleTemplate {
   fulfillment
   manager
   support
+}
+
+"""
+Today (since midnight in the merchant’s time zone), or the last 7 or 30 days.
+"""
+enum SalesPeriod {
+  month
+  today
+  week
 }
 
 type SavedBillingCard {
@@ -3198,6 +3215,14 @@ enum StoreLockReason {
   unpaid
 }
 
+"""
+How many of a store’s variants are low or out, and where most are (P6-03).
+"""
+type StoreLowStock {
+  count: Int!
+  locationName: String
+}
+
 input StoreMarketsInput {
   currencies: [Currency!]!
   defaultCurrency: Currency!
@@ -3314,6 +3339,22 @@ type StoreRole {
 input StoreRoleInput {
   roleId: ID!
   storeId: ID!
+}
+
+"""
+One currency’s sales in a period and the same-length period before (P6-03).
+"""
+type StoreSalesFigure {
+  currency: String!
+  orders: Int!
+  previousOrders: Int!
+  previousSales: MinorAmount!
+
+  """Net: totals less refunds."""
+  sales: MinorAmount!
+
+  """Net sales per bar: an hour each for today, a day each otherwise."""
+  series: [MinorAmount!]!
 }
 
 enum StoreStatus {

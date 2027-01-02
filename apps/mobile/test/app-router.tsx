@@ -7,10 +7,12 @@ import { jest } from '@jest/globals';
 import type { SupportedLocale } from '@zkzok/i18n/locales';
 import { getLocales } from 'expo-localization';
 import { renderRouter } from 'expo-router/testing-library';
+import StoreTabsLayout from '../src/app/(store)/_layout.tsx';
+import HomeScreen from '../src/app/(store)/home.tsx';
+import MoreScreen from '../src/app/(store)/more.tsx';
 import RootLayout from '../src/app/_layout.tsx';
 import StartScreen from '../src/app/index.tsx';
 import SignInScreen from '../src/app/sign-in.tsx';
-import StoreScreen from '../src/app/store.tsx';
 import StoresScreen from '../src/app/stores.tsx';
 import TwoFactorScreen from '../src/app/two-factor.tsx';
 
@@ -21,7 +23,9 @@ const ROUTES = {
   'sign-in': SignInScreen,
   'two-factor': TwoFactorScreen,
   stores: StoresScreen,
-  store: StoreScreen,
+  '(store)/_layout': StoreTabsLayout,
+  '(store)/home': HomeScreen,
+  '(store)/more': MoreScreen,
 };
 
 /**

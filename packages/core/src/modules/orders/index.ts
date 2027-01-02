@@ -141,3 +141,12 @@ export {
   type CodShipmentRecord,
   type ShipmentTrackingInput,
 } from './shipments.ts';
+export {
+  SALES_BARS,
+  SALES_PERIODS,
+  buildSalesWindows,
+  readStoreSales,
+  type SalesPeriod,
+  type SalesWindow,
+  type StoreSalesFigure,
+} from './sales.ts';

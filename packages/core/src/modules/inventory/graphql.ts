@@ -49,6 +49,7 @@ import {
   type MovementReason,
 } from './rules.ts';
 import {
+  countStoreLowStock,
   connectInventoryToCatalog,
   listLocationStock,
   listProductStock,
@@ -59,6 +60,7 @@ import {
   type LocationStock,
   type ProductStock,
   type SkuStoreStock,
+  type StoreLowStock,
   type StoreStockLocation,
   type StoreStockPage,
   type VariantStock,
@@ -250,6 +252,14 @@ const LocationSkuStockType = builder.objectRef<LocationSkuStock>('LocationSkuSto
     productTitle: t.exposeString('productTitle'),
     optionValues: t.exposeStringList('optionValues'),
     stores: t.field({ type: [SkuStoreStockType], resolve: (row) => row.stores }),
+  }),
+});
+
+const StoreLowStockType = builder.objectRef<StoreLowStock>('StoreLowStock').implement({
+  description: 'How many of a store’s variants are low or out, and where most are (P6-03).',
+  fields: (t) => ({
+    count: t.exposeInt('count'),
+    locationName: t.exposeString('locationName', { nullable: true }),
   }),
 });
 
@@ -511,6 +521,18 @@ export function registerInventoryGraphql(): void {
           accountId,
           locationId,
         ).catch(rethrowAsGraphqlError);
+      },
+    }),
+    storeLowStock: t.field({
+      type: StoreLowStockType,
+      description: 'Screen 213: the store’s low or out-of-stock variants, and where most are.',
+      authScopes: requireStoreArea('products', 'view'),
+      args: { storeId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId }, context) => {
+        const signedIn = requireViewer(context);
+        return countStoreLowStock(signedIn.database, signedIn.viewer.userId, storeId).catch(
+          rethrowAsGraphqlError,
+        );
       },
     }),
     storeStockLocations: t.field({

@@ -2,12 +2,16 @@
  * The person's stores for the switcher (screen 214, P6-02), and how each one stands.
  * @module mobile
  */
+import { hasAccess, type PermissionArea } from '@zkzok/core/permissions/catalog';
 import { parseGraphql, type ResultOf } from '@zkzok/graphql';
 
 /** The stores the signed-in person works in. */
 export const MY_STORES = parseGraphql(`
   query MobileStores {
-    myStores { id name storefrontUrl country archivedAt trialEndsAt lockReason }
+    myStores {
+      id name storefrontUrl country archivedAt trialEndsAt lockReason defaultCurrency
+      permissions { area level export }
+    }
   }
 `);
 
@@ -59,4 +63,20 @@ export function describeStoreStanding(store: SwitcherStore, now: Date): StoreSta
  */
 export function formatStoreAddress(store: SwitcherStore): string {
   return store.storefrontUrl.replace(/^https?:\/\//u, '').replace(/\/$/u, '');
+}
+
+/**
+ * Tells whether the person may see an area of a store, by their role there (the server
+ * refuses the same; the screen leaves out what it would refuse).
+ *
+ * @param store - The store, with the person's grants in it.
+ * @param area - The area, e.g. `orders`.
+ * @returns True with at least view.
+ * @see hasAccess - the rule, shared with the server.
+ */
+export function canViewStoreArea(store: SwitcherStore, area: PermissionArea): boolean {
+  return hasAccess(
+    store.permissions.find((grant) => grant.area === area),
+    'view',
+  );
 }

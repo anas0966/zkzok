@@ -1,22 +1,13 @@
+import './screen-mocks.ts';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, screen } from '@testing-library/react-native';
 import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
 import { I18nManager } from 'react-native';
 import { MOBILE_CATALOGS } from '../src/i18n/catalog.ts';
+import { answerApi } from './api-mock.ts';
 import { openApp } from './app-router.tsx';
-import type * as FakeAuthModule from './auth-client-mock.ts';
 import { answerWith, fakeAuthClient, refuseWith } from './auth-client-mock.ts';
-
-jest.mock('expo-localization', () => ({ getLocales: jest.fn() }));
-jest.mock('expo-linking', () => ({
-  ...jest.requireActual<object>('expo-linking'),
-  openURL: jest.fn(() => Promise.resolve(true)),
-}));
-jest.mock('../src/auth/auth-client.ts', () => ({
-  AUTH_STORAGE_PREFIX: 'zkzok',
-  authClient: jest.requireActual<typeof FakeAuthModule>('./auth-client-mock.ts').fakeAuthClient,
-}));
 
 const en = MOBILE_CATALOGS.en;
 const ar = MOBILE_CATALOGS.ar;
@@ -31,6 +22,11 @@ const STORES = [
     archivedAt: null,
     trialEndsAt: null,
     lockReason: null,
+    defaultCurrency: 'JOD',
+    permissions: [
+      { area: 'orders', level: 'edit', export: true },
+      { area: 'products', level: 'edit', export: true },
+    ],
   },
   {
     id: 's2',
@@ -40,6 +36,11 @@ const STORES = [
     archivedAt: null,
     trialEndsAt: TRIAL_END,
     lockReason: null,
+    defaultCurrency: 'JOD',
+    permissions: [
+      { area: 'orders', level: 'edit', export: true },
+      { area: 'products', level: 'edit', export: true },
+    ],
   },
   {
     id: 's3',
@@ -49,6 +50,11 @@ const STORES = [
     archivedAt: null,
     trialEndsAt: null,
     lockReason: 'unpaid',
+    defaultCurrency: 'JOD',
+    permissions: [
+      { area: 'orders', level: 'edit', export: true },
+      { area: 'products', level: 'edit', export: true },
+    ],
   },
   {
     id: 's4',
@@ -58,21 +64,44 @@ const STORES = [
     archivedAt: '2026-01-01T00:00:00Z',
     trialEndsAt: null,
     lockReason: null,
+    defaultCurrency: 'JOD',
+    permissions: [
+      { area: 'orders', level: 'edit', export: true },
+      { area: 'products', level: 'edit', export: true },
+    ],
   },
 ];
 
+/** A store's home with nothing sold and nothing waiting. */
+const QUIET_HOME = {
+  MobileStoreSales: { storeSales: [] },
+  MobileStoreOrderWork: {
+    storeOrders: { counts: { toConfirm: 0, unpaid: 0, unfulfilled: 0 }, items: [] },
+    storeReturns: { counts: { requested: 0 } },
+  },
+  MobileStoreLowStock: { storeLowStock: { count: 0, locationName: null } },
+};
+
 /**
- * Answers every GraphQL request with the stores, or fails the way asked.
+ * Answers every GraphQL request with the stores and a quiet home, or fails the way asked.
  *
  * @param stores - The person's stores, or an error to throw.
  */
 function answerStores(stores: readonly unknown[] | Error): void {
-  globalThis.fetch = jest.fn<typeof fetch>(() =>
-    stores instanceof Error
-      ? Promise.reject(stores)
-      : // eslint-disable-next-line id-denylist -- `data` is the GraphQL response field's name.
-        Promise.resolve(Response.json({ data: { myStores: stores } })),
-  );
+  answerApi({
+    ...QUIET_HOME,
+    MobileStores: stores instanceof Error ? stores : { myStores: stores },
+  });
+}
+
+/**
+ * Finds the home's store button, named by the store.
+ *
+ * @param store - The store's name.
+ * @returns The button.
+ */
+async function findStoreSwitch(store: string): Promise<ReturnType<typeof screen.getByRole>> {
+  return screen.findByRole('button', { name: new RegExp(`${store}$`, 'u') });
 }
 
 beforeEach(async () => {
@@ -111,10 +140,14 @@ describe('signing in on the phone', () => {
     expect(screen.queryByText('Old Shop')).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: /Urban Threads/u }));
-    expect(await screen.findByRole('header', { name: 'Urban Threads' })).toBeOnTheScreen();
+    expect(await findStoreSwitch('Urban Threads')).toBeOnTheScreen();
+    expect(view).toHavePathname('/home');
     expect(await SecureStore.getItemAsync('zkzok.storeId')).toBe('s1');
 
-    await fireEvent.press(screen.getByRole('button', { name: en['mobile.session.signOut'] }));
+    await fireEvent.press(screen.getByText(en['mobile.tabs.more']));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: en['mobile.session.signOut'] }),
+    );
     fakeAuthClient.getSession.mockResolvedValue(answerWith(null));
     expect(
       await screen.findByRole('header', { name: en['mobile.auth.signIn.title'] }),
@@ -191,8 +224,7 @@ describe('the store switcher', () => {
     fakeAuthClient.getSession.mockResolvedValue(answerWith({ user: USER, session: {} }));
     await SecureStore.setItemAsync('zkzok.storeId', 's2');
     await openApp('/');
-    expect(await screen.findByRole('header', { name: 'Outlet KSA' })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: en['mobile.store.switch'] }));
+    await fireEvent.press(await findStoreSwitch('Outlet KSA'));
     expect(
       await screen.findByRole('header', { name: en['mobile.stores.title'] }),
     ).toBeOnTheScreen();
@@ -201,7 +233,7 @@ describe('the store switcher', () => {
   it('forgets a chosen store that is gone', async () => {
     fakeAuthClient.getSession.mockResolvedValue(answerWith({ user: USER, session: {} }));
     await SecureStore.setItemAsync('zkzok.storeId', 'gone');
-    await openApp('/store');
+    await openApp('/home');
     expect(
       await screen.findByRole('header', { name: en['mobile.stores.title'] }),
     ).toBeOnTheScreen();

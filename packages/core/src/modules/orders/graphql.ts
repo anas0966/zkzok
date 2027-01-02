@@ -32,6 +32,7 @@ import {
   type StoreOrderFulfillment,
   type UnpaidOrderTotal,
 } from './admin.ts';
+import { SALES_PERIODS, readStoreSales, type StoreSalesFigure } from './sales.ts';
 import { readStoreOrderUsage, type StoreOrderUsage } from './limits.ts';
 import {
   createOrderFulfillment,
@@ -401,6 +402,27 @@ const UnpaidOrderTotalType = builder.objectRef<UnpaidOrderTotal>('UnpaidOrderTot
   }),
 });
 
+const SalesPeriodEnum = builder.enumType('SalesPeriod', {
+  description: 'Today (since midnight in the merchant’s time zone), or the last 7 or 30 days.',
+  values: SALES_PERIODS,
+});
+
+const StoreSalesFigureType = builder.objectRef<StoreSalesFigure>('StoreSalesFigure').implement({
+  description: 'One currency’s sales in a period and the same-length period before (P6-03).',
+  fields: (t) => ({
+    currency: t.exposeString('currency'),
+    orders: t.exposeInt('orders'),
+    sales: t.expose('sales', { type: 'MinorAmount', description: 'Net: totals less refunds.' }),
+    previousOrders: t.exposeInt('previousOrders'),
+    previousSales: t.expose('previousSales', { type: 'MinorAmount' }),
+    series: t.field({
+      type: ['MinorAmount'],
+      description: 'Net sales per bar: an hour each for today, a day each otherwise.',
+      resolve: (figure) => figure.series,
+    }),
+  }),
+});
+
 /**
  * Adds the orders' queries and mutations to the schema.
  *
@@ -468,6 +490,24 @@ export function registerOrdersGraphql(): typeof StoreOrderType {
           ...(input?.page ? { page: input.page } : {}),
           ...(input?.pageSize ? { pageSize: input.pageSize } : {}),
         }).catch(rethrowAsGraphqlError),
+    }),
+    storeSales: t.field({
+      type: [StoreSalesFigureType],
+      description: 'The store’s sales for a period, per currency (screen 213, P6-03).',
+      authScopes: readScope,
+      args: {
+        storeId: t.arg.id({ required: true }),
+        period: t.arg({ type: SalesPeriodEnum, required: true }),
+        timeZone: t.arg.string({ required: true }),
+      },
+      resolve: (_root, { storeId, period, timeZone }, context) =>
+        readStoreSales(
+          context.database,
+          requireViewer(context).viewer.userId,
+          storeId,
+          period,
+          timeZone,
+        ).catch(rethrowAsGraphqlError),
     }),
     unpaidOrderTotals: t.field({
       type: [UnpaidOrderTotalType],

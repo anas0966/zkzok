@@ -56,7 +56,7 @@ async function createStoreFor(request: APIRequestContext, name: string): Promise
   expect(await created.json()).not.toHaveProperty('errors');
 }
 
-test('signs in, opens a store from the switcher and signs out, in the phone language', async ({
+test('signs in, opens a store’s home from the switcher, and signs out from More, in the phone language', async ({
   page,
   request,
 }, testInfo) => {
@@ -97,10 +97,23 @@ test('signs in, opens a store from the switcher and signs out, in the phone lang
   await expectNoAccessibilityViolations(page, testInfo);
 
   await page.getByRole('button', { name: /Phone Store/u }).click();
-  await expect(page.getByRole('heading', { name: 'Phone Store' })).toBeVisible();
+  // The new store's home: nothing sold, nothing waiting, no orders yet.
+  const storeSwitch = page.getByRole('button', { name: 'Phone Store', exact: true });
+  await expect(storeSwitch).toBeVisible();
+  await expect(page.getByText(text['mobile.home.attention.empty'])).toBeVisible();
+  await expect(page.getByText(text['mobile.home.recent.empty'])).toBeVisible();
+  await page.getByRole('tab', { name: text['mobile.home.period.week'] }).click();
+  await expect(page.getByRole('tab', { name: text['mobile.home.period.week'] })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expectNoAccessibilityViolations(page, testInfo);
   // The choice survives a new start.
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Phone Store' })).toBeVisible();
+  await expect(storeSwitch).toBeVisible();
+  await page.getByText(text['mobile.tabs.more']).click();
+  await expect(page.getByText(/Phone Store.? · /u)).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
 
   await page.getByRole('button', { name: text['mobile.session.signOut'] }).click();
   await expect(title).toBeVisible();

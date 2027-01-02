@@ -31,6 +31,8 @@ function storeWith(fields: Partial<SwitcherStore>): SwitcherStore {
     archivedAt: null,
     trialEndsAt: null,
     lockReason: null,
+    defaultCurrency: 'JOD',
+    permissions: [],
     ...fields,
   };
 }
