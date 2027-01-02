@@ -180,4 +180,28 @@ describe('request log privacy (P1-10)', () => {
       expect(log).not.toContain(secret);
     }
   });
+
+  it('never logs a body, so an app’s keys sent to connect it stay out (P5-15)', async () => {
+    const lines: string[] = [];
+    const app = buildServer({
+      config: { ...config, LOG_LEVEL: 'info' },
+      probes: {},
+      logStream: { write: (line) => lines.push(line) },
+    });
+    const secretKey = 'sk_test_never_in_the_log_4242';
+    await app.inject({
+      method: 'POST',
+      url: '/graphql',
+      headers: { 'content-type': 'application/json' },
+      payload: JSON.stringify({
+        query: 'mutation { connectApp { appId } }',
+        variables: { credentials: [{ name: 'secretKey', value: secretKey }] },
+      }),
+    });
+    await app.close();
+    const log = lines.join('\n');
+    expect(log).toContain('"path":"/graphql"');
+    expect(log).not.toContain(secretKey);
+    expect(log).not.toContain('connectApp');
+  });
 });
