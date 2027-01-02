@@ -2,7 +2,7 @@
 
 # Module `ui`
 
-64 functions · calls into: —
+65 functions · calls into: —
 
 ### `Alert`
 
@@ -406,7 +406,22 @@ mergeClassNames(...inputs: ClassValue[]): string
 - **Param `inputs`:** Class values in increasing priority.
 - **Returns:** One class string.
 - **Calls:** —
-- **Called by:** [`admin.CollectionRulesCard`](admin.md#collectionrulescard), [`admin.InventoryCard`](admin.md#inventorycard), [`admin.MediaCard`](admin.md#mediacard), [`admin.RichTextEditor`](admin.md#richtexteditor), [`admin.SegmentedChoice`](admin.md#segmentedchoice), [`admin.VariantsCard`](admin.md#variantscard), [`admin.VerificationDocumentRow`](admin.md#verificationdocumentrow), [`site.FaqSection`](site.md#faqsection), [`site.SectionHeading`](site.md#sectionheading), [`site.SiteFeaturePage`](site.md#sitefeaturepage), [`site.SiteFeaturesPage`](site.md#sitefeaturespage), [`site.SitePricingPage`](site.md#sitepricingpage), [`ui.Alert`](ui.md#alert), [`ui.Avatar`](ui.md#avatar), [`ui.Badge`](ui.md#badge), [`ui.Button`](ui.md#button), [`ui.Card`](ui.md#card), [`ui.CardContent`](ui.md#cardcontent), [`ui.CardFooter`](ui.md#cardfooter), [`ui.CardHeader`](ui.md#cardheader), [`ui.Checkbox`](ui.md#checkbox), [`ui.CommandDialogContent`](ui.md#commanddialogcontent), [`ui.DialogContent`](ui.md#dialogcontent), [`ui.DropdownMenuContent`](ui.md#dropdownmenucontent), [`ui.DropdownMenuItem`](ui.md#dropdownmenuitem), [`ui.DropdownMenuSeparator`](ui.md#dropdownmenuseparator), [`ui.EmptyState`](ui.md#emptystate), [`ui.FormField`](ui.md#formfield), [`ui.Icon`](ui.md#icon), [`ui.IconButton`](ui.md#iconbutton), [`ui.Input`](ui.md#input), [`ui.Progress`](ui.md#progress), [`ui.Radio`](ui.md#radio), [`ui.RadioGroup`](ui.md#radiogroup), [`ui.SelectContent`](ui.md#selectcontent), [`ui.SelectItem`](ui.md#selectitem), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.SidebarItem`](ui.md#sidebaritem), [`ui.Skeleton`](ui.md#skeleton), [`ui.Switch`](ui.md#switch), [`ui.Table`](ui.md#table), [`ui.TableCell`](ui.md#tablecell), [`ui.TableHead`](ui.md#tablehead), [`ui.TableRow`](ui.md#tablerow), [`ui.TabsContent`](ui.md#tabscontent), [`ui.TabsList`](ui.md#tabslist), [`ui.TabsTrigger`](ui.md#tabstrigger), [`ui.Textarea`](ui.md#textarea), [`ui.Toast`](ui.md#toast), [`ui.Tooltip`](ui.md#tooltip)
+- **Called by:** [`admin.CollectionRulesCard`](admin.md#collectionrulescard), [`admin.InventoryCard`](admin.md#inventorycard), [`admin.MediaCard`](admin.md#mediacard), [`admin.RichTextEditor`](admin.md#richtexteditor), [`admin.SegmentedChoice`](admin.md#segmentedchoice), [`admin.VariantsCard`](admin.md#variantscard), [`admin.VerificationDocumentRow`](admin.md#verificationdocumentrow), [`site.FaqSection`](site.md#faqsection), [`site.SectionHeading`](site.md#sectionheading), [`site.SiteFeaturePage`](site.md#sitefeaturepage), [`site.SiteFeaturesPage`](site.md#sitefeaturespage), [`site.SitePricingPage`](site.md#sitepricingpage), [`ui.Alert`](ui.md#alert), [`ui.Avatar`](ui.md#avatar), [`ui.Badge`](ui.md#badge), [`ui.Button`](ui.md#button), [`ui.Card`](ui.md#card), [`ui.CardContent`](ui.md#cardcontent), [`ui.CardFooter`](ui.md#cardfooter), [`ui.CardHeader`](ui.md#cardheader), [`ui.Checkbox`](ui.md#checkbox), [`ui.CommandDialogContent`](ui.md#commanddialogcontent), [`ui.DialogContent`](ui.md#dialogcontent), [`ui.DropdownMenuContent`](ui.md#dropdownmenucontent), [`ui.DropdownMenuItem`](ui.md#dropdownmenuitem), [`ui.DropdownMenuSeparator`](ui.md#dropdownmenuseparator), [`ui.EmptyState`](ui.md#emptystate), [`ui.FormField`](ui.md#formfield), [`ui.Icon`](ui.md#icon), [`ui.IconButton`](ui.md#iconbutton), [`ui.Input`](ui.md#input), [`ui.NativeSelect`](ui.md#nativeselect), [`ui.Progress`](ui.md#progress), [`ui.Radio`](ui.md#radio), [`ui.RadioGroup`](ui.md#radiogroup), [`ui.SelectContent`](ui.md#selectcontent), [`ui.SelectItem`](ui.md#selectitem), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.SidebarItem`](ui.md#sidebaritem), [`ui.Skeleton`](ui.md#skeleton), [`ui.Switch`](ui.md#switch), [`ui.Table`](ui.md#table), [`ui.TableCell`](ui.md#tablecell), [`ui.TableHead`](ui.md#tablehead), [`ui.TableRow`](ui.md#tablerow), [`ui.TabsContent`](ui.md#tabscontent), [`ui.TabsList`](ui.md#tabslist), [`ui.TabsTrigger`](ui.md#tabstrigger), [`ui.Textarea`](ui.md#textarea), [`ui.Toast`](ui.md#toast), [`ui.Tooltip`](ui.md#tooltip)
+
+### `NativeSelect`
+
+A 36px native dropdown, for pages that work without JavaScript (the platform site's forms, P5-13); with JavaScript, prefer `Select`. Wrap in `FormField` for a label.
+
+```ts
+NativeSelect({ className, ...props }: ComponentProps<'select'>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/input.tsx:74`
+- **Param `props`:** Native select props; the options are its children.
+- **Returns:** The select.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames), [`ui.useFormFieldControl`](ui.md#useformfieldcontrol)
+- **Called by:** —
+- **See:** `FormField` — label, helper and error wiring.
 
 ### `Progress`
 
@@ -878,7 +893,7 @@ useFormFieldControl(): FormFieldControlProps
 - **File:** `packages/ui/src/components/form-field.tsx:38`
 - **Returns:** The control attributes, or an empty object outside a `FormField`.
 - **Calls:** —
-- **Called by:** [`ui.Input`](ui.md#input), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.Textarea`](ui.md#textarea)
+- **Called by:** [`ui.Input`](ui.md#input), [`ui.NativeSelect`](ui.md#nativeselect), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.Textarea`](ui.md#textarea)
 - **See:** `FormField` — provides the values.
 
 ### `useMediaQueryMatch`

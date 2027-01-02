@@ -116,6 +116,13 @@ const API_CONFIG = z.object({
     .default('http://127.0.0.1:3000'),
   /** `From` of every email. */
   MAIL_FROM: z.string().min(3).default('zkzok <no-reply@zkzok.local>'),
+  /** The platform site (P5-13): where its sales forms send visitors back to. */
+  SITE_URL: z
+    .url({ protocol: /^https?$/ })
+    .transform((value) => new URL(value).origin)
+    .default('http://127.0.0.1:4350'),
+  /** The sales team's address, for the site's sales requests (P5-13). */
+  SALES_EMAIL: z.email().default('sales@zkzok.local'),
 });
 
 /** Validated API configuration. */

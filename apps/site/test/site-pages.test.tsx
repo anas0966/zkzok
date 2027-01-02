@@ -4,6 +4,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { listCompareCells } from '../src/components/pricing-page.tsx';
+import { showFormError } from '../src/lib/form-errors.ts';
 import { readPlanFeatureKey } from '../src/components/site-sections.tsx';
 import { SitePage } from '../src/components/site-page.tsx';
 import { FEATURE_PAGE_SETUPS, listFeatureRows } from '../src/lib/site-features.ts';
@@ -22,7 +23,7 @@ import { listTopicParts } from '../src/lib/site-topics.ts';
 function buildPage(route: SiteRoute): string {
   // Interpolated values come wrapped in isolation marks; the assertions read the plain text.
   return renderToStaticMarkup(
-    <SitePage route={route} appUrl="http://app" plans={PLANS} />,
+    <SitePage route={route} appUrl="http://app" apiUrl="http://api" plans={PLANS} />,
   ).replaceAll(/[\u2068\u2069]/gu, '');
 }
 
@@ -71,7 +72,7 @@ describe('the feature pages', () => {
     expect(html).toContain('href="#grow"');
     expect(html).not.toContain('/en/features/online-store/');
     expect(html).toContain('href="/en/security/"');
-    expect(html).not.toContain('/en/contact/');
+    expect(html).toContain('href="/en/features/point-of-sale/"');
   });
 
   it('builds each feature page with its cards, quote and related features', () => {
@@ -126,5 +127,46 @@ describe('the topic and terms pages', () => {
     expect(terms).toContain('href="/terms/" hrefLang="ar"');
     expect(terms).toContain('Nothing is deleted.');
     expect(buildPage({ page: 'terms', locale: 'ar' })).toContain('href="/en/terms/" hrefLang="en"');
+  });
+});
+
+describe('the sales pages', () => {
+  it('posts the contact form to the API with its fields and a hidden trap', () => {
+    const html = buildPage({ page: 'contact', locale: 'en' });
+    expect(html).toContain('action="http://api/site/v1/sales-requests" method="post"');
+    expect(html).toContain('name="kind" value="contact"');
+    expect(html).toContain('name="locale" value="en"');
+    expect(html).toContain('name="topic"');
+    expect(html).toContain('<option value="migration">Moving from another platform</option>');
+    expect(html).toContain('name="replyArabic"');
+    expect(html).toMatch(/<input type="text" tabindex="-1" autoComplete="off" name="website"\/>/u);
+    expect(html).toContain('data-form-error="busy"');
+    // Arabic pages reply in Arabic anyway: no box to tick.
+    expect(buildPage({ page: 'contact', locale: 'ar' })).not.toContain('name="replyArabic"');
+  });
+
+  it('puts the enterprise form after the figures, and thanks the sender', () => {
+    const enterprise = buildPage({ page: 'enterprise', locale: 'en' });
+    expect(enterprise).toContain('Commerce for groups with many brands and countries');
+    expect(enterprise).toContain('Trusted by retail groups across the GCC and Levant');
+    expect(enterprise).toContain('name="kind" value="enterprise"');
+    expect(enterprise).toContain('<option value="21-50">21-50</option>');
+    expect(enterprise).not.toContain('name="topic"');
+    expect(enterprise.indexOf('stores on Enterprise')).toBeLessThan(
+      enterprise.indexOf('Let’s plan your rollout'),
+    );
+    const thanks = buildPage({ page: 'contactThanks', locale: 'ar' });
+    expect(thanks).toContain('شكرًا، وصلتنا رسالتك');
+    expect(thanks).toContain('href="/"');
+  });
+
+  it('shows why a form came back, and nothing for an unknown reason', () => {
+    document.body.innerHTML =
+      '<p data-form-error="invalid" hidden></p><p data-form-error="busy" hidden></p>';
+    expect(showFormError(document, '?error=busy')).toBe('busy');
+    expect(document.querySelector<HTMLElement>('[data-form-error="busy"]')?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>('[data-form-error="invalid"]')?.hidden).toBe(true);
+    expect(showFormError(document, '?error=hack')).toBeNull();
+    expect(showFormError(document, '')).toBeNull();
   });
 });

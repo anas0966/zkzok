@@ -14,6 +14,8 @@ export interface SiteContextValue {
   readonly route: SiteRoute;
   /** The merchant admin, for sign-up and sign-in. */
   readonly appUrl: string;
+  /** The API, where the sales forms post (P5-13, 206 and 196). */
+  readonly apiUrl: string;
   /** The published plans, cheapest first. */
   readonly plans: readonly SitePlan[];
 }

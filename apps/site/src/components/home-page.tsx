@@ -10,7 +10,7 @@ import { Button, Icon, Input, mergeClassNames, type IconName } from '@zkzok/ui';
 import type { SiteMessageKey } from '../lib/site-messages.ts';
 import { isSitePage } from '../lib/site-routes.ts';
 import { useSite, useSiteText } from './site-context.tsx';
-import { CheckLine, PlanCards, SectionHeading, SignUpBand } from './site-sections.tsx';
+import { CheckLine, LogoRow, PlanCards, SectionHeading, SignUpBand } from './site-sections.tsx';
 import { SITE_COLUMN, SitePageLink } from './site-shell.tsx';
 
 /** A built picture: its formats and the fallback file (from Astro's image service). */
@@ -20,16 +20,6 @@ export interface SitePicture {
   readonly width: number;
   readonly height: number;
 }
-
-/** The merchants' names in the logo row (placeholders). */
-const LOGO_KEYS = [
-  'site.logos.olive',
-  'site.logos.bayt',
-  'site.logos.mazaj',
-  'site.logos.nuqta',
-  'site.logos.odeh',
-  'site.logos.souq',
-] as const satisfies readonly SiteMessageKey[];
 
 /** The sample stores of the multi-store card: initials, name and 30-day sales. */
 const SAMPLE_STORES = [
@@ -275,14 +265,7 @@ export function SiteHomePage({ picture }: { readonly picture: SitePicture }): Re
   return (
     <>
       <HomeHero picture={picture} />
-      <section className={`${SITE_COLUMN} flex flex-col items-center gap-6 py-16`}>
-        <h2 className="text-body-small text-muted-foreground">{t('site.home.logos')}</h2>
-        <ul className="flex flex-wrap justify-center gap-x-12 gap-y-4 text-heading-h5 text-muted-foreground">
-          {LOGO_KEYS.map((key) => (
-            <li key={key}>{t(key)}</li>
-          ))}
-        </ul>
-      </section>
+      <LogoRow title={t('site.home.logos')} />
       <HomeMultiStore />
       <HomeFeatures />
       <HomeProof />

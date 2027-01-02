@@ -20,6 +20,8 @@ const text = SITE_CATALOGS[route.locale];
 const title = text[`site.page.${route.page}.title` as SiteMessageKey];
 const description = text[`site.page.${route.page}.description` as SiteMessageKey];
 const page = route.page === 'notFound' ? null : route.page;
+// The 404 and thanks pages are not for search engines.
+const indexed = page !== null && page !== 'contactThanks';
 ---
 
 <!doctype html>
@@ -29,7 +31,7 @@ const page = route.page === 'notFound' ? null : route.page;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {page === null && <meta name="robots" content="noindex" />}
+    {!indexed && <meta name="robots" content="noindex" />}
     {page !== null && (
       <link rel="canonical" href={`${siteUrl}${buildSitePath(route.locale, page)}`} />
     )}

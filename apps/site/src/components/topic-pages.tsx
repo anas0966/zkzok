@@ -15,7 +15,8 @@ import {
 } from '../lib/site-routes.ts';
 import { TOPIC_PAGE_SETUPS, listTopicParts } from '../lib/site-topics.ts';
 import { useSite, useSiteText } from './site-context.tsx';
-import { FaqSection, SectionHeading, SignUpBand } from './site-sections.tsx';
+import { EnterpriseSalesSection } from './sales-pages.tsx';
+import { FaqSection, LogoRow, SectionHeading, SignUpBand } from './site-sections.tsx';
 import { SITE_COLUMN, SitePageLink } from './site-shell.tsx';
 
 /** How many sections the terms have. */
@@ -36,6 +37,7 @@ export function SiteTopicPage({ page }: { readonly page: TopicPageKey }): React.
   const setup = TOPIC_PAGE_SETUPS[page];
   const stats = listTopicParts(page, { name: 'stat', field: 'value' });
   const faq = listTopicParts(page, { name: 'faq', field: 'q' });
+  const cards = listTopicParts(page, { name: 'card', field: 'name' });
   return (
     <>
       <section
@@ -52,26 +54,29 @@ export function SiteTopicPage({ page }: { readonly page: TopicPageKey }): React.
           <a href={`${appUrl}/sign-up`}>{t('site.nav.startTrial')}</a>
         </Button>
       </section>
-      <section className={`${SITE_COLUMN} pb-12`}>
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
-          {listTopicParts(page, { name: 'card', field: 'name' }).map((card) => (
-            <li
-              key={card}
-              className="flex items-center gap-3 rounded-xl border border-border bg-card p-5"
-            >
-              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-muted">
-                <Icon name={setup.cardIcon} size={18} />
-              </span>
-              <span className="flex flex-col">
-                <span className="text-label-default">{read(`card${String(card)}.name`)}</span>
-                <span className="text-body-small text-muted-foreground">
-                  {read(`card${String(card)}.meta`)}
+      {hasSiteMessage(`${base}.logos`) && <LogoRow title={read('logos')} />}
+      {cards.length > 0 && (
+        <section className={`${SITE_COLUMN} pb-12`}>
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
+            {cards.map((card) => (
+              <li
+                key={card}
+                className="flex items-center gap-3 rounded-xl border border-border bg-card p-5"
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-md bg-muted">
+                  <Icon name={setup.cardIcon} size={18} />
                 </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+                <span className="flex flex-col">
+                  <span className="text-label-default">{read(`card${String(card)}.name`)}</span>
+                  <span className="text-body-small text-muted-foreground">
+                    {read(`card${String(card)}.meta`)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="bg-muted py-20">
         <div className={`${SITE_COLUMN} flex flex-col gap-10`}>
           <SectionHeading centered eyebrow={read('grid.eyebrow')} title={read('grid.title')} />
@@ -109,6 +114,7 @@ export function SiteTopicPage({ page }: { readonly page: TopicPageKey }): React.
           </dl>
         </section>
       )}
+      {page === 'enterprise' && <EnterpriseSalesSection />}
       {hasSiteMessage(`${base}.quote`) && (
         <figure className={`${SITE_COLUMN} flex flex-col items-center gap-6 py-20 text-center`}>
           <blockquote className="max-w-4xl text-heading-h3">{read('quote')}</blockquote>

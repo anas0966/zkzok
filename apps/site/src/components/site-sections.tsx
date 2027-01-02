@@ -254,3 +254,34 @@ export function FaqSection({
     </section>
   );
 }
+
+/** The merchants' names in the logo rows (the design's placeholders). */
+const LOGO_KEYS = [
+  'site.logos.olive',
+  'site.logos.bayt',
+  'site.logos.mazaj',
+  'site.logos.nuqta',
+  'site.logos.odeh',
+  'site.logos.souq',
+] as const satisfies readonly SiteMessageKey[];
+
+/**
+ * A row of merchants' names under a small heading (185, 196).
+ *
+ * @param props - The heading.
+ * @param props.title - The heading's text.
+ * @returns The row.
+ */
+export function LogoRow({ title }: { readonly title: string }): React.JSX.Element {
+  const { t } = useSiteText();
+  return (
+    <section className={`${SITE_COLUMN} flex flex-col items-center gap-6 py-16`}>
+      <h2 className="text-body-small text-muted-foreground">{title}</h2>
+      <ul className="flex flex-wrap justify-center gap-x-12 gap-y-4 text-heading-h5 text-muted-foreground">
+        {LOGO_KEYS.map((key) => (
+          <li key={key}>{t(key)}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}

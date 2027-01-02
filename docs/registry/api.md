@@ -2,7 +2,7 @@
 
 # Module `api`
 
-39 functions · calls into: app-sdk, audit, billing, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, payments, permissions, platform, search, shipping, team, verification
+40 functions · calls into: app-sdk, audit, billing, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, payments, permissions, platform, search, shipping, team, verification
 
 ### `addFormBodyParser`
 
@@ -16,7 +16,23 @@ addFormBodyParser(scope: FastifyInstance): void
 - **Param `scope`:** The routes' scope (not the whole API).
 - **Returns:** Nothing; the parser is added to the scope.
 - **Calls:** —
-- **Called by:** [`api.registerBillingSimulatorRoutes`](api.md#registerbillingsimulatorroutes), [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes), [`api.registerPaymentSimulatorRoutes`](api.md#registerpaymentsimulatorroutes)
+- **Called by:** [`api.registerBillingSimulatorRoutes`](api.md#registerbillingsimulatorroutes), [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes), [`api.registerPaymentSimulatorRoutes`](api.md#registerpaymentsimulatorroutes), [`api.registerSiteRoutes`](api.md#registersiteroutes)
+
+### `buildSalesReturnUrl`
+
+Builds the site address a sales form's post goes back to: the thanks page, or the form with the reason it was not sent. Only the site's own pages, whatever the post says.
+
+```ts
+buildSalesReturnUrl(siteUrl: string, fields: Readonly<Record<string, unknown>>, outcome: 'sent' | 'invalid' | 'busy'): string
+```
+
+- **File:** `apps/api/src/site-routes.ts:59`
+- **Param `siteUrl`:** The site's origin.
+- **Param `fields`:** The post's `locale` and `kind`.
+- **Param `outcome`:** `sent`, or why it was not: `invalid` or `busy`.
+- **Returns:** The address.
+- **Calls:** —
+- **Called by:** [`api.registerSiteRoutes`](api.md#registersiteroutes)
 
 ### `buildServer`
 
@@ -287,7 +303,7 @@ Reads and validates the API configuration.
 readApiConfig(environment: Readonly<Record<string, string | undefined>>): ApiConfig
 ```
 
-- **File:** `apps/api/src/config.ts:132`
+- **File:** `apps/api/src/config.ts:139`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** The configuration with defaults applied.
 - **Throws:** ConfigError naming every missing or invalid variable, without values.
@@ -526,18 +542,19 @@ registerShippingSimulatorRoutes(app: FastifyInstance, deps: ShippingSimulatorDep
 
 ### `registerSiteRoutes`
 
-Registers the site's routes: `GET /site/v1/plans` answers `{ plans }`, each with its prices in USD cents, trial days and limits (`null` is unlimited); never a draft.
+Registers the site's routes: `GET /site/v1/plans` answers `{ plans }`, each with its prices in USD cents, trial days and limits (`null` is unlimited); never a draft. With the sales dependencies, `POST /site/v1/sales-requests` takes a form post, limited per address, and answers 303 to the site (see `buildSalesReturnUrl`); a filled trap field is answered as sent and dropped.
 
 ```ts
-registerSiteRoutes(app: FastifyInstance, { listPlans }: SiteRoutesDependencies): void
+registerSiteRoutes(app: FastifyInstance, { listPlans, sales }: SiteRoutesDependencies): void
 ```
 
-- **File:** `apps/api/src/site-routes.ts:30`
+- **File:** `apps/api/src/site-routes.ts:83`
 - **Param `app`:** The server.
-- **Param `dependencies`:** The plans' read.
-- **Calls:** —
+- **Param `dependencies`:** The plans' read and the sales forms' needs.
+- **Calls:** [`api.addFormBodyParser`](api.md#addformbodyparser), [`api.buildSalesReturnUrl`](api.md#buildsalesreturnurl), [`platform.parseSalesRequest`](platform.md#parsesalesrequest)
 - **Called by:** [`api.buildServer`](api.md#buildserver)
-- **See:** `listBillingPlans` — the read behind it.
+- **See:** `listBillingPlans` — the read behind the plans.
+- **See:** `submitSalesRequest` — keeps and emails a request.
 
 ### `registerStorefrontRoutes`
 
@@ -631,11 +648,11 @@ Starts the API: reads the configuration, opens the database and Valkey clients, 
 startApiServer(environment: Readonly<Record<string, string | undefined>>): Promise<void>
 ```
 
-- **File:** `apps/api/src/main.ts:98`
+- **File:** `apps/api/src/main.ts:99`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once listening.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createApiBillingSetup`](api.md#createapibillingsetup), [`api.createApiPaymentSetup`](api.md#createapipaymentsetup), [`api.createApiShippingSetup`](api.md#createapishippingsetup), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`billing.listBillingPlans`](billing.md#listbillingplans), [`cart.addCartLine`](cart.md#addcartline), [`cart.applyCartReminderOptOut`](cart.md#applycartreminderoptout), [`cart.createCartRecoveryKey`](cart.md#createcartrecoverykey), [`cart.listCartShippingRates`](cart.md#listcartshippingrates), [`cart.readCart`](cart.md#readcart), [`cart.restoreCartFromReminder`](cart.md#restorecartfromreminder), [`cart.saveCartCheckoutContact`](cart.md#savecartcheckoutcontact), [`cart.saveCartNote`](cart.md#savecartnote), [`cart.updateCartLineQuantity`](cart.md#updatecartlinequantity), [`core.readFieldCipherConfig`](core.md#readfieldcipherconfig), [`customers.confirmCustomerSignIn`](customers.md#confirmcustomersignin), [`customers.deleteOwnCustomerAddress`](customers.md#deleteowncustomeraddress), [`customers.readCustomerSession`](customers.md#readcustomersession), [`customers.readOwnCustomer`](customers.md#readowncustomer), [`customers.revokeCustomerSession`](customers.md#revokecustomersession), [`customers.saveOwnCustomerAddress`](customers.md#saveowncustomeraddress), [`customers.saveOwnCustomerDetails`](customers.md#saveowncustomerdetails), [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`notifications.createNotificationChannels`](notifications.md#createnotificationchannels), [`notifications.createWhatsappSetup`](notifications.md#createwhatsappsetup), [`notifications.readNotificationsConfig`](notifications.md#readnotificationsconfig), [`online-store.createStoreAccessKey`](online-store.md#createstoreaccesskey), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.listSitemapEntries`](online-store.md#listsitemapentries), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.requestStoreAccess`](online-store.md#requeststoreaccess), [`online-store.resolveStoreRedirect`](online-store.md#resolvestoreredirect), [`orders.calculateCheckoutQuote`](orders.md#calculatecheckoutquote), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode), [`orders.createOrder`](orders.md#createorder), [`orders.createOrderKeys`](orders.md#createorderkeys), [`orders.findOrderIdByTrackingToken`](orders.md#findorderidbytrackingtoken), [`orders.listCustomerOrders`](orders.md#listcustomerorders), [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery), [`orders.readCustomerOrder`](orders.md#readcustomerorder), [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken), [`orders.requestCustomerOrderReturn`](orders.md#requestcustomerorderreturn), [`orders.sendOrderConfirmationCode`](orders.md#sendorderconfirmationcode), [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook), [`payments.isStoreTakingCards`](payments.md#isstoretakingcards), [`payments.startOrderPayment`](payments.md#startorderpayment), [`payments.syncOrderPayment`](payments.md#syncorderpayment), [`search.createProductSearch`](search.md#createproductsearch), [`search.createSearchEngine`](search.md#createsearchengine), [`search.readSearchConfig`](search.md#readsearchconfig), [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates), [`team.readInvitedEmail`](team.md#readinvitedemail), [`verification.createSimulatedIdentityVerifier`](verification.md#createsimulatedidentityverifier)
+- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createApiBillingSetup`](api.md#createapibillingsetup), [`api.createApiPaymentSetup`](api.md#createapipaymentsetup), [`api.createApiShippingSetup`](api.md#createapishippingsetup), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`billing.listBillingPlans`](billing.md#listbillingplans), [`cart.addCartLine`](cart.md#addcartline), [`cart.applyCartReminderOptOut`](cart.md#applycartreminderoptout), [`cart.createCartRecoveryKey`](cart.md#createcartrecoverykey), [`cart.listCartShippingRates`](cart.md#listcartshippingrates), [`cart.readCart`](cart.md#readcart), [`cart.restoreCartFromReminder`](cart.md#restorecartfromreminder), [`cart.saveCartCheckoutContact`](cart.md#savecartcheckoutcontact), [`cart.saveCartNote`](cart.md#savecartnote), [`cart.updateCartLineQuantity`](cart.md#updatecartlinequantity), [`core.readFieldCipherConfig`](core.md#readfieldcipherconfig), [`customers.confirmCustomerSignIn`](customers.md#confirmcustomersignin), [`customers.deleteOwnCustomerAddress`](customers.md#deleteowncustomeraddress), [`customers.readCustomerSession`](customers.md#readcustomersession), [`customers.readOwnCustomer`](customers.md#readowncustomer), [`customers.revokeCustomerSession`](customers.md#revokecustomersession), [`customers.saveOwnCustomerAddress`](customers.md#saveowncustomeraddress), [`customers.saveOwnCustomerDetails`](customers.md#saveowncustomerdetails), [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`notifications.createNotificationChannels`](notifications.md#createnotificationchannels), [`notifications.createWhatsappSetup`](notifications.md#createwhatsappsetup), [`notifications.readNotificationsConfig`](notifications.md#readnotificationsconfig), [`online-store.createStoreAccessKey`](online-store.md#createstoreaccesskey), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.listSitemapEntries`](online-store.md#listsitemapentries), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.requestStoreAccess`](online-store.md#requeststoreaccess), [`online-store.resolveStoreRedirect`](online-store.md#resolvestoreredirect), [`orders.calculateCheckoutQuote`](orders.md#calculatecheckoutquote), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode), [`orders.createOrder`](orders.md#createorder), [`orders.createOrderKeys`](orders.md#createorderkeys), [`orders.findOrderIdByTrackingToken`](orders.md#findorderidbytrackingtoken), [`orders.listCustomerOrders`](orders.md#listcustomerorders), [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery), [`orders.readCustomerOrder`](orders.md#readcustomerorder), [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken), [`orders.requestCustomerOrderReturn`](orders.md#requestcustomerorderreturn), [`orders.sendOrderConfirmationCode`](orders.md#sendorderconfirmationcode), [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook), [`payments.isStoreTakingCards`](payments.md#isstoretakingcards), [`payments.startOrderPayment`](payments.md#startorderpayment), [`payments.syncOrderPayment`](payments.md#syncorderpayment), [`platform.submitSalesRequest`](platform.md#submitsalesrequest), [`search.createProductSearch`](search.md#createproductsearch), [`search.createSearchEngine`](search.md#createsearchengine), [`search.readSearchConfig`](search.md#readsearchconfig), [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates), [`team.readInvitedEmail`](team.md#readinvitedemail), [`verification.createSimulatedIdentityVerifier`](verification.md#createsimulatedidentityverifier)
 - **Called by:** —
 - **See:** `buildServer` — the server.
 

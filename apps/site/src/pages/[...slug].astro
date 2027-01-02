@@ -34,5 +34,11 @@ const picture = asset
 ---
 
 <SiteDocument route={route} siteUrl={config.siteUrl} apiUrl={config.apiUrl}>
-  <SitePage route={route} appUrl={config.appUrl} plans={plans} {...(picture ? { picture } : {})} />
+  <SitePage
+    route={route}
+    appUrl={config.appUrl}
+    apiUrl={config.apiUrl}
+    plans={plans}
+    {...(picture ? { picture } : {})}
+  />
 </SiteDocument>

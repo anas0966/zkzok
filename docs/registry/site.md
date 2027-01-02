@@ -2,7 +2,7 @@
 
 # Module `site`
 
-42 functions · calls into: i18n, ui
+48 functions · calls into: i18n, ui
 
 ### `buildOtherLanguagePath`
 
@@ -56,13 +56,13 @@ Builds a page's address in a language, with a trailing slash (each page is a fol
 buildSitePath(locale: SiteLocale, page: SitePageKey): string
 ```
 
-- **File:** `apps/site/src/lib/site-routes.ts:106`
+- **File:** `apps/site/src/lib/site-routes.ts:110`
 - **Param `locale`:** The language.
 - **Param `page`:** The page.
 - **Returns:** The path, e.g. `/` or `/en/pricing/`.
 - **Throws:** Error for a page that is not built (links are drawn only after `isSitePage`).
 - **Calls:** —
-- **Called by:** [`site.SiteFeaturePage`](site.md#sitefeaturepage), [`site.SiteNotFoundPage`](site.md#sitenotfoundpage), [`site.SitePageLink`](site.md#sitepagelink), [`site.SiteTermsPage`](site.md#sitetermspage), [`site.buildOtherLanguagePath`](site.md#buildotherlanguagepath), [`site.listSiteRoutes`](site.md#listsiteroutes)
+- **Called by:** [`site.SiteContactThanksPage`](site.md#sitecontactthankspage), [`site.SiteFeaturePage`](site.md#sitefeaturepage), [`site.SiteNotFoundPage`](site.md#sitenotfoundpage), [`site.SitePageLink`](site.md#sitepagelink), [`site.SiteTermsPage`](site.md#sitetermspage), [`site.buildOtherLanguagePath`](site.md#buildotherlanguagepath), [`site.listSiteRoutes`](site.md#listsiteroutes)
 
 ### `buildSitePicture`
 
@@ -122,6 +122,19 @@ CheckLine({ children }: { readonly children: ReactNode }): React.JSX.Element
 - **Param `props.children`:** Its text.
 - **Returns:** The line.
 - **Calls:** —
+- **Called by:** —
+
+### `EnterpriseSalesSection`
+
+The enterprise page's sales section (196): the promise and three points beside the form.
+
+```ts
+EnterpriseSalesSection(): React.JSX.Element
+```
+
+- **File:** `apps/site/src/components/sales-pages.tsx:205`
+- **Returns:** The section.
+- **Calls:** [`site.useSiteText`](site.md#usesitetext)
 - **Called by:** —
 
 ### `FaqSection`
@@ -194,7 +207,7 @@ Tells whether a page is built from the feature template.
 isFeaturePage(page: SiteRoutePage): page is FeaturePageKey
 ```
 
-- **File:** `apps/site/src/lib/site-routes.ts:79`
+- **File:** `apps/site/src/lib/site-routes.ts:83`
 - **Param `page`:** A page.
 - **Returns:** True for 188–193.
 - **Calls:** —
@@ -208,7 +221,7 @@ Tells whether a page is built, so links are drawn only to pages that exist.
 isSitePage(page: SitePageKey): boolean
 ```
 
-- **File:** `apps/site/src/lib/site-routes.ts:138`
+- **File:** `apps/site/src/lib/site-routes.ts:142`
 - **Param `page`:** A page.
 - **Returns:** True when the site has it.
 - **Calls:** —
@@ -222,9 +235,9 @@ Tells whether a page is built from the topic template.
 isTopicPage(page: SiteRoutePage): page is TopicPageKey
 ```
 
-- **File:** `apps/site/src/lib/site-routes.ts:66`
+- **File:** `apps/site/src/lib/site-routes.ts:70`
 - **Param `page`:** A page.
-- **Returns:** True for 194, 195 and 202.
+- **Returns:** True for 194, 195, 202 and 196.
 - **Calls:** —
 - **Called by:** —
 
@@ -285,7 +298,7 @@ listSiteRoutes(): {
 }[]
 ```
 
-- **File:** `apps/site/src/lib/site-routes.ts:120`
+- **File:** `apps/site/src/lib/site-routes.ts:124`
 - **Returns:** The pages to build.
 - **Calls:** [`site.buildSitePath`](site.md#buildsitepath)
 - **Called by:** —
@@ -299,7 +312,7 @@ Lists the numbered parts a topic page has (`card1`, `card2`, … or `faq1`, …)
 listTopicParts(page: TopicPageKey, part: { readonly name: 'card' | 'item' | 'stat' | 'faq'; readonly field: string }): number[]
 ```
 
-- **File:** `apps/site/src/lib/site-topics.ts:44`
+- **File:** `apps/site/src/lib/site-topics.ts:48`
 - **Param `page`:** The topic page.
 - **Param `part`:** The part's name and the field that marks it, e.g. `card` and `name`.
 - **Param `part.name`:** The part's name.
@@ -308,6 +321,21 @@ listTopicParts(page: TopicPageKey, part: { readonly name: 'card' | 'item' | 'sta
 - **Calls:** [`site.hasSiteMessage`](site.md#hassitemessage)
 - **Called by:** [`site.SiteTopicPage`](site.md#sitetopicpage)
 - **See:** `hasSiteMessage` — how a part is found.
+
+### `LogoRow`
+
+A row of merchants' names under a small heading (185, 196).
+
+```ts
+LogoRow({ title }: { readonly title: string }): React.JSX.Element
+```
+
+- **File:** `apps/site/src/components/site-sections.tsx:275`
+- **Param `props`:** The heading.
+- **Param `props.title`:** The heading's text.
+- **Returns:** The row.
+- **Calls:** [`site.useSiteText`](site.md#usesitetext)
+- **Called by:** —
 
 ### `parseSitePlans`
 
@@ -399,6 +427,21 @@ refreshPlanPrices(page: Document, fetcher: typeof fetch = fetch): Promise<number
 - **Called by:** —
 - **See:** `formatPlanPrice` — the same format as the build.
 
+### `SalesForm`
+
+The sales form: name, email, phone and, by form, what they need (206) or their company, stores and market (196). A hidden trap field catches robots; the API drops their posts.
+
+```ts
+SalesForm({ kind, }: { readonly kind: 'contact' | 'enterprise'; }): React.JSX.Element
+```
+
+- **File:** `apps/site/src/components/sales-pages.tsx:71`
+- **Param `props`:** Which form.
+- **Param `props.kind`:** `contact` (206) or `enterprise` (196).
+- **Returns:** The form.
+- **Calls:** [`site.useSite`](site.md#usesite), [`site.useSiteText`](site.md#usesitetext)
+- **Called by:** —
+
 ### `SectionHeading`
 
 A section's small label, title and lead, centred or at the start.
@@ -418,6 +461,21 @@ SectionHeading({ eyebrow, title, lede, centered = false, level = 2, }: { readonl
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
 - **Called by:** —
 
+### `showFormError`
+
+Reveals the form message named by the address's `error`, if any.
+
+```ts
+showFormError(page: Document, search: string): string | null
+```
+
+- **File:** `apps/site/src/lib/form-errors.ts:14`
+- **Param `page`:** The document.
+- **Param `search`:** The address's query, e.g. `location.search`.
+- **Returns:** The reason shown, or `null`.
+- **Calls:** —
+- **Called by:** —
+
 ### `SignUpBand`
 
 The closing band: "your next store is 10 minutes away", with sign-up and, once the page exists, a link to sales.
@@ -429,6 +487,32 @@ SignUpBand(): React.JSX.Element
 - **File:** `apps/site/src/components/site-sections.tsx:188`
 - **Returns:** The band.
 - **Calls:** [`site.isSitePage`](site.md#issitepage), [`site.useSite`](site.md#usesite), [`site.useSiteText`](site.md#usesitetext)
+- **Called by:** —
+
+### `SiteContactPage`
+
+Screen 206: contact sales, the form beside the promise of a reply.
+
+```ts
+SiteContactPage(): React.JSX.Element
+```
+
+- **File:** `apps/site/src/components/sales-pages.tsx:185`
+- **Returns:** The page's content.
+- **Calls:** [`site.useSiteText`](site.md#usesitetext)
+- **Called by:** —
+
+### `SiteContactThanksPage`
+
+The page a sent request lands on.
+
+```ts
+SiteContactThanksPage(): React.JSX.Element
+```
+
+- **File:** `apps/site/src/components/sales-pages.tsx:231`
+- **Returns:** The page's content.
+- **Calls:** [`site.buildSitePath`](site.md#buildsitepath), [`site.useSite`](site.md#usesite), [`site.useSiteText`](site.md#usesitetext)
 - **Called by:** —
 
 ### `SiteFeaturePage`
@@ -468,7 +552,7 @@ Screen 185.
 SiteHomePage({ picture }: { readonly picture: SitePicture }): React.JSX.Element
 ```
 
-- **File:** `apps/site/src/components/home-page.tsx:273`
+- **File:** `apps/site/src/components/home-page.tsx:263`
 - **Param `props`:** The hero's picture.
 - **Param `props.picture`:** The admin's home in the page's language.
 - **Returns:** The page's content.
@@ -509,7 +593,7 @@ Renders a site page (at build time only: no JavaScript reaches the browser).
 SitePage({ picture, ...value }: SitePageProps): React.JSX.Element
 ```
 
-- **File:** `apps/site/src/components/site-page.tsx:53`
+- **File:** `apps/site/src/components/site-page.tsx:56`
 - **Param `props`:** The route, the admin's address, the plans and the page's picture.
 - **Returns:** The page's body.
 - **Calls:** —
@@ -553,7 +637,7 @@ Gives a page its route, links, plans and messages (no document changes: it is bu
 SiteProvider({ value, children, }: { readonly value: SiteContextValue; readonly children: ReactNode; }): React.JSX.Element
 ```
 
-- **File:** `apps/site/src/components/site-context.tsx:33`
+- **File:** `apps/site/src/components/site-context.tsx:35`
 - **Param `props`:** The page's value and its content.
 - **Param `props.value`:** The route, the admin's address and the plans.
 - **Param `props.children`:** The page.
@@ -585,7 +669,7 @@ Screen 210: the terms of service, with a table of contents and a draft notice un
 SiteTermsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/site/src/components/topic-pages.tsx:154`
+- **File:** `apps/site/src/components/topic-pages.tsx:160`
 - **Returns:** The page's content.
 - **Calls:** [`site.buildSitePath`](site.md#buildsitepath), [`site.useSite`](site.md#usesite), [`site.useSiteText`](site.md#usesitetext)
 - **Called by:** —
@@ -598,7 +682,7 @@ Screens 194, 195 and 202: one topic's page.
 SiteTopicPage({ page }: { readonly page: TopicPageKey }): React.JSX.Element
 ```
 
-- **File:** `apps/site/src/components/topic-pages.tsx:31`
+- **File:** `apps/site/src/components/topic-pages.tsx:32`
 - **Param `props`:** The topic.
 - **Param `props.page`:** The topic page.
 - **Returns:** The page's content.
@@ -613,11 +697,11 @@ Reads the page being built.
 useSite(): SiteContextValue
 ```
 
-- **File:** `apps/site/src/components/site-context.tsx:60`
+- **File:** `apps/site/src/components/site-context.tsx:62`
 - **Returns:** The route, the admin's address and the plans.
 - **Throws:** Error outside `SiteProvider`.
 - **Calls:** —
-- **Called by:** [`site.PlanCards`](site.md#plancards), [`site.SignUpBand`](site.md#signupband), [`site.SiteFeaturePage`](site.md#sitefeaturepage), [`site.SiteNotFoundPage`](site.md#sitenotfoundpage), [`site.SitePageLink`](site.md#sitepagelink), [`site.SiteTermsPage`](site.md#sitetermspage), [`site.SiteTopicPage`](site.md#sitetopicpage)
+- **Called by:** [`site.PlanCards`](site.md#plancards), [`site.SalesForm`](site.md#salesform), [`site.SignUpBand`](site.md#signupband), [`site.SiteContactThanksPage`](site.md#sitecontactthankspage), [`site.SiteFeaturePage`](site.md#sitefeaturepage), [`site.SiteNotFoundPage`](site.md#sitenotfoundpage), [`site.SitePageLink`](site.md#sitepagelink), [`site.SiteTermsPage`](site.md#sitetermspage), [`site.SiteTopicPage`](site.md#sitetopicpage)
 
 ### `useSiteText`
 
@@ -627,7 +711,7 @@ Reads the page's messages and formatters.
 useSiteText(): I18nValue<SiteCatalog>
 ```
 
-- **File:** `apps/site/src/components/site-context.tsx:71`
+- **File:** `apps/site/src/components/site-context.tsx:73`
 - **Returns:** The translator for the page's language.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
-- **Called by:** [`site.SignUpBand`](site.md#signupband), [`site.SiteFeaturePage`](site.md#sitefeaturepage), [`site.SiteFeaturesPage`](site.md#sitefeaturespage), [`site.SiteHomePage`](site.md#sitehomepage), [`site.SiteLogo`](site.md#sitelogo), [`site.SiteNotFoundPage`](site.md#sitenotfoundpage), [`site.SitePageLink`](site.md#sitepagelink), [`site.SitePricingPage`](site.md#sitepricingpage), [`site.SiteShell`](site.md#siteshell), [`site.SiteTermsPage`](site.md#sitetermspage), [`site.SiteTopicPage`](site.md#sitetopicpage)
+- **Called by:** [`site.EnterpriseSalesSection`](site.md#enterprisesalessection), [`site.LogoRow`](site.md#logorow), [`site.SalesForm`](site.md#salesform), [`site.SignUpBand`](site.md#signupband), [`site.SiteContactPage`](site.md#sitecontactpage), [`site.SiteContactThanksPage`](site.md#sitecontactthankspage), [`site.SiteFeaturePage`](site.md#sitefeaturepage), [`site.SiteFeaturesPage`](site.md#sitefeaturespage), [`site.SiteHomePage`](site.md#sitehomepage), [`site.SiteLogo`](site.md#sitelogo), [`site.SiteNotFoundPage`](site.md#sitenotfoundpage), [`site.SitePageLink`](site.md#sitepagelink), [`site.SitePricingPage`](site.md#sitepricingpage), [`site.SiteShell`](site.md#siteshell), [`site.SiteTermsPage`](site.md#sitetermspage), [`site.SiteTopicPage`](site.md#sitetopicpage)

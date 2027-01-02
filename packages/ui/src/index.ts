@@ -22,7 +22,7 @@ export {
   type FormFieldControlProps,
   type FormFieldProps,
 } from './components/form-field.tsx';
-export { Input, Textarea, type InputProps } from './components/input.tsx';
+export { Input, NativeSelect, Textarea, type InputProps } from './components/input.tsx';
 export {
   Select,
   SelectContent,

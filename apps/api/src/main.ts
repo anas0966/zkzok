@@ -42,6 +42,7 @@ import {
 import { readApiConfig } from './config.ts';
 import { createApiBillingSetup } from './billing-setup.ts';
 import { listBillingPlans } from '@zkzok/core/billing';
+import { submitSalesRequest } from '@zkzok/core/platform';
 import { createApiShippingSetup } from './shipping-setup.ts';
 import { readDomainsConfig } from '@zkzok/core/domains';
 import { readFieldCipherConfig } from '@zkzok/core/field-cipher';
@@ -194,7 +195,15 @@ export async function startApiServer(
       valkey: () => checkValkeyConnection(valkey),
     },
     identityChecks: { database },
-    site: { listPlans: () => listBillingPlans(database) },
+    site: {
+      listPlans: () => listBillingPlans(database),
+      sales: {
+        submitSalesRequest: (request) =>
+          submitSalesRequest({ database, mailer, salesEmail: config.SALES_EMAIL }, request),
+        consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
+        siteUrl: config.SITE_URL,
+      },
+    },
     ...(billingSetup.simulator ? { billingSimulator: billingSetup.simulator } : {}),
     appWebhooks: {
       payments: {

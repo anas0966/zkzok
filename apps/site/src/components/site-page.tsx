@@ -8,6 +8,7 @@ import { SiteFeaturePage, SiteFeaturesPage } from './feature-pages.tsx';
 import { SiteHomePage, type SitePicture } from './home-page.tsx';
 import { SiteNotFoundPage } from './not-found-page.tsx';
 import { SitePricingPage } from './pricing-page.tsx';
+import { SiteContactPage, SiteContactThanksPage } from './sales-pages.tsx';
 import { SiteProvider, useSite, type SiteContextValue } from './site-context.tsx';
 import { SiteShell } from './site-shell.tsx';
 import { SiteTermsPage, SiteTopicPage } from './topic-pages.tsx';
@@ -40,6 +41,8 @@ function SitePageContent({ picture }: { readonly picture?: SitePicture }): React
   }
   if (isTopicPage(page)) return <SiteTopicPage page={page} />;
   if (page === 'terms') return <SiteTermsPage />;
+  if (page === 'contact') return <SiteContactPage />;
+  if (page === 'contactThanks') return <SiteContactThanksPage />;
   return <SiteNotFoundPage />;
 }
 

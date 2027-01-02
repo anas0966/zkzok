@@ -1,5 +1,5 @@
 /**
- * Input and Textarea (Figma: Design System › Input, Textarea).
+ * Input, Textarea and NativeSelect (Figma: Design System › Input, Textarea, Select).
  * @module ui
  */
 import type { ComponentProps } from 'react';
@@ -58,6 +58,25 @@ export function Textarea({ className, ...props }: ComponentProps<'textarea'>): R
     <textarea
       {...field}
       className={mergeClassNames(FIELD_CONTROL_CLASSES, 'min-h-22 px-3 py-2', className)}
+      {...props}
+    />
+  );
+}
+
+/**
+ * A 36px native dropdown, for pages that work without JavaScript (the platform site's forms,
+ * P5-13); with JavaScript, prefer `Select`. Wrap in `FormField` for a label.
+ *
+ * @param props - Native select props; the options are its children.
+ * @returns The select.
+ * @see FormField - label, helper and error wiring.
+ */
+export function NativeSelect({ className, ...props }: ComponentProps<'select'>): React.JSX.Element {
+  const field = useFormFieldControl();
+  return (
+    <select
+      {...field}
+      className={mergeClassNames(FIELD_CONTROL_CLASSES, 'h-9 px-3', className)}
       {...props}
     />
   );

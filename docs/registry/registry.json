@@ -16696,7 +16696,38 @@
       "calledBy": [
         "api.registerBillingSimulatorRoutes",
         "api.registerIdentityCheckRoutes",
-        "api.registerPaymentSimulatorRoutes"
+        "api.registerPaymentSimulatorRoutes",
+        "api.registerSiteRoutes"
+      ]
+    },
+    {
+      "id": "api.buildSalesReturnUrl",
+      "name": "buildSalesReturnUrl",
+      "module": "api",
+      "file": "apps/api/src/site-routes.ts",
+      "line": 59,
+      "signature": "(siteUrl: string, fields: Readonly<Record<string, unknown>>, outcome: 'sent' | 'invalid' | 'busy'): string",
+      "summary": "Builds the site address a sales form's post goes back to: the thanks page, or the form with the reason it was not sent. Only the site's own pages, whatever the post says.",
+      "params": [
+        {
+          "name": "siteUrl",
+          "description": "The site's origin."
+        },
+        {
+          "name": "fields",
+          "description": "The post's `locale` and `kind`."
+        },
+        {
+          "name": "outcome",
+          "description": "`sent`, or why it was not: `invalid` or `busy`."
+        }
+      ],
+      "returns": "The address.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.registerSiteRoutes"
       ]
     },
     {
@@ -17236,7 +17267,7 @@
       "name": "readApiConfig",
       "module": "api",
       "file": "apps/api/src/config.ts",
-      "line": 132,
+      "line": 139,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
       "summary": "Reads and validates the API configuration.",
       "params": [
@@ -17757,9 +17788,9 @@
       "name": "registerSiteRoutes",
       "module": "api",
       "file": "apps/api/src/site-routes.ts",
-      "line": 30,
-      "signature": "(app: FastifyInstance, { listPlans }: SiteRoutesDependencies): void",
-      "summary": "Registers the site's routes: `GET /site/v1/plans` answers `{ plans }`, each with its prices in USD cents, trial days and limits (`null` is unlimited); never a draft.",
+      "line": 83,
+      "signature": "(app: FastifyInstance, { listPlans, sales }: SiteRoutesDependencies): void",
+      "summary": "Registers the site's routes: `GET /site/v1/plans` answers `{ plans }`, each with its prices in USD cents, trial days and limits (`null` is unlimited); never a draft. With the sales dependencies, `POST /site/v1/sales-requests` takes a form post, limited per address, and answers 303 to the site (see `buildSalesReturnUrl`); a filled trap field is answered as sent and dropped.",
       "params": [
         {
           "name": "app",
@@ -17767,7 +17798,7 @@
         },
         {
           "name": "dependencies",
-          "description": "The plans' read."
+          "description": "The plans' read and the sales forms' needs."
         }
       ],
       "returns": "",
@@ -17775,10 +17806,18 @@
       "see": [
         {
           "target": "listBillingPlans",
-          "reason": "the read behind it."
+          "reason": "the read behind the plans."
+        },
+        {
+          "target": "submitSalesRequest",
+          "reason": "keeps and emails a request."
         }
       ],
-      "calls": [],
+      "calls": [
+        "api.addFormBodyParser",
+        "api.buildSalesReturnUrl",
+        "platform.parseSalesRequest"
+      ],
       "calledBy": [
         "api.buildServer"
       ]
@@ -17962,7 +18001,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 98,
+      "line": 99,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -18052,6 +18091,7 @@
         "payments.isStoreTakingCards",
         "payments.startOrderPayment",
         "payments.syncOrderPayment",
+        "platform.submitSalesRequest",
         "search.createProductSearch",
         "search.createSearchEngine",
         "search.readSearchConfig",
@@ -30601,6 +30641,7 @@
         "i18n.I18nScope",
         "identity.renderIdentityEmail",
         "notifications.renderWhatsappSignupPage",
+        "platform.renderSalesRequestEmail",
         "storefront.translateThemeText",
         "team.renderTeamEmail"
       ]
@@ -35103,6 +35144,7 @@
         "messages.renderCartReminderEmail",
         "messages.renderOrderMessageEmail",
         "messages.renderStaffAlertEmail",
+        "platform.renderSalesRequestEmail",
         "team.renderTeamEmail"
       ]
     },
@@ -46587,6 +46629,28 @@
       "calledBy": []
     },
     {
+      "id": "platform.parseSalesRequest",
+      "name": "parseSalesRequest",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/sales.ts",
+      "line": 107,
+      "signature": "(fields: Readonly<Record<string, unknown>>): { readonly request: SalesRequest } | { readonly invalid: string }",
+      "summary": "Reads the form's fields. The page's language decides the reply's, unless \"reply in Arabic\" is ticked.",
+      "params": [
+        {
+          "name": "fields",
+          "description": "The form body, as strings."
+        }
+      ],
+      "returns": "The request, or the first field that is wrong.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.registerSiteRoutes"
+      ]
+    },
+    {
       "id": "platform.publishPlatformPlan",
       "name": "publishPlatformPlan",
       "module": "platform",
@@ -46755,6 +46819,32 @@
       ]
     },
     {
+      "id": "platform.recordSalesRequest",
+      "name": "recordSalesRequest",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/sales.ts",
+      "line": 123,
+      "signature": "(client: DatabaseClient, request: SalesRequest): Promise<string>",
+      "summary": "Keeps a request (the table is reached only through the owner's function).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "request",
+          "description": "The request."
+        }
+      ],
+      "returns": "Its id.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform.submitSalesRequest"
+      ]
+    },
+    {
       "id": "platform.registerPlatformBillingGraphql",
       "name": "registerPlatformBillingGraphql",
       "module": "platform",
@@ -46826,6 +46916,40 @@
         "verification.rejectStoreVerification"
       ],
       "calledBy": []
+    },
+    {
+      "id": "platform.renderSalesRequestEmail",
+      "name": "renderSalesRequestEmail",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/sales.ts",
+      "line": 148,
+      "signature": "(request: SalesRequest, locale: SupportedLocale): { readonly subject: string; readonly text: string; readonly html: string }",
+      "summary": "Builds the sales team's email about a request: who, how to reach them, and what they asked, with the sender's words as plain text (never HTML).",
+      "params": [
+        {
+          "name": "request",
+          "description": "The request."
+        },
+        {
+          "name": "locale",
+          "description": "The sales team's language."
+        }
+      ],
+      "returns": "The subject and the body in both formats.",
+      "throws": [],
+      "see": [
+        {
+          "target": "renderEmailDocument",
+          "reason": "the layout."
+        }
+      ],
+      "calls": [
+        "i18n.createTranslator",
+        "mail.renderEmailDocument"
+      ],
+      "calledBy": [
+        "platform.submitSalesRequest"
+      ]
     },
     {
       "id": "platform.requirePlatformStaff",
@@ -47083,6 +47207,44 @@
         "verification.startVerificationReview"
       ],
       "calledBy": []
+    },
+    {
+      "id": "platform.submitSalesRequest",
+      "name": "submitSalesRequest",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/sales.ts",
+      "line": 221,
+      "signature": "({ database, mailer, salesEmail }: SalesRequestDependencies, request: SalesRequest): Promise<{ readonly id: string; readonly emailed: boolean }>",
+      "summary": "Keeps a request and emails the sales team, replies going to the sender. A failed email is counted on the request, which is kept either way.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "The database, the mailer and the sales team's address."
+        },
+        {
+          "name": "request",
+          "description": "The request."
+        }
+      ],
+      "returns": "The request's id and whether the email went out.",
+      "throws": [],
+      "see": [
+        {
+          "target": "recordSalesRequest",
+          "reason": "keeps it."
+        },
+        {
+          "target": "renderSalesRequestEmail",
+          "reason": "the email."
+        }
+      ],
+      "calls": [
+        "platform.recordSalesRequest",
+        "platform.renderSalesRequestEmail"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "registry.buildDeclarationKey",
@@ -49781,7 +49943,7 @@
       "name": "buildSitePath",
       "module": "site",
       "file": "apps/site/src/lib/site-routes.ts",
-      "line": 106,
+      "line": 110,
       "signature": "(locale: SiteLocale, page: SitePageKey): string",
       "summary": "Builds a page's address in a language, with a trailing slash (each page is a folder).",
       "params": [
@@ -49801,6 +49963,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "site.SiteContactThanksPage",
         "site.SiteFeaturePage",
         "site.SiteNotFoundPage",
         "site.SitePageLink",
@@ -49905,6 +50068,23 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "site.EnterpriseSalesSection",
+      "name": "EnterpriseSalesSection",
+      "module": "site",
+      "file": "apps/site/src/components/sales-pages.tsx",
+      "line": 205,
+      "signature": "(): React.JSX.Element",
+      "summary": "The enterprise page's sales section (196): the promise and three points beside the form.",
+      "params": [],
+      "returns": "The section.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.useSiteText"
+      ],
       "calledBy": []
     },
     {
@@ -50029,7 +50209,7 @@
       "name": "isFeaturePage",
       "module": "site",
       "file": "apps/site/src/lib/site-routes.ts",
-      "line": 79,
+      "line": 83,
       "signature": "(page: SiteRoutePage): page is FeaturePageKey",
       "summary": "Tells whether a page is built from the feature template.",
       "params": [
@@ -50051,7 +50231,7 @@
       "name": "isSitePage",
       "module": "site",
       "file": "apps/site/src/lib/site-routes.ts",
-      "line": 138,
+      "line": 142,
       "signature": "(page: SitePageKey): boolean",
       "summary": "Tells whether a page is built, so links are drawn only to pages that exist.",
       "params": [
@@ -50077,7 +50257,7 @@
       "name": "isTopicPage",
       "module": "site",
       "file": "apps/site/src/lib/site-routes.ts",
-      "line": 66,
+      "line": 70,
       "signature": "(page: SiteRoutePage): page is TopicPageKey",
       "summary": "Tells whether a page is built from the topic template.",
       "params": [
@@ -50086,7 +50266,7 @@
           "description": "A page."
         }
       ],
-      "returns": "True for 194, 195 and 202.",
+      "returns": "True for 194, 195, 202 and 196.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -50177,7 +50357,7 @@
       "name": "listSiteRoutes",
       "module": "site",
       "file": "apps/site/src/lib/site-routes.ts",
-      "line": 120,
+      "line": 124,
       "signature": "(): {\n  readonly slug: string | undefined;\n  readonly route: SiteRoute;\n}[]",
       "summary": "Lists every page in every language, as Astro's `getStaticPaths` wants them: the rest parameter is the path after the domain, `undefined` for the Arabic home page.",
       "params": [],
@@ -50199,7 +50379,7 @@
       "name": "listTopicParts",
       "module": "site",
       "file": "apps/site/src/lib/site-topics.ts",
-      "line": 44,
+      "line": 48,
       "signature": "(page: TopicPageKey, part: { readonly name: 'card' | 'item' | 'stat' | 'faq'; readonly field: string }): number[]",
       "summary": "Lists the numbered parts a topic page has (`card1`, `card2`, … or `faq1`, …), as many as its messages hold.",
       "params": [
@@ -50234,6 +50414,32 @@
       "calledBy": [
         "site.SiteTopicPage"
       ]
+    },
+    {
+      "id": "site.LogoRow",
+      "name": "LogoRow",
+      "module": "site",
+      "file": "apps/site/src/components/site-sections.tsx",
+      "line": 275,
+      "signature": "({ title }: { readonly title: string }): React.JSX.Element",
+      "summary": "A row of merchants' names under a small heading (185, 196).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The heading."
+        },
+        {
+          "name": "props.title",
+          "description": "The heading's text."
+        }
+      ],
+      "returns": "The row.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.useSiteText"
+      ],
+      "calledBy": []
     },
     {
       "id": "site.parseSitePlans",
@@ -50390,6 +50596,33 @@
       "calledBy": []
     },
     {
+      "id": "site.SalesForm",
+      "name": "SalesForm",
+      "module": "site",
+      "file": "apps/site/src/components/sales-pages.tsx",
+      "line": 71,
+      "signature": "({ kind, }: { readonly kind: 'contact' | 'enterprise'; }): React.JSX.Element",
+      "summary": "The sales form: name, email, phone and, by form, what they need (206) or their company, stores and market (196). A hidden trap field catches robots; the API drops their posts.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Which form."
+        },
+        {
+          "name": "props.kind",
+          "description": "`contact` (206) or `enterprise` (196)."
+        }
+      ],
+      "returns": "The form.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.useSite",
+        "site.useSiteText"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "site.SectionHeading",
       "name": "SectionHeading",
       "module": "site",
@@ -50432,6 +50665,30 @@
       "calledBy": []
     },
     {
+      "id": "site.showFormError",
+      "name": "showFormError",
+      "module": "site",
+      "file": "apps/site/src/lib/form-errors.ts",
+      "line": 14,
+      "signature": "(page: Document, search: string): string | null",
+      "summary": "Reveals the form message named by the address's `error`, if any.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The document."
+        },
+        {
+          "name": "search",
+          "description": "The address's query, e.g. `location.search`."
+        }
+      ],
+      "returns": "The reason shown, or `null`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "site.SignUpBand",
       "name": "SignUpBand",
       "module": "site",
@@ -50445,6 +50702,42 @@
       "see": [],
       "calls": [
         "site.isSitePage",
+        "site.useSite",
+        "site.useSiteText"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.SiteContactPage",
+      "name": "SiteContactPage",
+      "module": "site",
+      "file": "apps/site/src/components/sales-pages.tsx",
+      "line": 185,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 206: contact sales, the form beside the promise of a reply.",
+      "params": [],
+      "returns": "The page's content.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.useSiteText"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.SiteContactThanksPage",
+      "name": "SiteContactThanksPage",
+      "module": "site",
+      "file": "apps/site/src/components/sales-pages.tsx",
+      "line": 231,
+      "signature": "(): React.JSX.Element",
+      "summary": "The page a sent request lands on.",
+      "params": [],
+      "returns": "The page's content.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.buildSitePath",
         "site.useSite",
         "site.useSiteText"
       ],
@@ -50508,7 +50801,7 @@
       "name": "SiteHomePage",
       "module": "site",
       "file": "apps/site/src/components/home-page.tsx",
-      "line": 273,
+      "line": 263,
       "signature": "({ picture }: { readonly picture: SitePicture }): React.JSX.Element",
       "summary": "Screen 185.",
       "params": [
@@ -50572,7 +50865,7 @@
       "name": "SitePage",
       "module": "site",
       "file": "apps/site/src/components/site-page.tsx",
-      "line": 53,
+      "line": 56,
       "signature": "({ picture, ...value }: SitePageProps): React.JSX.Element",
       "summary": "Renders a site page (at build time only: no JavaScript reaches the browser).",
       "params": [
@@ -50647,7 +50940,7 @@
       "name": "SiteProvider",
       "module": "site",
       "file": "apps/site/src/components/site-context.tsx",
-      "line": 33,
+      "line": 35,
       "signature": "({ value, children, }: { readonly value: SiteContextValue; readonly children: ReactNode; }): React.JSX.Element",
       "summary": "Gives a page its route, links, plans and messages (no document changes: it is built once).",
       "params": [
@@ -50706,7 +50999,7 @@
       "name": "SiteTermsPage",
       "module": "site",
       "file": "apps/site/src/components/topic-pages.tsx",
-      "line": 154,
+      "line": 160,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 210: the terms of service, with a table of contents and a draft notice until the legal review (owner's decision).",
       "params": [],
@@ -50725,7 +51018,7 @@
       "name": "SiteTopicPage",
       "module": "site",
       "file": "apps/site/src/components/topic-pages.tsx",
-      "line": 31,
+      "line": 32,
       "signature": "({ page }: { readonly page: TopicPageKey }): React.JSX.Element",
       "summary": "Screens 194, 195 and 202: one topic's page.",
       "params": [
@@ -50755,7 +51048,7 @@
       "name": "useSite",
       "module": "site",
       "file": "apps/site/src/components/site-context.tsx",
-      "line": 60,
+      "line": 62,
       "signature": "(): SiteContextValue",
       "summary": "Reads the page being built.",
       "params": [],
@@ -50767,7 +51060,9 @@
       "calls": [],
       "calledBy": [
         "site.PlanCards",
+        "site.SalesForm",
         "site.SignUpBand",
+        "site.SiteContactThanksPage",
         "site.SiteFeaturePage",
         "site.SiteNotFoundPage",
         "site.SitePageLink",
@@ -50780,7 +51075,7 @@
       "name": "useSiteText",
       "module": "site",
       "file": "apps/site/src/components/site-context.tsx",
-      "line": 71,
+      "line": 73,
       "signature": "(): I18nValue<SiteCatalog>",
       "summary": "Reads the page's messages and formatters.",
       "params": [],
@@ -50791,7 +51086,12 @@
         "i18n.useI18n"
       ],
       "calledBy": [
+        "site.EnterpriseSalesSection",
+        "site.LogoRow",
+        "site.SalesForm",
         "site.SignUpBand",
+        "site.SiteContactPage",
+        "site.SiteContactThanksPage",
         "site.SiteFeaturePage",
         "site.SiteFeaturesPage",
         "site.SiteHomePage",
@@ -56519,6 +56819,7 @@
         "ui.Icon",
         "ui.IconButton",
         "ui.Input",
+        "ui.NativeSelect",
         "ui.Progress",
         "ui.Radio",
         "ui.RadioGroup",
@@ -56539,6 +56840,34 @@
         "ui.Toast",
         "ui.Tooltip"
       ]
+    },
+    {
+      "id": "ui.NativeSelect",
+      "name": "NativeSelect",
+      "module": "ui",
+      "file": "packages/ui/src/components/input.tsx",
+      "line": 74,
+      "signature": "({ className, ...props }: ComponentProps<'select'>): React.JSX.Element",
+      "summary": "A 36px native dropdown, for pages that work without JavaScript (the platform site's forms, P5-13); with JavaScript, prefer `Select`. Wrap in `FormField` for a label.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native select props; the options are its children."
+        }
+      ],
+      "returns": "The select.",
+      "throws": [],
+      "see": [
+        {
+          "target": "FormField",
+          "reason": "label, helper and error wiring."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames",
+        "ui.useFormFieldControl"
+      ],
+      "calledBy": []
     },
     {
       "id": "ui.Progress",
@@ -57319,6 +57648,7 @@
       "calls": [],
       "calledBy": [
         "ui.Input",
+        "ui.NativeSelect",
         "ui.SelectTrigger",
         "ui.Textarea"
       ]
@@ -58726,7 +59056,9 @@
     "platform": [
       "core",
       "db",
+      "i18n",
       "identity",
+      "mail",
       "orders",
       "verification"
     ],

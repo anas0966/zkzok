@@ -1,7 +1,7 @@
 /**
  * The site's response headers (P5-13): Cloudflare serves them from `dist/_headers`, written
  * after each build (`scripts/write-headers.ts`). The policy allows the site's own files, the
- * API for the plan prices, and the admin for the sign-up form; nothing else.
+ * API for the plan prices and the sales forms, and the admin for the sign-up form; nothing else.
  * @module site
  */
 import type { SiteConfig } from './site-config.ts';
@@ -26,7 +26,7 @@ export function buildSiteContentSecurityPolicy(
     "img-src 'self'",
     "font-src 'self'",
     `connect-src ${readOrigin(config.apiUrl)}`,
-    `form-action 'self' ${readOrigin(config.appUrl)}`,
+    `form-action 'self' ${readOrigin(config.appUrl)} ${readOrigin(config.apiUrl)}`,
     "base-uri 'none'",
     "frame-ancestors 'none'",
   ].join('; ');

@@ -28,6 +28,10 @@ export const TOPIC_PAGE_SETUPS: Readonly<Record<TopicPageKey, TopicPageSetup>> =
     cardIcon: 'shield',
     gridIcons: ['lock', 'key', 'users', 'file', 'globe', 'eye'],
   },
+  enterprise: {
+    cardIcon: 'building',
+    gridIcons: ['blocks', 'key', 'file', 'webhook', 'globe', 'zap'],
+  },
 };
 
 /**

@@ -5,7 +5,20 @@
  */
 export * from './catalog.ts';
 export { PlatformError, type PlatformErrorCode } from './errors.ts';
-export { platformAuditEvents, platformStaff } from './schema.ts';
+export { platformAuditEvents, platformStaff, salesRequests } from './schema.ts';
+export {
+  SALES_BANDS,
+  SALES_MARKETS,
+  SALES_REQUEST_KINDS,
+  SALES_STORE_COUNTS,
+  SALES_TOPICS,
+  parseSalesRequest,
+  recordSalesRequest,
+  renderSalesRequestEmail,
+  submitSalesRequest,
+  type SalesRequest,
+  type SalesRequestDependencies,
+} from './sales.ts';
 export {
   addPlatformStaff,
   approvePlatformVerification,

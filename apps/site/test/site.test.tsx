@@ -13,7 +13,12 @@ import { HEADER_MENUS, listBuiltPages } from '../src/lib/site-menus.ts';
 import { SITE_CATALOGS } from '../src/lib/site-messages.ts';
 import { buildSitePicture } from '../src/lib/site-pictures.ts';
 import { fetchSitePlans, formatPlanPrice, parseSitePlans } from '../src/lib/site-plans.ts';
-import { buildSitePath, isSitePage, listSiteRoutes } from '../src/lib/site-routes.ts';
+import {
+  buildSitePath,
+  isSitePage,
+  listSiteRoutes,
+  type SitePageKey,
+} from '../src/lib/site-routes.ts';
 import { PICTURE, PLANS } from './site-fixtures.ts';
 
 /**
@@ -40,8 +45,8 @@ describe('the site addresses', () => {
     expect(buildOtherLanguagePath('ar', 'home')).toBe('/en/');
     expect(buildOtherLanguagePath('en', 'notFound')).toBe('/');
     expect(isSitePage('home')).toBe(true);
-    expect(isSitePage('contact')).toBe(false);
-    expect(() => buildSitePath('en', 'contact')).toThrow(/not built/u);
+    expect(isSitePage('contact')).toBe(true);
+    expect(() => buildSitePath('en', 'blog' as SitePageKey)).toThrow(/not built/u);
     expect(HEADER_MENUS.flatMap(listBuiltPages)).toEqual([
       'features',
       'multiStore',
@@ -52,8 +57,10 @@ describe('the site addresses', () => {
       'analytics',
       'fashion',
       'saudi',
+      'enterprise',
       'pricing',
       'security',
+      'contact',
     ]);
   });
 
@@ -78,7 +85,7 @@ describe('the build settings', () => {
   it('allows the site, the API for prices and the admin for sign-up, nothing else', () => {
     const config = { apiUrl: 'https://api.zkzok.com', appUrl: 'https://app.zkzok.com' };
     expect(buildSiteContentSecurityPolicy(config)).toBe(
-      "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://api.zkzok.com; form-action 'self' https://app.zkzok.com; base-uri 'none'; frame-ancestors 'none'",
+      "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://api.zkzok.com; form-action 'self' https://app.zkzok.com https://api.zkzok.com; base-uri 'none'; frame-ancestors 'none'",
     );
     const headers = buildSiteHeadersFile(config);
     expect(headers).toContain('X-Frame-Options: DENY');
@@ -130,6 +137,7 @@ describe('the pages as built', () => {
       <SitePage
         route={{ page: 'home', locale: 'en' }}
         appUrl="https://app.zkzok.com"
+        apiUrl="http://api"
         plans={PLANS}
         picture={PICTURE}
       />,
@@ -150,6 +158,7 @@ describe('the pages as built', () => {
       <SitePage
         route={{ page: 'home', locale: 'ar' }}
         appUrl="http://app"
+        apiUrl="http://api"
         plans={PLANS}
         picture={PICTURE}
       />,
@@ -157,13 +166,23 @@ describe('the pages as built', () => {
     expect(arabic).toContain('أدِر كل متاجرك من مكان واحد');
     expect(arabic).toContain('href="/en/" hrefLang="en"');
     const missing = renderToStaticMarkup(
-      <SitePage route={{ page: 'notFound', locale: 'en' }} appUrl="http://app" plans={[]} />,
+      <SitePage
+        route={{ page: 'notFound', locale: 'en' }}
+        appUrl="http://app"
+        apiUrl="http://api"
+        plans={[]}
+      />,
     );
     expect(missing).toContain('We couldn’t find that page');
     expect(missing).toContain('href="http://app/sign-in"');
     expect(() =>
       renderToStaticMarkup(
-        <SitePage route={{ page: 'home', locale: 'en' }} appUrl="http://app" plans={PLANS} />,
+        <SitePage
+          route={{ page: 'home', locale: 'en' }}
+          appUrl="http://app"
+          apiUrl="http://api"
+          plans={PLANS}
+        />,
       ),
     ).toThrow(/hero picture/u);
   });

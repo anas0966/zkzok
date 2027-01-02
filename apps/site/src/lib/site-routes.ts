@@ -22,6 +22,7 @@ export type SitePageKey =
   | 'enterprise'
   | 'security'
   | 'contact'
+  | 'contactThanks'
   | 'terms';
 
 /** The built pages' paths without the language prefix; the home page's is empty. */
@@ -39,6 +40,9 @@ export const SITE_PAGES: Readonly<Partial<Record<SitePageKey, string>>> = {
   saudi: 'solutions/saudi-arabia',
   security: 'security',
   terms: 'terms',
+  enterprise: 'enterprise',
+  contact: 'contact',
+  contactThanks: 'contact/thanks',
 };
 
 /** The pages built from the feature template (188–193), in the design's order. */
@@ -51,8 +55,8 @@ export const FEATURE_PAGES = [
   'analytics',
 ] as const;
 
-/** The pages built from the topic template (194, 195, 202): hero, cards, grid, extras. */
-export const TOPIC_PAGES = ['fashion', 'saudi', 'security'] as const;
+/** The pages built from the topic template (194, 195, 202, 196): hero, cards, grid, extras. */
+export const TOPIC_PAGES = ['fashion', 'saudi', 'security', 'enterprise'] as const;
 
 /** A page built from the topic template. */
 export type TopicPageKey = (typeof TOPIC_PAGES)[number];
@@ -61,7 +65,7 @@ export type TopicPageKey = (typeof TOPIC_PAGES)[number];
  * Tells whether a page is built from the topic template.
  *
  * @param page - A page.
- * @returns True for 194, 195 and 202.
+ * @returns True for 194, 195, 202 and 196.
  */
 export function isTopicPage(page: SiteRoutePage): page is TopicPageKey {
   return (TOPIC_PAGES as readonly string[]).includes(page);

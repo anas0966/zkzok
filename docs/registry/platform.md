@@ -2,7 +2,7 @@
 
 # Module `platform`
 
-26 functions · calls into: core, db, identity, orders, verification
+30 functions · calls into: core, db, i18n, identity, mail, orders, verification
 
 ### `addPlatformStaff`
 
@@ -211,6 +211,20 @@ openPlatformDocument(deps: Pick<PlatformReviewDependencies, 'database' | 'storag
 - **Called by:** —
 - **See:** `createVerificationDocumentLink` — signing the link.
 
+### `parseSalesRequest`
+
+Reads the form's fields. The page's language decides the reply's, unless "reply in Arabic" is ticked.
+
+```ts
+parseSalesRequest(fields: Readonly<Record<string, unknown>>): { readonly request: SalesRequest } | { readonly invalid: string }
+```
+
+- **File:** `packages/core/src/modules/platform/sales.ts:107`
+- **Param `fields`:** The form body, as strings.
+- **Returns:** The request, or the first field that is wrong.
+- **Calls:** —
+- **Called by:** [`api.registerSiteRoutes`](api.md#registersiteroutes)
+
 ### `publishPlatformPlan`
 
 Publishes a plan's draft (130): new subscriptions and renewals past their 12-month price lock pay it; current subscribers keep their price until then.
@@ -293,6 +307,21 @@ recordPlatformAudit(client: DatabaseClient, entry: PlatformAuditEntry): Promise<
 - **Called by:** [`platform.addPlatformStaff`](platform.md#addplatformstaff), [`platform.publishPlatformPlan`](platform.md#publishplatformplan), [`platform.revokePlatformStaff`](platform.md#revokeplatformstaff), [`platform.savePlatformPlanDraft`](platform.md#saveplatformplandraft)
 - **See:** `listPlatformAuditEvents` — reading the log (138).
 
+### `recordSalesRequest`
+
+Keeps a request (the table is reached only through the owner's function).
+
+```ts
+recordSalesRequest(client: DatabaseClient, request: SalesRequest): Promise<string>
+```
+
+- **File:** `packages/core/src/modules/platform/sales.ts:123`
+- **Param `client`:** The database client.
+- **Param `request`:** The request.
+- **Returns:** Its id.
+- **Calls:** —
+- **Called by:** [`platform.submitSalesRequest`](platform.md#submitsalesrequest)
+
 ### `registerPlatformBillingGraphql`
 
 Adds the billing types, queries and mutations to the platform schema.
@@ -325,6 +354,22 @@ rejectPlatformVerification(client: DatabaseClient, userId: string, storeId: stri
 - **Calls:** [`verification.rejectStoreVerification`](verification.md#rejectstoreverification)
 - **Called by:** —
 - **See:** `rejectStoreVerification` — the verification's change.
+
+### `renderSalesRequestEmail`
+
+Builds the sales team's email about a request: who, how to reach them, and what they asked, with the sender's words as plain text (never HTML).
+
+```ts
+renderSalesRequestEmail(request: SalesRequest, locale: SupportedLocale): { readonly subject: string; readonly text: string; readonly html: string }
+```
+
+- **File:** `packages/core/src/modules/platform/sales.ts:148`
+- **Param `request`:** The request.
+- **Param `locale`:** The sales team's language.
+- **Returns:** The subject and the body in both formats.
+- **Calls:** [`i18n.createTranslator`](i18n.md#createtranslator), [`mail.renderEmailDocument`](mail.md#renderemaildocument)
+- **Called by:** [`platform.submitSalesRequest`](platform.md#submitsalesrequest)
+- **See:** `renderEmailDocument` — the layout.
 
 ### `requirePlatformStaff`
 
@@ -445,3 +490,20 @@ startPlatformReview(client: DatabaseClient, userId: string, storeId: string): Pr
 - **Calls:** [`verification.startVerificationReview`](verification.md#startverificationreview)
 - **Called by:** —
 - **See:** `startVerificationReview` — the verification's change.
+
+### `submitSalesRequest`
+
+Keeps a request and emails the sales team, replies going to the sender. A failed email is counted on the request, which is kept either way.
+
+```ts
+submitSalesRequest({ database, mailer, salesEmail }: SalesRequestDependencies, request: SalesRequest): Promise<{ readonly id: string; readonly emailed: boolean }>
+```
+
+- **File:** `packages/core/src/modules/platform/sales.ts:221`
+- **Param `dependencies`:** The database, the mailer and the sales team's address.
+- **Param `request`:** The request.
+- **Returns:** The request's id and whether the email went out.
+- **Calls:** [`platform.recordSalesRequest`](platform.md#recordsalesrequest), [`platform.renderSalesRequestEmail`](platform.md#rendersalesrequestemail)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **See:** `recordSalesRequest` — keeps it.
+- **See:** `renderSalesRequestEmail` — the email.
