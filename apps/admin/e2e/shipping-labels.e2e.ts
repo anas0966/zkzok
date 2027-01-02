@@ -165,6 +165,12 @@ test('an owner ships with a connected courier: live rate, label, tracking and CO
   await page.goto(`${ADMIN_URL}/s/${storeId}/payouts`);
   await page.getByRole('tab', { name: text['sales.payouts.tab.cod'] }).click();
   await expect(page.getByText(/RMT-/u).first()).toBeVisible();
+  // The table scrolls in its own box: the page stays as wide as the screen (P5-16).
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
   await expect(page.getByText(text['sales.payouts.cod.withCourier'], { exact: true })).toHaveCount(
     0,
   );

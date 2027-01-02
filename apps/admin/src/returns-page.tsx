@@ -75,7 +75,7 @@ function ReturnsScreen(): React.JSX.Element {
     ? Math.max(1, Math.ceil((counts?.[status] ?? 0) / list.data.pageSize))
     : 1;
   return (
-    <section className="grid gap-4 p-4 md:p-6">
+    <section className="grid grid-cols-1 gap-4 p-4 md:p-6">
       <header className="grid gap-1">
         <h1 className="text-heading-h3">{t('returns.title')}</h1>
         <p className="text-body-small text-muted-foreground">{t('returns.subtitle')}</p>

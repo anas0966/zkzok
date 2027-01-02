@@ -94,7 +94,7 @@ Creates the platform admin's router.
 createPlatformRouter(history?: RouterHistory): ReturnType<typeof createRouter>
 ```
 
-- **File:** `apps/platform-admin/src/platform-app.tsx:261`
+- **File:** `apps/platform-admin/src/platform-app.tsx:262`
 - **Param `history`:** History for the router; browser history when omitted.
 - **Returns:** The router.
 - **Calls:** —
@@ -232,7 +232,7 @@ The whole platform admin app.
 PlatformApp({ initialLocale, initialCatalog, history, }: PlatformAppProps): React.JSX.Element
 ```
 
-- **File:** `apps/platform-admin/src/platform-app.tsx:311`
+- **File:** `apps/platform-admin/src/platform-app.tsx:312`
 - **Param `props`:** The starting language, its catalog, and an optional history.
 - **Returns:** The app.
 - **Calls:** [`platform-admin.createPlatformRouter`](platform-admin.md#createplatformrouter)
@@ -289,7 +289,7 @@ Reads one parameter of the current path (the router's loose read is untyped).
 readPlatformPathParam(params: unknown, name: string): string
 ```
 
-- **File:** `apps/platform-admin/src/platform-app.tsx:221`
+- **File:** `apps/platform-admin/src/platform-app.tsx:222`
 - **Param `params`:** The path's parameters.
 - **Param `name`:** The parameter.
 - **Returns:** Its value, or an empty string.

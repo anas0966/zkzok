@@ -632,8 +632,8 @@ importers:
         specifier: 11.4.1
         version: 11.4.1
       read-excel-file:
-        specifier: 9.3.33
-        version: 9.3.33
+        specifier: 9.3.34
+        version: 9.3.34
       sanitize-html:
         specifier: 2.19.0
         version: 2.19.0
@@ -6551,8 +6551,8 @@ packages:
     resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
     engines: {node: '>=0.10.0'}
 
-  read-excel-file@9.3.33:
-    resolution: {integrity: sha512-O49u8LG5a/q0J4m1s5uzKG42m4cbWlBhMwtnO2E6KxdVsB3fZPNZ22KnAlV0bWOjk/mGo6SsgwbdRPYRBwTQog==}
+  read-excel-file@9.3.34:
+    resolution: {integrity: sha512-rPklhFxOEEf38bGYxABMo6vs9DaHFdFfxcC1z0NiPdo68hvPkD51ogSDU0BsP6gL5WTZF/SkBp5u7qOvxzDc1w==}
     engines: {node: '>=18'}
 
   readdirp@5.1.1:
@@ -13037,7 +13037,7 @@ snapshots:
 
   react@19.3.1: {}
 
-  read-excel-file@9.3.33:
+  read-excel-file@9.3.34:
     dependencies:
       fflate: 0.8.4
       saxen: 12.1.0

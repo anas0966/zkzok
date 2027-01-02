@@ -150,7 +150,8 @@ function SiteHeader(): React.JSX.Element {
           <Button asChild variant="brand">
             <a href={`${appUrl}/sign-up`}>{t('site.nav.startTrial')}</a>
           </Button>
-          <details className="lg:hidden">
+          {/* The panel is laid out only while open (P5-16): closed, its menus widened the page. */}
+          <details className="group/menu lg:hidden">
             <summary
               className="grid size-9 cursor-pointer list-none place-items-center rounded-md hover:bg-muted"
               aria-label={t('site.nav.menu')}
@@ -159,7 +160,7 @@ function SiteHeader(): React.JSX.Element {
             </summary>
             <nav
               aria-label={t('site.nav.menu')}
-              className="absolute inset-x-0 z-20 mt-4 border-b border-border bg-background p-5 shadow-md"
+              className="absolute inset-x-0 z-20 mt-4 hidden border-b border-border bg-background p-5 shadow-md group-open/menu:block"
             >
               <ul className="flex flex-col gap-4">
                 {menuItems}

@@ -121,6 +121,14 @@ test('every link inside the site leads to an accessible page', async ({ page }, 
     const response = await page.goto(url);
     expect(response?.status(), url).toBe(200);
     await expectNoAccessibilityViolations(page, testInfo);
+    // Nothing wider than the screen (P5-16: the pricing table's hidden labels once widened
+    // the page on a phone, pushing the period switch off screen).
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+      url,
+    ).toBe(true);
     const hrefs = await page
       .locator('a[href^="/"]')
       .evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));

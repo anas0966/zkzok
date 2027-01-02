@@ -624,7 +624,7 @@ Screen 186.
 SitePricingPage(): React.JSX.Element
 ```
 
-- **File:** `apps/site/src/components/pricing-page.tsx:324`
+- **File:** `apps/site/src/components/pricing-page.tsx:331`
 - **Returns:** The page's content.
 - **Calls:** [`site.useSiteText`](site.md#usesitetext), [`ui.mergeClassNames`](ui.md#mergeclassnames)
 - **Called by:** —
@@ -654,7 +654,7 @@ The frame of a site page around its content.
 SiteShell({ children }: { readonly children: ReactNode }): React.JSX.Element
 ```
 
-- **File:** `apps/site/src/components/site-shell.tsx:262`
+- **File:** `apps/site/src/components/site-shell.tsx:263`
 - **Param `props`:** The page's content.
 - **Param `props.children`:** The content.
 - **Returns:** The page.

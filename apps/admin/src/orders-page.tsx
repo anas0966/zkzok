@@ -374,7 +374,7 @@ function OrdersScreen(): React.JSX.Element {
   }
   const pages = Math.max(1, list.data?.pageCount ?? 1);
   return (
-    <section className="grid gap-4 p-4 md:p-6">
+    <section className="grid grid-cols-1 gap-4 p-4 md:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
           <h1 className="text-heading-h3">{t('orders.title')}</h1>

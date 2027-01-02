@@ -45,6 +45,7 @@ import {
   createPaymentDeps,
   type FakePaymentProvider,
 } from './payment-harness.ts';
+import { storeVerifications } from '../src/modules/verification/index.ts';
 import { TEST_PAYMENT_KEYS, markTestStoreVerified } from '../src/testing/verification.ts';
 import { client } from './store-harness.ts';
 
@@ -147,6 +148,14 @@ describe('the card option', () => {
       mode: 'test',
       credentials: TEST_PAYMENT_KEYS,
     });
+    expect(await isStoreTakingCards(deps, shop.storeId)).toBe(true);
+    // A verification sent back for action (a recheck, a document) takes cards away at once,
+    // the app still connected (P5-16).
+    await runInTenantContext(client, { storeId: shop.storeId }, (tx) =>
+      tx.update(storeVerifications).set({ status: 'actionNeeded' }),
+    );
+    expect(await isStoreTakingCards(deps, shop.storeId)).toBe(false);
+    await markTestStoreVerified(client, shop.storeId);
     expect(await isStoreTakingCards(deps, shop.storeId)).toBe(true);
     // An app that does not charge in the store's currency (JOD) hides the option.
     const usdOnly = createFakeConnector(provider);

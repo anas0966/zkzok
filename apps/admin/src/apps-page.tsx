@@ -195,7 +195,7 @@ function AppsLoadState({
 }): React.JSX.Element {
   const { t } = useI18n<AppsCatalog>();
   return (
-    <section className="grid gap-4 p-4 md:p-6">
+    <section className="grid grid-cols-1 gap-4 p-4 md:p-6">
       {failed ? (
         <LoadErrorAlert title={t('apps.error.load')} onRetry={retry} />
       ) : (
@@ -238,7 +238,7 @@ function AppStoreScreen(): React.JSX.Element {
   });
   const installedCount = apps.filter((app) => app.installation).length;
   return (
-    <section className="grid gap-4 p-4 md:p-6">
+    <section className="grid grid-cols-1 gap-4 p-4 md:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
           <h1 className="text-heading-h3">{t('apps.store.title')}</h1>
@@ -334,7 +334,7 @@ function AppDetailsScreen(): React.JSX.Element {
   const entry = apps.find((app) => app.listing.id === appId);
   if (!entry) {
     return (
-      <section className="grid gap-4 p-4 md:p-6">
+      <section className="grid grid-cols-1 gap-4 p-4 md:p-6">
         <EmptyState icon="blocks" title={t('apps.store.empty.title')} />
       </section>
     );
@@ -353,7 +353,7 @@ function AppDetailsScreen(): React.JSX.Element {
   // keys (P5-06, P5-08), WhatsApp through Meta's window (P5-10).
   if (installation) {
     return (
-      <section className="grid gap-4 p-4 md:p-6">
+      <section className="grid grid-cols-1 gap-4 p-4 md:p-6">
         {back}
         {listing.category === 'messaging' ? (
           <WhatsappConnectScreen storeId={storeId} listing={listing} canEdit={canEdit} />
@@ -369,7 +369,7 @@ function AppDetailsScreen(): React.JSX.Element {
     );
   }
   return (
-    <section className="grid gap-4 p-4 md:p-6">
+    <section className="grid grid-cols-1 gap-4 p-4 md:p-6">
       {back}
       <header className="flex flex-wrap items-center gap-4">
         <AppIcon name={listing.name} />
@@ -570,7 +570,7 @@ function InstalledAppsScreen(): React.JSX.Element {
   const installed = apps.filter((app) => app.installation);
   const waiting = installed.filter((app) => (app.installation?.missingAccess.length ?? 0) > 0);
   return (
-    <section className="grid gap-4 p-4 md:p-6">
+    <section className="grid grid-cols-1 gap-4 p-4 md:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
           <h1 className="text-heading-h3">{t('apps.installed.title')}</h1>

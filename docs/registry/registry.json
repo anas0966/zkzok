@@ -45760,7 +45760,7 @@
       "name": "createPlatformRouter",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/platform-app.tsx",
-      "line": 261,
+      "line": 262,
       "signature": "(history?: RouterHistory): ReturnType<typeof createRouter>",
       "summary": "Creates the platform admin's router.",
       "params": [
@@ -45984,7 +45984,7 @@
       "name": "PlatformApp",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/platform-app.tsx",
-      "line": 311,
+      "line": 312,
       "signature": "({ initialLocale, initialCatalog, history, }: PlatformAppProps): React.JSX.Element",
       "summary": "The whole platform admin app.",
       "params": [
@@ -46075,7 +46075,7 @@
       "name": "readPlatformPathParam",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/platform-app.tsx",
-      "line": 221,
+      "line": 222,
       "signature": "(params: unknown, name: string): string",
       "summary": "Reads one parameter of the current path (the router's loose read is untyped).",
       "params": [
@@ -51033,7 +51033,7 @@
       "name": "SitePricingPage",
       "module": "site",
       "file": "apps/site/src/components/pricing-page.tsx",
-      "line": 324,
+      "line": 331,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 186.",
       "params": [],
@@ -51084,7 +51084,7 @@
       "name": "SiteShell",
       "module": "site",
       "file": "apps/site/src/components/site-shell.tsx",
-      "line": 262,
+      "line": 263,
       "signature": "({ children }: { readonly children: ReactNode }): React.JSX.Element",
       "summary": "The frame of a site page around its content.",
       "params": [

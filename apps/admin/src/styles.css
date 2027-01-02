@@ -2,3 +2,12 @@
 @import '@zkzok/ui/styles.css';
 
 @source "./";
+
+/* On a phone the tab bar is fixed over the bottom of the screen (shell.tsx): whatever is
+   scrolled or focused into view stops above it, so nothing the merchant reaches hides under
+   the bar (WCAG 2.4.11; P5-16). The bar is 4rem tall, plus the device's own inset. */
+@media (width < 48rem) {
+  html {
+    scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}

@@ -186,7 +186,14 @@ function PricingCompare(): React.JSX.Element {
           eyebrow={t('site.pricing.compare.eyebrow')}
           title={t('site.pricing.compare.title')}
         />
-        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        {/* On a phone the table scrolls sideways: a named region the keyboard can reach, and
+            positioned, so the hidden labels inside stay in it instead of widening the page. */}
+        <div
+          role="region"
+          tabIndex={0}
+          aria-label={t('site.pricing.compare.title')}
+          className="relative overflow-x-auto rounded-xl border border-border bg-card focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <table className="w-full min-w-[640px] border-collapse text-body-default">
             <thead>
               <tr className="border-b border-border">

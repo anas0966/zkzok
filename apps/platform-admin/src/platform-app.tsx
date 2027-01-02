@@ -78,7 +78,7 @@ function PlatformSidebar({ viewer }: { readonly viewer: PlatformViewer }): React
   return (
     <aside
       data-theme="dark"
-      className="flex w-64 shrink-0 flex-col gap-4 bg-sidebar p-3 text-foreground"
+      className="flex shrink-0 flex-col gap-4 bg-sidebar p-3 text-foreground md:w-64"
     >
       <div className="flex items-center gap-2 px-2 py-1">
         <span className="text-lg font-semibold">{t('platform.brand')}</span>
@@ -153,7 +153,8 @@ function PlatformShell(): React.JSX.Element {
   }
   return (
     <StaffViewerContext.Provider value={viewer.data}>
-      <div className="flex min-h-screen">
+      {/* The sidebar above the page on a narrow screen (P5-16), beside it from a tablet on. */}
+      <div className="flex min-h-screen flex-col md:flex-row">
         <PlatformSidebar viewer={viewer.data} />
         <main className="flex min-w-0 flex-1 flex-col gap-6 p-6">
           <Outlet />

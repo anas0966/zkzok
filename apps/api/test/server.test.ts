@@ -189,9 +189,13 @@ describe('request log privacy (P1-10)', () => {
       logStream: { write: (line) => lines.push(line) },
     });
     const secretKey = 'sk_test_never_in_the_log_4242';
-    await app.inject({
+    // A route that fails once it has the body: the error is logged, never what was sent.
+    app.post('/boom', () => {
+      throw new Error('The provider refused.');
+    });
+    const failed = await app.inject({
       method: 'POST',
-      url: '/graphql',
+      url: '/boom',
       headers: { 'content-type': 'application/json' },
       payload: JSON.stringify({
         query: 'mutation { connectApp { appId } }',
@@ -199,8 +203,10 @@ describe('request log privacy (P1-10)', () => {
       }),
     });
     await app.close();
+    expect(failed.statusCode).toBe(500);
     const log = lines.join('\n');
-    expect(log).toContain('"path":"/graphql"');
+    expect(log).toContain('"path":"/boom"');
+    expect(log).toContain('The provider refused.');
     expect(log).not.toContain(secretKey);
     expect(log).not.toContain('connectApp');
   });

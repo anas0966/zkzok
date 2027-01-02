@@ -86,7 +86,7 @@
     "image-size": "2.4.0",
     "meilisearch": "0.64.2",
     "nodemailer": "11.4.1",
-    "read-excel-file": "9.3.33",
+    "read-excel-file": "9.3.34",
     "sanitize-html": "2.19.0",
     "tldts": "7.6.10",
     "zod": "4.6.7"

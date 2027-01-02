@@ -498,7 +498,7 @@ function OrderScreen(): React.JSX.Element {
       ]
     : [];
   return (
-    <section className="grid gap-4 p-4 md:p-6">
+    <section className="grid grid-cols-1 gap-4 p-4 md:p-6">
       <header className="grid gap-2">
         <Link
           to="/s/$storeId/orders"
