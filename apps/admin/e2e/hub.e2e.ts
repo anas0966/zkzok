@@ -4,11 +4,15 @@
  * reads the subscriptions.
  */
 import { expect, test } from '@playwright/test';
-import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
+import {
+  expectNoAccessibilityViolations,
+  readTestMatrix,
+  createFinishedStore,
+} from '@zkzok/testing';
 import {
   ADMIN_URL,
   TEXT,
-  createFinishedStore,
+  createPageGraphql,
   openAccountPage,
   signInAsNewUser,
   switchToStore,
@@ -20,7 +24,7 @@ test('the owner archives and restores a store, switches stores and reads subscri
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = TEXT[locale];
   await signInAsNewUser(page);
-  await createFinishedStore(page);
+  await createFinishedStore(createPageGraphql(page));
 
   await page.goto(`${ADMIN_URL}/stores`);
   await expect(

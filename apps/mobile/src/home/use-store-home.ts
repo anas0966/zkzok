@@ -6,7 +6,7 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useI18n } from '@zkzok/i18n/react';
 import { requestPhoneGraphql } from '../api/graphql-client.ts';
-import { canViewStoreArea, type SwitcherStore } from '../stores/my-stores.ts';
+import { canReachStoreArea, type SwitcherStore } from '../stores/my-stores.ts';
 import {
   STORE_LOW_STOCK,
   STORE_ORDER_WORK,
@@ -59,7 +59,7 @@ export function useStoreSales(
   const { locale } = useI18n();
   return useQuery({
     queryKey: HOME_KEYS.sales(store.id, period),
-    enabled: canViewStoreArea(store, 'orders'),
+    enabled: canReachStoreArea(store, 'orders'),
     queryFn: async () =>
       (
         await requestPhoneGraphql(STORE_SALES, locale, {
@@ -81,7 +81,7 @@ export function useStoreOrderWork(store: SwitcherStore): UseQueryResult<OrderWor
   const { locale } = useI18n();
   return useQuery({
     queryKey: HOME_KEYS.orders(store.id),
-    enabled: canViewStoreArea(store, 'orders'),
+    enabled: canReachStoreArea(store, 'orders'),
     queryFn: () => requestPhoneGraphql(STORE_ORDER_WORK, locale, { storeId: store.id }),
   });
 }
@@ -97,7 +97,7 @@ export function useStoreLowStock(store: SwitcherStore): UseQueryResult<LowStock>
   const { locale } = useI18n();
   return useQuery({
     queryKey: HOME_KEYS.stock(store.id),
-    enabled: canViewStoreArea(store, 'products'),
+    enabled: canReachStoreArea(store, 'products'),
     queryFn: async () =>
       (await requestPhoneGraphql(STORE_LOW_STOCK, locale, { storeId: store.id })).storeLowStock,
   });

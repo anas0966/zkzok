@@ -95,7 +95,9 @@ describe('listStoreOrders', () => {
       paymentStatus: 'pending',
       status: 'awaiting_payment',
       currency: 'JOD',
+      itemCount: 2,
     });
+    expect(all.items.find((item) => item.id === cod.id)?.itemCount).toBe(1);
     expect(all.counts.toConfirm).toBeGreaterThanOrEqual(1);
     expect(all.counts.unpaid).toBeGreaterThanOrEqual(2);
     const toConfirm = await listStoreOrders(client, owner.userId, shop.storeId, {

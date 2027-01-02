@@ -3,8 +3,9 @@
  * through the real API and Mailpit.
  * @module admin-e2e
  */
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
+import { createFinishedStore, type OwnerGraphql } from '@zkzok/testing';
 import {
   TEST_PASSWORD,
   createTestEmail,
@@ -145,49 +146,14 @@ export async function requestGraphqlAsPage(
 }
 
 /**
- * Finishes the setup wizard through the API (screens 03–05), so a test can start in the admin.
+ * Wraps the page's GraphQL for the shared test helpers, which run operations as the owner.
  *
- * @param page - The signed-in test page.
- * @returns The store's id.
- * @throws Error when a step is refused.
+ * @param page - The signed-in page.
+ * @returns A function running an operation as the page's user.
+ * @see requestGraphqlAsPage - what it calls.
  */
-export async function createFinishedStore(page: Page): Promise<string> {
-  const created = await requestGraphqlAsPage(
-    page,
-    'mutation ($input: StoreDetailsInput!) { createStore(input: $input) { id } }',
-    {
-      input: {
-        name: 'E2E Store',
-        subdomain: `e2e-${randomUUID().slice(0, 8)}`,
-        industry: 'fashion',
-        country: 'JO',
-        sellingStage: 'starting',
-      },
-    },
-  );
-  const { id } = created['createStore'] as { id: string };
-  await requestGraphqlAsPage(
-    page,
-    'mutation ($id: ID!, $input: StoreMarketsInput!) { updateStoreMarkets(storeId: $id, input: $input) { id } }',
-    {
-      id,
-      input: {
-        languages: ['ar', 'en'],
-        defaultLanguage: 'ar',
-        currencies: ['JOD', 'USD'],
-        defaultCurrency: 'JOD',
-        primaryMarket: 'JO',
-        // A second market for the product editor's prices by market (P2-05).
-        otherMarkets: ['SA'],
-      },
-    },
-  );
-  await requestGraphqlAsPage(
-    page,
-    'mutation ($id: ID!) { chooseStorePlan(storeId: $id, input: { plan: pro, billingInterval: monthly }) { id } }',
-    { id },
-  );
-  return id;
+export function createPageGraphql(page: Page): OwnerGraphql {
+  return (query, variables) => requestGraphqlAsPage(page, query, variables);
 }
 
 /**
@@ -212,7 +178,7 @@ export async function signInAsNewUser(
     `${ADMIN_URL}/api/auth`,
     readClientHeaders(page),
   );
-  if (withStore) await createFinishedStore(page);
+  if (withStore) await createFinishedStore(createPageGraphql(page));
   return email;
 }
 

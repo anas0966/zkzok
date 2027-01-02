@@ -3,14 +3,18 @@
 // bank details with an IBAN (refused when wrong, shown masked when saved), and saves the
 // checkout choices; in both languages, on a phone and a computer.
 import { expect, test } from '@playwright/test';
-import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import { ADMIN_URL, TEXT, createFinishedStore, signInAsNewUser } from './session.ts';
+import {
+  expectNoAccessibilityViolations,
+  readTestMatrix,
+  createFinishedStore,
+} from '@zkzok/testing';
+import { ADMIN_URL, TEXT, createPageGraphql, signInAsNewUser } from './session.ts';
 
 test('an owner sets the payment methods and how shoppers check out', async ({ page }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = TEXT[locale];
   await signInAsNewUser(page);
-  const storeId = await createFinishedStore(page);
+  const storeId = await createFinishedStore(createPageGraphql(page));
 
   await page.goto(`${ADMIN_URL}/s/${storeId}/settings/payments`);
   await expect(

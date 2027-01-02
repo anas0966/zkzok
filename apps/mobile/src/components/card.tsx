@@ -130,11 +130,12 @@ export function IconTile({ children }: IconTileProps): React.JSX.Element {
 }
 
 /** How a badge looks. */
-export type BadgeTone = 'neutral' | 'success' | 'warning' | 'destructive';
+export type BadgeTone = 'neutral' | 'highlight' | 'success' | 'warning' | 'destructive';
 
 /** Each tone's background and text. */
 const BADGE_COLORS: Readonly<Record<BadgeTone, { background: ColorName; text: ColorName }>> = {
   neutral: { background: 'secondary', text: 'secondary-foreground' },
+  highlight: { background: 'info-subtle', text: 'info' },
   success: { background: 'success-subtle', text: 'success' },
   warning: { background: 'warning-subtle', text: 'warning' },
   destructive: { background: 'destructive-subtle', text: 'destructive' },

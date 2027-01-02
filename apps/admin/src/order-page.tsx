@@ -9,6 +9,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
+import { listOrderActions } from '@zkzok/core/orders/actions';
 import { hasAccess } from '@zkzok/core/permissions/catalog';
 import { I18nScope, useI18n } from '@zkzok/i18n/react';
 import {
@@ -60,7 +61,6 @@ import {
 } from './returns-api.ts';
 
 /** The statuses an order may be cancelled from (fulfilled ones are returned, P4-07). */
-const CANCELLABLE = new Set(['unconfirmed', 'awaiting_payment', 'confirmed']);
 
 /** The longest cancellation reason and team note (as the API). */
 const MAX_REASON = 500;
@@ -426,8 +426,8 @@ function OrderScreen(): React.JSX.Element {
   const refundable = describeRefundable(current);
   const returnable = current.lines.some((line) => line.fulfilledQuantity > line.returnedQuantity);
   const paid = current.paymentStatus === 'paid' || current.paymentStatus === 'partially_refunded';
-  const canFulfill =
-    canEdit && current.status === 'confirmed' && current.fulfillmentStatus !== 'fulfilled';
+  const allowed = listOrderActions(current, canEdit);
+  const canFulfill = allowed.includes('fulfill');
   const later = [
     ...(canEdit && current.status === 'confirmed' && returnable
       ? [
@@ -454,49 +454,47 @@ function OrderScreen(): React.JSX.Element {
         ]
       : []),
   ];
-  const actions = canEdit
-    ? [
-        ...(current.status === 'unconfirmed'
-          ? [
-              {
-                id: 'confirm',
-                label: t('orders.action.confirm'),
-                primary: true,
-                run: () => {
-                  setPendingAction('confirm');
-                },
-              },
-            ]
-          : []),
-        ...(current.status === 'awaiting_payment'
-          ? [
-              {
-                id: 'paid',
-                label: t('orders.action.markPaid'),
-                primary: true,
-                run: () => {
-                  change.mutate({
-                    run: () => submitOrderPayment(storeId, current.id),
-                    done: t('orders.toast.paid'),
-                  });
-                },
-              },
-            ]
-          : []),
-        ...(CANCELLABLE.has(current.status)
-          ? [
-              {
-                id: 'cancel',
-                label: t('orders.action.cancel'),
-                primary: false,
-                run: () => {
-                  setPendingAction('cancel');
-                },
-              },
-            ]
-          : []),
-      ]
-    : [];
+  const actions = [
+    ...(allowed.includes('confirm')
+      ? [
+          {
+            id: 'confirm',
+            label: t('orders.action.confirm'),
+            primary: true,
+            run: () => {
+              setPendingAction('confirm');
+            },
+          },
+        ]
+      : []),
+    ...(allowed.includes('markPaid')
+      ? [
+          {
+            id: 'paid',
+            label: t('orders.action.markPaid'),
+            primary: true,
+            run: () => {
+              change.mutate({
+                run: () => submitOrderPayment(storeId, current.id),
+                done: t('orders.toast.paid'),
+              });
+            },
+          },
+        ]
+      : []),
+    ...(allowed.includes('cancel')
+      ? [
+          {
+            id: 'cancel',
+            label: t('orders.action.cancel'),
+            primary: false,
+            run: () => {
+              setPendingAction('cancel');
+            },
+          },
+        ]
+      : []),
+  ];
   return (
     <section className="grid grid-cols-1 gap-4 p-4 md:p-6">
       <header className="grid gap-2">

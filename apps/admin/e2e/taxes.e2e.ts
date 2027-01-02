@@ -3,15 +3,19 @@
 // for the same country cannot be added, and the calculation is saved; in both languages, on a
 // phone and a computer.
 import { expect, test } from '@playwright/test';
-import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import { ADMIN_URL, TEXT, closeToasts, createFinishedStore, signInAsNewUser } from './session.ts';
+import {
+  expectNoAccessibilityViolations,
+  readTestMatrix,
+  createFinishedStore,
+} from '@zkzok/testing';
+import { ADMIN_URL, TEXT, closeToasts, createPageGraphql, signInAsNewUser } from './session.ts';
 
 test('an owner sets the store’s tax regions and calculation', async ({ page }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = TEXT[locale];
   const names = new Intl.DisplayNames([locale], { type: 'region' });
   await signInAsNewUser(page);
-  const storeId = await createFinishedStore(page);
+  const storeId = await createFinishedStore(createPageGraphql(page));
 
   await page.goto(`${ADMIN_URL}/s/${storeId}/settings/taxes`);
   await expect(

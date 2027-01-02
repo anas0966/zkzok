@@ -66,17 +66,22 @@ export function formatStoreAddress(store: SwitcherStore): string {
 }
 
 /**
- * Tells whether the person may see an area of a store, by their role there (the server
- * refuses the same; the screen leaves out what it would refuse).
+ * Tells whether the person reaches an area of a store at a level, by their role there (the
+ * server refuses the same; the screens leave out what it would refuse).
  *
  * @param store - The store, with the person's grants in it.
  * @param area - The area, e.g. `orders`.
- * @returns True with at least view.
+ * @param level - `view` to see it, `edit` to change it.
+ * @returns True when the role reaches that level.
  * @see hasAccess - the rule, shared with the server.
  */
-export function canViewStoreArea(store: SwitcherStore, area: PermissionArea): boolean {
+export function canReachStoreArea(
+  store: SwitcherStore,
+  area: PermissionArea,
+  level: 'view' | 'edit' = 'view',
+): boolean {
   return hasAccess(
     store.permissions.find((grant) => grant.area === area),
-    'view',
+    level,
   );
 }

@@ -4,12 +4,16 @@
 // the bank account and submits; the reviewer rejects a document, and its new copy sends the
 // verification back to review.
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
+import {
+  expectNoAccessibilityViolations,
+  readTestMatrix,
+  createFinishedStore,
+} from '@zkzok/testing';
 import {
   ADMIN_URL,
   TEXT,
   closeToasts,
-  createFinishedStore,
+  createPageGraphql,
   matchMessage,
   signInAsNewUser,
 } from './session.ts';
@@ -49,7 +53,7 @@ test('an owner verifies the business, and replaces a rejected document', async (
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = TEXT[locale];
   await signInAsNewUser(page);
-  const storeId = await createFinishedStore(page);
+  const storeId = await createFinishedStore(createPageGraphql(page));
 
   // From the payments screen (40) to the verification page (150).
   await page.goto(`${ADMIN_URL}/s/${storeId}/settings/payments`);

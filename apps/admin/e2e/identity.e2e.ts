@@ -8,18 +8,19 @@ import {
   expectNoAccessibilityViolations,
   readTestMatrix,
   waitForEmail,
+  createFinishedStore,
 } from '@zkzok/testing';
 import {
   ADMIN_URL,
   TEST_PASSWORD,
   TEXT,
-  createFinishedStore,
+  createPageGraphql,
   createTestEmail,
+  readClientHeaders,
   readVerificationCode,
   signInAsNewUser,
-  readClientHeaders,
-  useOwnClientAddress,
   signOutFromAdmin,
+  useOwnClientAddress,
 } from './session.ts';
 
 test.describe('identity', () => {
@@ -54,7 +55,7 @@ test.describe('identity', () => {
     await expect(
       page.getByRole('heading', { name: text['admin.setup.details.title'] }),
     ).toBeVisible();
-    await createFinishedStore(page);
+    await createFinishedStore(createPageGraphql(page));
     await page.goto(`${ADMIN_URL}/`);
     await expect(page.getByRole('heading', { name: text['admin.home.title'] })).toBeVisible();
     await signOutFromAdmin(page, text);

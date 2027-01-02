@@ -7,13 +7,8 @@ import { randomInt } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix, waitForEmail } from '@zkzok/testing';
 import { ADMIN_URL, TEXT, matchMessage } from './session.ts';
-import {
-  API_URL,
-  buildShopperHeaders,
-  openSellingStore,
-  placeCartOrder,
-  startShopperCart,
-} from './shop-orders.ts';
+import { openSellingStore, placeCartOrder } from './shop-orders.ts';
+import { API_URL, buildShopperHeaders, startShopperCart } from '@zkzok/testing';
 
 test('the owner reminds a shopper who left the checkout, and their order counts as recovered', async ({
   page,
@@ -24,7 +19,7 @@ test('the owner reminds a shopper who left the checkout, and their order counts 
 
   // A shopper types their email at the checkout and leaves.
   const email = `away-${String(randomInt(1e9))}@example.com`;
-  const cartToken = await startShopperCart(page, storeId, variantId);
+  const cartToken = await startShopperCart(page.request, storeId, variantId);
   const contact = await page.request.put(
     `${API_URL}/checkout/v1/stores/${storeId}/cart/contact?locale=en`,
     {

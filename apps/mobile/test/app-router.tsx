@@ -10,6 +10,9 @@ import { renderRouter } from 'expo-router/testing-library';
 import StoreTabsLayout from '../src/app/(store)/_layout.tsx';
 import HomeScreen from '../src/app/(store)/home.tsx';
 import MoreScreen from '../src/app/(store)/more.tsx';
+import OrderScreen from '../src/app/(store)/orders/[orderId].tsx';
+import OrdersStackLayout from '../src/app/(store)/orders/_layout.tsx';
+import OrdersScreen from '../src/app/(store)/orders/index.tsx';
 import RootLayout from '../src/app/_layout.tsx';
 import StartScreen from '../src/app/index.tsx';
 import SignInScreen from '../src/app/sign-in.tsx';
@@ -26,6 +29,9 @@ const ROUTES = {
   '(store)/_layout': StoreTabsLayout,
   '(store)/home': HomeScreen,
   '(store)/more': MoreScreen,
+  '(store)/orders/_layout': OrdersStackLayout,
+  '(store)/orders/index': OrdersScreen,
+  '(store)/orders/[orderId]': OrderScreen,
 };
 
 /**

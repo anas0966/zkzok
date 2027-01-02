@@ -31089,7 +31089,8 @@
         "admin.formatBillingDate",
         "admin.formatOrderTime",
         "billing.renderBillingEmail",
-        "i18n.I18nProvider"
+        "i18n.I18nProvider",
+        "mobile.OrderScreen"
       ]
     },
     {
@@ -31243,6 +31244,7 @@
         "i18n.I18nProvider",
         "i18n.formatCurrency",
         "i18n.formatFileSize",
+        "mobile.OrdersScreen",
         "site.formatPlanPrice",
         "stores.formatMinorAmount"
       ]
@@ -31741,15 +31743,22 @@
         "admin.useCustomerMutation",
         "admin.useOrderChange",
         "mobile.AuthFormScreen",
+        "mobile.FulfillSheet",
         "mobile.HomeScreen",
         "mobile.MoreScreen",
+        "mobile.OrderConfirmSheet",
+        "mobile.OrderScreen",
+        "mobile.OrdersScreen",
         "mobile.SignInScreen",
         "mobile.StartScreen",
         "mobile.StoreTabsLayout",
         "mobile.StoresScreen",
         "mobile.ThemeProvider",
         "mobile.TwoFactorScreen",
+        "mobile.useFulfillmentLocations",
         "mobile.useMyStores",
+        "mobile.useOrderList",
+        "mobile.usePhoneOrder",
         "mobile.useStoreLowStock",
         "mobile.useStoreOrderWork",
         "mobile.useStoreSales",
@@ -36660,6 +36669,28 @@
       "calledBy": []
     },
     {
+      "id": "mobile.BottomSheet",
+      "name": "BottomSheet",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/bottom-sheet.tsx",
+      "line": 28,
+      "signature": "({ open, title, closeLabel, onClose, children, }: BottomSheetProps): React.JSX.Element",
+      "summary": "Renders the sheet when open.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Whether it is open, its title and content, and how it closes."
+        }
+      ],
+      "returns": "The sheet.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "mobile.buildAdminUrl",
       "name": "buildAdminUrl",
       "module": "mobile",
@@ -36679,6 +36710,7 @@
       "calls": [],
       "calledBy": [
         "mobile.MoreScreen",
+        "mobile.OrderScreen",
         "mobile.SignInScreen",
         "mobile.StoresScreen"
       ]
@@ -36787,13 +36819,13 @@
       "calledBy": []
     },
     {
-      "id": "mobile.canViewStoreArea",
-      "name": "canViewStoreArea",
+      "id": "mobile.canReachStoreArea",
+      "name": "canReachStoreArea",
       "module": "mobile",
       "file": "apps/mobile/src/stores/my-stores.ts",
-      "line": 77,
-      "signature": "(store: SwitcherStore, area: PermissionArea): boolean",
-      "summary": "Tells whether the person may see an area of a store, by their role there (the server refuses the same; the screen leaves out what it would refuse).",
+      "line": 78,
+      "signature": "(store: SwitcherStore, area: PermissionArea, level: 'view' | 'edit' = 'view'): boolean",
+      "summary": "Tells whether the person reaches an area of a store at a level, by their role there (the server refuses the same; the screens leave out what it would refuse).",
       "params": [
         {
           "name": "store",
@@ -36802,9 +36834,13 @@
         {
           "name": "area",
           "description": "The area, e.g. `orders`."
+        },
+        {
+          "name": "level",
+          "description": "`view` to see it, `edit` to change it."
         }
       ],
-      "returns": "True with at least view.",
+      "returns": "True when the role reaches that level.",
       "throws": [],
       "see": [
         {
@@ -36817,10 +36853,33 @@
       ],
       "calledBy": [
         "mobile.HomeScreen",
+        "mobile.OrderScreen",
         "mobile.useStoreLowStock",
         "mobile.useStoreOrderWork",
         "mobile.useStoreSales"
       ]
+    },
+    {
+      "id": "mobile.ChoiceChips",
+      "name": "ChoiceChips",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/choice-chips.tsx",
+      "line": 27,
+      "signature": "({ options, value, onChange, }: ChoiceChipsProps<Value>): React.JSX.Element",
+      "summary": "Renders the chips; the chosen one is filled. Screen readers hear tabs.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The options, their counts and the choice."
+        }
+      ],
+      "returns": "The chips.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "mobile.useTheme"
+      ],
+      "calledBy": []
     },
     {
       "id": "mobile.clearChosenStore",
@@ -36965,6 +37024,41 @@
       "calledBy": []
     },
     {
+      "id": "mobile.formatOrderAmount",
+      "name": "formatOrderAmount",
+      "module": "mobile",
+      "file": "apps/mobile/src/orders/order-labels.ts",
+      "line": 18,
+      "signature": "(locale: SupportedLocale, minor: number, currency: string): string",
+      "summary": "Formats an order's amount in minor units, in the screen's language.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "minor",
+          "description": "The amount."
+        },
+        {
+          "name": "currency",
+          "description": "The order's currency."
+        }
+      ],
+      "returns": "E.g. \"JOD 34.750\".",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatMinorAmount",
+          "reason": "the shared formatter."
+        }
+      ],
+      "calls": [
+        "stores.formatMinorAmount"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "mobile.formatStoreAddress",
       "name": "formatStoreAddress",
       "module": "mobile",
@@ -36985,11 +37079,67 @@
       "calledBy": []
     },
     {
+      "id": "mobile.FulfillSheet",
+      "name": "FulfillSheet",
+      "module": "mobile",
+      "file": "apps/mobile/src/orders/order-sheets.tsx",
+      "line": 104,
+      "signature": "({ open, order, locations, busy, error, onFulfill, onClose, }: FulfillSheetProps): React.JSX.Element",
+      "summary": "Ships every unit left from one location, suggested by where they all are.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The order, its locations, and the action's state."
+        }
+      ],
+      "returns": "The sheet.",
+      "throws": [],
+      "see": [
+        {
+          "target": "suggestFulfillmentLocation",
+          "reason": "the suggestion."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.listUnitsLeft",
+        "mobile.suggestFulfillmentLocation",
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.groupOrdersByDay",
+      "name": "groupOrdersByDay",
+      "module": "mobile",
+      "file": "apps/mobile/src/orders/order-figures.ts",
+      "line": 140,
+      "signature": "(orders: readonly Entry[], now: Date): readonly { readonly day: OrderDay; readonly orders: readonly Entry[] }[]",
+      "summary": "Groups the list's orders by the phone's day, newest first as they came.",
+      "params": [
+        {
+          "name": "orders",
+          "description": "The orders, newest first."
+        },
+        {
+          "name": "now",
+          "description": "The phone's time."
+        }
+      ],
+      "returns": "Each day with its orders.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.OrdersScreen"
+      ]
+    },
+    {
       "id": "mobile.HomeScreen",
       "name": "HomeScreen",
       "module": "mobile",
       "file": "apps/mobile/src/app/(store)/home.tsx",
-      "line": 302,
+      "line": 314,
       "signature": "(): React.JSX.Element",
       "summary": "The store's home.",
       "params": [],
@@ -37007,7 +37157,7 @@
       ],
       "calls": [
         "i18n.useI18n",
-        "mobile.canViewStoreArea",
+        "mobile.canReachStoreArea",
         "mobile.listAttentionItems",
         "mobile.readGreetingTime",
         "mobile.readNameInitials",
@@ -37040,6 +37190,26 @@
       "calls": [
         "mobile.useTheme"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.isMaskedContact",
+      "name": "isMaskedContact",
+      "module": "mobile",
+      "file": "apps/mobile/src/orders/order-figures.ts",
+      "line": 217,
+      "signature": "(value: string | null): boolean",
+      "summary": "Tells whether a contact came masked (the person's role hides customers' contact, P4-11).",
+      "params": [
+        {
+          "name": "value",
+          "description": "The phone or email as received."
+        }
+      ],
+      "returns": "True when masked.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -37113,6 +37283,29 @@
       "calledBy": []
     },
     {
+      "id": "mobile.listUnitsLeft",
+      "name": "listUnitsLeft",
+      "module": "mobile",
+      "file": "apps/mobile/src/orders/order-figures.ts",
+      "line": 178,
+      "signature": "(order: { readonly lines: readonly { readonly id: string; readonly quantity: number; readonly fulfilledQuantity: number; }[]; }): readonly LineLeft[]",
+      "summary": "Lists the units each line still has to ship.",
+      "params": [
+        {
+          "name": "order",
+          "description": "The order's lines."
+        }
+      ],
+      "returns": "The lines with units left.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.FulfillSheet",
+        "mobile.OrderScreen"
+      ]
+    },
+    {
       "id": "mobile.LoadingScreen",
       "name": "LoadingScreen",
       "module": "mobile",
@@ -37154,11 +37347,110 @@
       "calledBy": []
     },
     {
+      "id": "mobile.OrderConfirmSheet",
+      "name": "OrderConfirmSheet",
+      "module": "mobile",
+      "file": "apps/mobile/src/orders/order-sheets.tsx",
+      "line": 45,
+      "signature": "({ open, title, message, confirmLabel, needsReason = false, busy, error, onConfirm, onClose, }: OrderConfirmSheetProps): React.JSX.Element",
+      "summary": "Asks before an action on an order.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The question, the action, and its state."
+        }
+      ],
+      "returns": "The sheet.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.OrderScreen",
+      "name": "OrderScreen",
+      "module": "mobile",
+      "file": "apps/mobile/src/app/(store)/orders/[orderId].tsx",
+      "line": 205,
+      "signature": "(): React.JSX.Element",
+      "summary": "The order screen.",
+      "params": [],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listOrderActions",
+          "reason": "which actions it offers."
+        }
+      ],
+      "calls": [
+        "i18n.formatDate",
+        "i18n.useI18n",
+        "mobile.buildAdminUrl",
+        "mobile.canReachStoreArea",
+        "mobile.listUnitsLeft",
+        "mobile.readOrderBadge",
+        "mobile.readOrderFailure",
+        "mobile.requestPhoneGraphql",
+        "mobile.useActiveStore",
+        "mobile.useFulfillmentLocations",
+        "mobile.usePhoneOrder",
+        "mobile.usePhoneOrderChange",
+        "mobile.useTheme",
+        "orders.listOrderActions"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.OrdersScreen",
+      "name": "OrdersScreen",
+      "module": "mobile",
+      "file": "apps/mobile/src/app/(store)/orders/index.tsx",
+      "line": 107,
+      "signature": "(): React.JSX.Element",
+      "summary": "The orders tab.",
+      "params": [],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useOrderList",
+          "reason": "the pages."
+        }
+      ],
+      "calls": [
+        "i18n.formatNumber",
+        "i18n.useI18n",
+        "mobile.groupOrdersByDay",
+        "mobile.useActiveStore",
+        "mobile.useOrderList",
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.OrdersStackLayout",
+      "name": "OrdersStackLayout",
+      "module": "mobile",
+      "file": "apps/mobile/src/app/(store)/orders/_layout.tsx",
+      "line": 12,
+      "signature": "(): React.JSX.Element",
+      "summary": "Stacks the orders' screens, with the screens' own headers.",
+      "params": [],
+      "returns": "The stack.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "mobile.PhoneBadge",
       "name": "PhoneBadge",
       "module": "mobile",
       "file": "apps/mobile/src/components/card.tsx",
-      "line": 155,
+      "line": 156,
       "signature": "({ label, tone = 'neutral' }: PhoneBadgeProps): React.JSX.Element",
       "summary": "Renders a small label: a count, a status or a change.",
       "params": [
@@ -37352,6 +37644,58 @@
       ]
     },
     {
+      "id": "mobile.readOrderBadge",
+      "name": "readOrderBadge",
+      "module": "mobile",
+      "file": "apps/mobile/src/orders/order-figures.ts",
+      "line": 105,
+      "signature": "(order: { readonly status: PhoneOrder['status']; readonly fulfillmentStatus: PhoneOrder['fulfillmentStatus']; }): OrderBadge",
+      "summary": "Picks the one thing an order's row says about it: cancelled, waiting for its call, waiting for payment, or how much has shipped.",
+      "params": [
+        {
+          "name": "order",
+          "description": "The order's statuses."
+        },
+        {
+          "name": "order.status",
+          "description": "Its status."
+        },
+        {
+          "name": "order.fulfillmentStatus",
+          "description": "How much has shipped."
+        }
+      ],
+      "returns": "The badge.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.OrderScreen"
+      ]
+    },
+    {
+      "id": "mobile.readOrderFailure",
+      "name": "readOrderFailure",
+      "module": "mobile",
+      "file": "apps/mobile/src/orders/order-figures.ts",
+      "line": 231,
+      "signature": "(error: unknown): OrderFailure",
+      "summary": "Words a refused action: the order changed meanwhile, not enough stock, not allowed, no connection, or something else.",
+      "params": [
+        {
+          "name": "error",
+          "description": "What the request threw."
+        }
+      ],
+      "returns": "The kind of failure.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.OrderScreen"
+      ]
+    },
+    {
       "id": "mobile.readPhoneTimeZone",
       "name": "readPhoneTimeZone",
       "module": "mobile",
@@ -37441,7 +37785,11 @@
         "mobile.readSessionCookie"
       ],
       "calledBy": [
+        "mobile.OrderScreen",
+        "mobile.useFulfillmentLocations",
         "mobile.useMyStores",
+        "mobile.useOrderList",
+        "mobile.usePhoneOrder",
         "mobile.useStoreLowStock",
         "mobile.useStoreOrderWork",
         "mobile.useStoreSales"
@@ -37723,7 +38071,7 @@
       "name": "StoreTabsLayout",
       "module": "mobile",
       "file": "apps/mobile/src/app/(store)/_layout.tsx",
-      "line": 27,
+      "line": 29,
       "signature": "(): React.JSX.Element",
       "summary": "Shows the tabs of the chosen store.",
       "params": [],
@@ -37738,10 +38086,35 @@
       "calls": [
         "i18n.useI18n",
         "mobile.clearChosenStore",
-        "mobile.useCurrentStore",
-        "mobile.useTheme"
+        "mobile.useCurrentStore"
       ],
       "calledBy": []
+    },
+    {
+      "id": "mobile.suggestFulfillmentLocation",
+      "name": "suggestFulfillmentLocation",
+      "module": "mobile",
+      "file": "apps/mobile/src/orders/order-figures.ts",
+      "line": 198,
+      "signature": "(locations: readonly FulfillmentLocation[], left: readonly LineLeft[]): string | null",
+      "summary": "Suggests where to ship from: the first location holding every line's units (a line that counts no stock always fits), or the first location when none holds all.",
+      "params": [
+        {
+          "name": "locations",
+          "description": "The store's locations, in priority order."
+        },
+        {
+          "name": "left",
+          "description": "What is left to ship."
+        }
+      ],
+      "returns": "The location's id, or `null` without a location.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.FulfillSheet"
+      ]
     },
     {
       "id": "mobile.TextField",
@@ -37859,7 +38232,9 @@
       "calls": [],
       "calledBy": [
         "mobile.HomeScreen",
-        "mobile.MoreScreen"
+        "mobile.MoreScreen",
+        "mobile.OrderScreen",
+        "mobile.OrdersScreen"
       ]
     },
     {
@@ -37928,6 +38303,44 @@
       ]
     },
     {
+      "id": "mobile.useFulfillmentLocations",
+      "name": "useFulfillmentLocations",
+      "module": "mobile",
+      "file": "apps/mobile/src/orders/use-orders.ts",
+      "line": 130,
+      "signature": "(store: SwitcherStore, orderId: string, enabled: boolean): UseQueryResult<readonly FulfillmentLocation[]>",
+      "summary": "Reads where an order can ship from, when the fulfilment sheet opens.",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "enabled",
+          "description": "Whether to read now."
+        }
+      ],
+      "returns": "The query.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listOrderFulfillmentLocations",
+          "reason": "the server's read."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.requestPhoneGraphql"
+      ],
+      "calledBy": [
+        "mobile.OrderScreen"
+      ]
+    },
+    {
       "id": "mobile.useMyStores",
       "name": "useMyStores",
       "module": "mobile",
@@ -37953,6 +38366,100 @@
         "mobile.MoreScreen",
         "mobile.StoresScreen",
         "mobile.useCurrentStore"
+      ]
+    },
+    {
+      "id": "mobile.useOrderList",
+      "name": "useOrderList",
+      "module": "mobile",
+      "file": "apps/mobile/src/orders/use-orders.ts",
+      "line": 79,
+      "signature": "(store: SwitcherStore, tab: OrderListTab, search: string): UseInfiniteQueryResult<InfiniteData<OrderPage>>",
+      "summary": "Reads a tab of the store's orders, a page at a time, newest first.",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store."
+        },
+        {
+          "name": "tab",
+          "description": "The tab."
+        },
+        {
+          "name": "search",
+          "description": "Number, name, phone or email; empty for all."
+        }
+      ],
+      "returns": "The query; `fetchNextPage` reads the next page.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listStoreOrders",
+          "reason": "the server's list."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.requestPhoneGraphql"
+      ],
+      "calledBy": [
+        "mobile.OrdersScreen"
+      ]
+    },
+    {
+      "id": "mobile.usePhoneOrder",
+      "name": "usePhoneOrder",
+      "module": "mobile",
+      "file": "apps/mobile/src/orders/use-orders.ts",
+      "line": 112,
+      "signature": "(store: SwitcherStore, orderId: string): UseQueryResult<PhoneOrder>",
+      "summary": "Reads one order.",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        }
+      ],
+      "returns": "The query.",
+      "throws": [],
+      "see": [
+        {
+          "target": "findStoreOrder",
+          "reason": "the server's read."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.requestPhoneGraphql"
+      ],
+      "calledBy": [
+        "mobile.OrderScreen"
+      ]
+    },
+    {
+      "id": "mobile.usePhoneOrderChange",
+      "name": "usePhoneOrderChange",
+      "module": "mobile",
+      "file": "apps/mobile/src/orders/use-orders.ts",
+      "line": 153,
+      "signature": "(store: SwitcherStore): UseMutationResult<unknown, Error, () => Promise<unknown>>",
+      "summary": "Runs a change to an order, then reads the store's orders and home afresh, whether it worked or not (a refusal often means the order changed meanwhile).",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store."
+        }
+      ],
+      "returns": "The mutation; pass it the request to run.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.OrderScreen"
       ]
     },
     {
@@ -38052,7 +38559,7 @@
       ],
       "calls": [
         "i18n.useI18n",
-        "mobile.canViewStoreArea",
+        "mobile.canReachStoreArea",
         "mobile.requestPhoneGraphql"
       ],
       "calledBy": [
@@ -38078,7 +38585,7 @@
       "see": [],
       "calls": [
         "i18n.useI18n",
-        "mobile.canViewStoreArea",
+        "mobile.canReachStoreArea",
         "mobile.requestPhoneGraphql"
       ],
       "calledBy": [
@@ -38113,7 +38620,7 @@
       ],
       "calls": [
         "i18n.useI18n",
-        "mobile.canViewStoreArea",
+        "mobile.canReachStoreArea",
         "mobile.readPhoneTimeZone",
         "mobile.requestPhoneGraphql"
       ],
@@ -38139,18 +38646,22 @@
       "calledBy": [
         "mobile.AppText",
         "mobile.BarChart",
+        "mobile.BottomSheet",
+        "mobile.ChoiceChips",
         "mobile.ErrorNotice",
+        "mobile.FulfillSheet",
         "mobile.HomeScreen",
         "mobile.IconTile",
         "mobile.ListRow",
         "mobile.LoadingScreen",
         "mobile.MoreScreen",
+        "mobile.OrderScreen",
+        "mobile.OrdersScreen",
         "mobile.PhoneBadge",
         "mobile.PhoneButton",
         "mobile.PhoneCard",
         "mobile.Screen",
         "mobile.SegmentedControl",
-        "mobile.StoreTabsLayout",
         "mobile.TextField"
       ]
     },
@@ -43138,7 +43649,7 @@
       "name": "addOrderNote",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 881,
+      "line": 899,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, note: string): Promise<StoreOrder>",
       "summary": "Writes a team note in an order's timeline; the shopper never sees it.",
       "params": [
@@ -43500,7 +44011,7 @@
       "name": "calculateOrderTotals",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 306,
+      "line": 299,
       "signature": "(input: { readonly subtotal: number; readonly shipping: number; readonly codFee: number; readonly taxRateBasisPoints: number | null; readonly pricesIncludeTax: boolean; readonly chargeTaxOnShipping: boolean; }): OrderTotals",
       "summary": "Calculates an order's amounts: the tax at the region's rate, taken out of prices that include it or added to them, on shipping and the cash-on-delivery fee too when the store charges tax on shipping.",
       "params": [
@@ -43584,7 +44095,7 @@
       "name": "cancelExpiredOrders",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 915,
+      "line": 933,
       "signature": "(client: DatabaseClient): Promise<number>",
       "summary": "Cancels the orders whose time ran out, across stores (P4-06): cash-on-delivery orders not confirmed within the store's hours, transfers not paid within its days. Each is cancelled in its own store's context, so one failing leaves the others; one confirmed or paid in the meantime is left as it is.",
       "params": [
@@ -43611,7 +44122,7 @@
       "name": "cancelOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 854,
+      "line": 872,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, reason: string): Promise<StoreOrder>",
       "summary": "Cancels one of the store's orders with a reason; its reserved units go back on sale.",
       "params": [
@@ -43706,7 +44217,7 @@
       "name": "collectStoreOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 480,
+      "line": 498,
       "signature": "(tx: TenantTransaction, orderId: string): Promise<StoreOrder>",
       "summary": "Reads an order with its lines and timeline (oldest event first).",
       "params": [
@@ -43746,7 +44257,7 @@
       "name": "confirmOrderManually",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 765,
+      "line": 783,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Confirms a cash-on-delivery order by hand, without the shopper's code (after a call), and drops the code it was waiting for.",
       "params": [
@@ -44096,7 +44607,7 @@
       "name": "createTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 353,
+      "line": 346,
       "signature": "(key: Buffer, orderId: string): string",
       "summary": "Makes an order's tracking token: an HMAC of its id under the server's key, so the same order always has the same token (a repeated checkout answers it again) and nobody can make one without the key.",
       "params": [
@@ -44149,7 +44660,7 @@
       "name": "describeOrderTotals",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 373,
+      "line": 366,
       "signature": "(order: OrderTotals): OrderTotals",
       "summary": "Reads an order's amounts from its row.",
       "params": [
@@ -44229,7 +44740,7 @@
       "name": "findStoreOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 648,
+      "line": 666,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Reads one of the store's orders with its lines and timeline (screen 17).",
       "params": [
@@ -44309,7 +44820,7 @@
       "name": "hashTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 363,
+      "line": 356,
       "signature": "(token: string): string",
       "summary": "Takes a tracking token's fingerprint, by which the order is found.",
       "params": [
@@ -44364,6 +44875,57 @@
       ]
     },
     {
+      "id": "orders.listOrderActions",
+      "name": "listOrderActions",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/actions.ts",
+      "line": 33,
+      "signature": "(order: { readonly status: OrderStatus; readonly fulfillmentStatus: FulfillmentStatus }, canEdit: boolean): readonly OrderAction[]",
+      "summary": "Lists the actions an order's status allows, for someone who may edit orders: confirm a cash-on-delivery order waiting for its call, mark a transfer paid, ship what is left of a confirmed order, or cancel one with nothing shipped yet.",
+      "params": [
+        {
+          "name": "order",
+          "description": "The order's status and how much has shipped."
+        },
+        {
+          "name": "order.status",
+          "description": "Its status."
+        },
+        {
+          "name": "order.fulfillmentStatus",
+          "description": "How much has shipped."
+        },
+        {
+          "name": "canEdit",
+          "description": "Whether the person may edit orders (none otherwise)."
+        }
+      ],
+      "returns": "The actions, the main one first.",
+      "throws": [],
+      "see": [
+        {
+          "target": "confirmOrderManually",
+          "reason": "confirm."
+        },
+        {
+          "target": "markOrderPaid",
+          "reason": "mark paid."
+        },
+        {
+          "target": "createOrderFulfillment",
+          "reason": "fulfil."
+        },
+        {
+          "target": "cancelOrder",
+          "reason": "cancel."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "mobile.OrderScreen"
+      ]
+    },
+    {
       "id": "orders.listOrderFulfillmentLocations",
       "name": "listOrderFulfillmentLocations",
       "module": "orders",
@@ -44414,7 +44976,7 @@
       "name": "listStoreOrders",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 386,
+      "line": 388,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: OrderListQuery = {}): Promise<OrderListPage>",
       "summary": "Lists the store's orders, newest first: a tab (all, to confirm, unpaid, cancelled), a search by number, name, phone or email, a way to pay and a date range, a page at a time, with each tab's count under the same search and filters.",
       "params": [
@@ -44580,7 +45142,7 @@
       "name": "markOrderPaid",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 733,
+      "line": 751,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Marks a bank-transfer order paid once the money arrived: it becomes paid and confirmed, and `order.paid` is recorded.",
       "params": [
@@ -44706,7 +45268,7 @@
       "name": "parseCheckoutDetails",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 247,
+      "line": 240,
       "signature": "(input: CheckoutDetailsInput, context: { readonly settings: CheckoutFormSettings; readonly countries: readonly string[] }): CheckoutDetails",
       "summary": "Checks and normalizes the shopper's details: a phone in E.164 (Arabic digits accepted), an email when the store asks for one, the address in one of the store's markets with a governorate where the country has them, and the fields the checkout settings require.",
       "params": [
@@ -45198,7 +45760,7 @@
       "name": "registerOrdersGraphql",
       "module": "orders",
       "file": "packages/core/src/modules/orders/graphql.ts",
-      "line": 431,
+      "line": 432,
       "signature": "(): typeof StoreOrderType",
       "summary": "Adds the orders' queries and mutations to the schema.",
       "params": [],
@@ -45316,7 +45878,7 @@
       "name": "requireOrdersAccess",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 281,
+      "line": 283,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<StoreAreaScope['context']>",
       "summary": "Checks the person's access to the store's orders.",
       "params": [
@@ -45375,7 +45937,7 @@
       "name": "resolveOrderAreaScope",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 257,
+      "line": 259,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, area: 'orders' | 'refunds', required: RequiredAccess): Promise<StoreAreaScope>",
       "summary": "Checks the person's access to an area of the store's orders: the orders themselves, or their refunds (P4-07b), and returns it with the person's role limits.",
       "params": [
@@ -45540,7 +46102,7 @@
       "name": "startOrderExpiryChecker",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 948,
+      "line": 966,
       "signature": "(client: DatabaseClient, log: (message: string) => void, intervalMs = 60_000): () => Promise<void>",
       "summary": "Runs `cancelExpiredOrders` now and then every minute until stopped; a failed run is logged and the next one tries again. Stopping waits for a run in progress.",
       "params": [
@@ -45610,7 +46172,7 @@
       "name": "sumUnpaidStoreOrders",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 353,
+      "line": 355,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, paymentMethod: PaymentMethod): Promise<UnpaidOrderTotal[]>",
       "summary": "Sums a store's orders still waiting for their payment by a method, per currency (the payouts page's \"bank transfers to confirm\", P5-07): not paid, not cancelled.",
       "params": [
@@ -47161,7 +47723,7 @@
         "admin.useInventoryAccount",
         "admin.useOnlineStoreAccess",
         "apps.listMissingAppAccess",
-        "mobile.canViewStoreArea",
+        "mobile.canReachStoreArea",
         "notifications.listMemberAlertPreferences",
         "permissions.checkRoleGrantable",
         "permissions.hasAreaAccess",
@@ -56633,6 +57195,7 @@
         "admin.formatOrderMoney",
         "billing.renderBillingEmail",
         "messages.renderStoreMessagePreview",
+        "mobile.formatOrderAmount",
         "stores.formatMinorRange"
       ]
     },
@@ -58053,6 +58616,29 @@
       "calledBy": []
     },
     {
+      "id": "testing.buildShopperHeaders",
+      "name": "buildShopperHeaders",
+      "module": "testing",
+      "file": "packages/testing/src/shop-orders.ts",
+      "line": 123,
+      "signature": "(cartToken?: string): Record<string, string>",
+      "summary": "Builds the headers of a shopper's checkout request, as the Worker sends them: its token and an address of its own (so the write limits never meet).",
+      "params": [
+        {
+          "name": "cartToken",
+          "description": "The cart's token, if any."
+        }
+      ],
+      "returns": "The headers.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "testing.startShopperCart",
+        "testing.submitCartOrder"
+      ]
+    },
+    {
       "id": "testing.buildTestMatrixProjects",
       "name": "buildTestMatrixProjects",
       "module": "testing",
@@ -58093,6 +58679,64 @@
       ],
       "returns": "A reader for the violations so far (`directive: blocked URI`).",
       "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "testing.configureStoreSales",
+      "name": "configureStoreSales",
+      "module": "testing",
+      "file": "packages/testing/src/shop-orders.ts",
+      "line": 77,
+      "signature": "(graphql: OwnerGraphql, storeId: string): Promise<void>",
+      "summary": "Sets the store up to sell in Jordan: a zone with Standard (3 JOD) and cash on delivery, and bank transfers.",
+      "params": [
+        {
+          "name": "graphql",
+          "description": "Runs a GraphQL operation as the store's owner."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Resolves once set.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "testing.createFinishedStore",
+      "name": "createFinishedStore",
+      "module": "testing",
+      "file": "packages/testing/src/shop-orders.ts",
+      "line": 30,
+      "signature": "(graphql: OwnerGraphql, { name = 'E2E Store', subdomainPrefix = 'e2e' }: { name?: string; subdomainPrefix?: string } = {}): Promise<string>",
+      "summary": "Creates a store with the setup wizard finished through the API (screens 03–05): Jordan first, Arabic and English, JOD and USD, and the Pro plan, so a test starts in a selling store.",
+      "params": [
+        {
+          "name": "graphql",
+          "description": "Runs a GraphQL operation as the new store's owner."
+        },
+        {
+          "name": "options",
+          "description": "The store's name and its subdomain's prefix."
+        },
+        {
+          "name": "options.name",
+          "description": "Its name (default \"E2E Store\")."
+        },
+        {
+          "name": "options.subdomainPrefix",
+          "description": "Its subdomain before a random part (default `e2e`)."
+        }
+      ],
+      "returns": "The store's id.",
+      "throws": [
+        "Error when a step is refused."
+      ],
       "see": [],
       "calls": [],
       "calledBy": []
@@ -58447,6 +59091,70 @@
       "calledBy": [
         "testing.createVerifiedAccount"
       ]
+    },
+    {
+      "id": "testing.startShopperCart",
+      "name": "startShopperCart",
+      "module": "testing",
+      "file": "packages/testing/src/shop-orders.ts",
+      "line": 139,
+      "signature": "(request: APIRequestContext, storeId: string, variantId: string): Promise<string>",
+      "summary": "Starts a cart with one unit of a variant, as the storefront does.",
+      "params": [
+        {
+          "name": "request",
+          "description": "Playwright's request context."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "variantId",
+          "description": "The variant sold."
+        }
+      ],
+      "returns": "The cart's token.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "testing.buildShopperHeaders"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "testing.submitCartOrder",
+      "name": "submitCartOrder",
+      "module": "testing",
+      "file": "packages/testing/src/shop-orders.ts",
+      "line": 165,
+      "signature": "(request: APIRequestContext, storeId: string, cartToken: string, shopper: E2eShopper): Promise<{ readonly number: number; readonly trackingToken: string }>",
+      "summary": "Places the order of a cart as the storefront does: the checkout's quote for its rate, then the order.",
+      "params": [
+        {
+          "name": "request",
+          "description": "Playwright's request context."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "cartToken",
+          "description": "The cart's token."
+        },
+        {
+          "name": "shopper",
+          "description": "The customer's name, way to pay, email and number."
+        }
+      ],
+      "returns": "The order's number and its tracking token (the shopper's key to its page).",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "testing.buildShopperHeaders"
+      ],
+      "calledBy": []
     },
     {
       "id": "testing.uploadWithForm",
@@ -61374,7 +62082,9 @@
     "mobile": [
       "graphql",
       "i18n",
-      "permissions"
+      "orders",
+      "permissions",
+      "stores"
     ],
     "notifications": [
       "apps",

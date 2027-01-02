@@ -4,14 +4,18 @@
 // cancellation and keeps the subscription after all, and finds each step under "Billing" in the
 // activity log (P5-14). In both languages, on a phone and a computer.
 import { expect, test } from '@playwright/test';
-import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
+import {
+  expectNoAccessibilityViolations,
+  readTestMatrix,
+  createFinishedStore,
+} from '@zkzok/testing';
 import {
   ADMIN_URL,
+  TEXT,
   closeToasts,
-  createFinishedStore,
+  createPageGraphql,
   matchMessage,
   signInAsNewUser,
-  TEXT,
 } from './session.ts';
 
 test('an owner saves a card, changes plan and cancels then keeps the subscription', async ({
@@ -20,7 +24,7 @@ test('an owner saves a card, changes plan and cancels then keeps the subscriptio
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = TEXT[locale];
   await signInAsNewUser(page, { withStore: false });
-  const storeId = await createFinishedStore(page);
+  const storeId = await createFinishedStore(createPageGraphql(page));
   await page.goto(`${ADMIN_URL}/s/${storeId}/settings/billing`);
   await expect(
     page.getByRole('heading', { level: 1, name: text['admin.billing.title'] }),

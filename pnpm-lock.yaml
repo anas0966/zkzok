@@ -625,8 +625,8 @@ importers:
   apps/storefront:
     dependencies:
       '@fontsource-variable/noto-sans-arabic':
-        specifier: 6.0.0
-        version: 6.0.0
+        specifier: 6.0.1
+        version: 6.0.1
       '@zkzok/app-sdk':
         specifier: workspace:*
         version: link:../../packages/app-sdk
@@ -866,11 +866,11 @@ importers:
   packages/ui:
     dependencies:
       '@fontsource-variable/inter':
+        specifier: 6.0.2
+        version: 6.0.2
+      '@fontsource-variable/noto-sans-arabic':
         specifier: 6.0.1
         version: 6.0.1
-      '@fontsource-variable/noto-sans-arabic':
-        specifier: 6.0.0
-        version: 6.0.0
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -2725,11 +2725,11 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource-variable/inter@6.0.1':
-    resolution: {integrity: sha512-VFakf7imBMTVCdtuReS2pq/Bg7oD+aN6iEl50LgA9Xtw8+IiI94JDRfTNhzbtSrOB5a30GddSB0xLOxqvaa8Hw==}
+  '@fontsource-variable/inter@6.0.2':
+    resolution: {integrity: sha512-uAlj+iKhhJb1UCISBoaEvsUrZXHK/ku2MP63EB9jTkODXic6Huob0PSAkXhWLuGEN7Ug5lpjDtGF/T56ku3tNA==}
 
-  '@fontsource-variable/noto-sans-arabic@6.0.0':
-    resolution: {integrity: sha512-hcKBV9zNxmJ0yM8d9OO9QouFynbXTTl0iT/exv2dJfMDiv7Ar9qffK6kVdukeItOyduLOE/qclTNNltMFzfL5Q==}
+  '@fontsource-variable/noto-sans-arabic@6.0.1':
+    resolution: {integrity: sha512-9joRCNY5r9o69wiolCeNIVJL5Il/wkYb8KNbZd8QmHrzH/ZeR1GNCxyKrBRVwJ13JfoJWJxQEdHtH+1WJ3S8SA==}
 
   '@formatjs/fast-memoize@3.1.8':
     resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
@@ -13572,9 +13572,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource-variable/inter@6.0.1': {}
+  '@fontsource-variable/inter@6.0.2': {}
 
-  '@fontsource-variable/noto-sans-arabic@6.0.0': {}
+  '@fontsource-variable/noto-sans-arabic@6.0.1': {}
 
   '@formatjs/fast-memoize@3.1.8': {}
 

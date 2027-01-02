@@ -4,14 +4,18 @@
 // over the same country is refused; cash on delivery is switched on for the zone; in both
 // languages, on a phone and a computer.
 import { expect, test } from '@playwright/test';
-import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import { ADMIN_URL, TEXT, closeToasts, createFinishedStore, signInAsNewUser } from './session.ts';
+import {
+  expectNoAccessibilityViolations,
+  readTestMatrix,
+  createFinishedStore,
+} from '@zkzok/testing';
+import { ADMIN_URL, TEXT, closeToasts, createPageGraphql, signInAsNewUser } from './session.ts';
 
 test('an owner sets shipping zones and their rates', async ({ page }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = TEXT[locale];
   await signInAsNewUser(page);
-  const storeId = await createFinishedStore(page);
+  const storeId = await createFinishedStore(createPageGraphql(page));
   const jordan = locale === 'ar' ? 'الأردن' : 'Jordan';
 
   await page.goto(`${ADMIN_URL}/s/${storeId}/settings/shipping`);

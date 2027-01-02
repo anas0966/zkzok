@@ -1889,6 +1889,9 @@ type OrderListItem {
   customerName: String!
   fulfillmentStatus: FulfillmentStatus!
   id: ID!
+
+  """Units ordered across its lines."""
+  itemCount: Int!
   number: Int!
   paymentMethod: PaymentMethod!
   paymentStatus: PaymentStatus!

@@ -9,7 +9,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { createSimulatedMetaSecrets, SIMULATED_WHATSAPP_NUMBER } from '@zkzok/core/notifications';
 import { expectNoAccessibilityViolations, readTestMatrix, waitForEmail } from '@zkzok/testing';
 import { ADMIN_URL, TEXT, matchMessage, requestGraphqlAsPage } from './session.ts';
-import { API_URL, openSellingStore, placeShopperOrder } from './shop-orders.ts';
+import { openSellingStore, placeShopperOrder } from './shop-orders.ts';
+import { API_URL } from '@zkzok/testing';
 
 /**
  * Asks the simulator to report, as Meta would, through the platform's signed webhook.

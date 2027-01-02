@@ -46,7 +46,7 @@ import {
 import { useStoreLowStock, useStoreOrderWork, useStoreSales } from '../../home/use-store-home.ts';
 import type { MobileCatalog } from '../../i18n/catalog.ts';
 import { useActiveStore } from '../../stores/active-store.tsx';
-import { canViewStoreArea } from '../../stores/my-stores.ts';
+import { canReachStoreArea } from '../../stores/my-stores.ts';
 import { useTheme } from '../../theme/theme.tsx';
 
 /** Bars in each period's chart, as the server draws them. */
@@ -201,6 +201,7 @@ function AttentionSection({
 }): React.JSX.Element {
   const { t } = useI18n<MobileCatalog>();
   const theme = useTheme();
+  const router = useRouter();
   return (
     <View style={{ gap: theme.space['2'] }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -231,6 +232,13 @@ function AttentionSection({
                     : t(`mobile.home.attention.${item.kind}Detail`)
                 }
                 trailing={<PhoneBadge label={String(item.count)} />}
+                {...(item.kind === 'returns' || item.kind === 'lowStock'
+                  ? {}
+                  : {
+                      onPress: () => {
+                        router.push({ pathname: '/orders', params: { tab: item.kind } });
+                      },
+                    })}
               />
             );
           })}
@@ -253,6 +261,7 @@ function RecentOrdersSection({
 }): React.JSX.Element {
   const { t, locale } = useI18n<MobileCatalog>();
   const theme = useTheme();
+  const router = useRouter();
   return (
     <View style={{ gap: theme.space['2'] }}>
       <AppText variant="body-semibold">{t('mobile.home.recent.title')}</AppText>
@@ -264,6 +273,9 @@ function RecentOrdersSection({
             <ListRow
               key={order.id}
               divided={index > 0}
+              onPress={() => {
+                router.push(`/orders/${order.id}`);
+              }}
               lead={
                 <IconTile>
                   <ShoppingBag color={theme.colors.foreground} size={18} />
@@ -311,8 +323,8 @@ export default function HomeScreen(): React.JSX.Element {
   const work = useStoreOrderWork(store);
   const stock = useStoreLowStock(store);
   const [refreshing, setRefreshing] = useState(false);
-  const seesOrders = canViewStoreArea(store, 'orders');
-  const seesProducts = canViewStoreArea(store, 'products');
+  const seesOrders = canReachStoreArea(store, 'orders');
+  const seesProducts = canReachStoreArea(store, 'products');
   // The list waits for every part the person may see, so it does not grow while read.
   const attentionReady =
     (seesOrders || seesProducts) &&

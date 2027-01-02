@@ -31,3 +31,4 @@ export {
   type SoftwareAuthenticatorOptions,
 } from './webauthn.ts';
 export { addVirtualPasskeyAuthenticator } from './virtual-authenticator.ts';
+export * from './shop-orders.ts';

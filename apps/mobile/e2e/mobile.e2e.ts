@@ -2,12 +2,17 @@
 // react-native-web, signing in against the real API the way a phone does (the preview server
 // passes /api with the app's origin). Camera and notifications are checked on devices; here,
 // language and direction, the theme's colours, accessibility, sign-in, the store switcher
-// (214) and signing out.
-import { randomInt, randomUUID } from 'node:crypto';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+// (214), the home (213), an order from the list to confirmed and cancelled (215–216), and
+// signing out.
+import { randomInt } from 'node:crypto';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import {
   TEST_PASSWORD,
+  configureStoreSales,
+  createFinishedStore,
   createVerifiedAccount,
+  startShopperCart,
+  submitCartOrder,
   expectNoAccessibilityViolations,
   readTestMatrix,
 } from '@zkzok/testing';
@@ -30,30 +35,59 @@ function toRgb(hex: string): string {
 }
 
 /**
- * Creates a store for the signed-in request context, through the app's own GraphQL path.
+ * Runs a GraphQL operation as the signed-in request context, through the app's own path.
  *
  * @param request - The request context holding the session.
- * @param name - The store's name.
- * @returns Resolves once created.
+ * @param query - The operation.
+ * @param variables - Its variables.
+ * @returns Its data.
+ * @throws Error when the server refuses it.
  */
-async function createStoreFor(request: APIRequestContext, name: string): Promise<void> {
-  const created = await request.post(`${MOBILE_URL}/api/graphql`, {
+async function requestPhoneApi(
+  request: APIRequestContext,
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const answered = await request.post(`${MOBILE_URL}/api/graphql`, {
     headers: { 'content-type': 'application/json' },
     // eslint-disable-next-line id-denylist -- Playwright's request option name.
-    data: {
-      query: 'mutation ($input: StoreDetailsInput!) { createStore(input: $input) { id } }',
-      variables: {
-        input: {
-          name,
-          subdomain: `phone-${randomUUID().slice(0, 8)}`,
-          industry: 'fashion',
-          country: 'JO',
-          sellingStage: 'starting',
-        },
-      },
-    },
+    data: { query, variables },
   });
-  expect(await created.json()).not.toHaveProperty('errors');
+  // eslint-disable-next-line id-denylist -- `data` is the GraphQL response field's name.
+  const answer = (await answered.json()) as { data?: Record<string, unknown>; errors?: unknown };
+  if (answer.errors || !answer.data) throw new Error(JSON.stringify(answer.errors));
+  return answer.data;
+}
+
+/**
+ * Opens an account on the phone's API for this test, with its own client address (the preview
+ * server and the API trust the local proxy, so tests running together do not share
+ * per-address limits), and creates its store.
+ *
+ * @param page - The test's page.
+ * @param request - The test's request context.
+ * @param storeName - The store's name.
+ * @returns The account's email and the store's id.
+ */
+async function openAccountWithStore(
+  page: Page,
+  request: APIRequestContext,
+  storeName: string,
+): Promise<{ readonly email: string; readonly storeId: string }> {
+  const client = {
+    'x-forwarded-for': `198.19.${String(randomInt(0, 255))}.${String(randomInt(1, 255))}`,
+  };
+  await page
+    .context()
+    .route(`${MOBILE_URL}/api/**`, (route) =>
+      route.continue({ headers: { ...route.request().headers(), ...client } }),
+    );
+  const email = await createVerifiedAccount(request, `${MOBILE_URL}/api/auth`, client);
+  const storeId = await createFinishedStore(
+    (query, variables) => requestPhoneApi(request, query, variables),
+    { name: storeName, subdomainPrefix: 'phone' },
+  );
+  return { email, storeId };
 }
 
 test('signs in, opens a store’s home from the switcher, and signs out from More, in the phone language', async ({
@@ -64,18 +98,7 @@ test('signs in, opens a store’s home from the switcher, and signs out from Mor
   const text = TEXT[locale];
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  // Each test its own client address (the preview server and the API trust the local proxy),
-  // so tests running together do not share per-address limits.
-  const client = {
-    'x-forwarded-for': `198.19.${String(randomInt(0, 255))}.${String(randomInt(1, 255))}`,
-  };
-  await page
-    .context()
-    .route(`${MOBILE_URL}/api/**`, (route) =>
-      route.continue({ headers: { ...route.request().headers(), ...client } }),
-    );
-  const email = await createVerifiedAccount(request, `${MOBILE_URL}/api/auth`, client);
-  await createStoreFor(request, 'Phone Store');
+  const { email } = await openAccountWithStore(page, request, 'Phone Store');
 
   await page.goto(MOBILE_URL);
   const title = page.getByRole('heading', { name: text['mobile.auth.signIn.title'] });
@@ -120,4 +143,76 @@ test('signs in, opens a store’s home from the switcher, and signs out from Mor
   await page.reload();
   await expect(title).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('confirms and cancels a real order from the orders tab, in the phone language', async ({
+  page,
+  request,
+}, testInfo) => {
+  // An account, a selling store and an order placed through the shop come first.
+  test.setTimeout(90_000);
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const text = TEXT[locale];
+  const { email, storeId } = await openAccountWithStore(page, request, 'Order Store');
+  // A product, the store's shipping and payments, and a cash-on-delivery order from the shop.
+  const product = await requestPhoneApi(
+    request,
+    'mutation ($storeId: ID!, $input: ProductInput!) { createProduct(storeId: $storeId, input: $input) { variants { id } } }',
+    {
+      storeId,
+      input: {
+        title: 'Linen Shirt',
+        status: 'active',
+        variants: [{ priceMinor: 49_000, trackQuantity: false }],
+      },
+    },
+  );
+  const variantId =
+    (product['createProduct'] as { variants: { id: string }[] }).variants[0]?.id ?? '';
+  await configureStoreSales(
+    (query, variables) => requestPhoneApi(request, query, variables),
+    storeId,
+  );
+  const cart = await startShopperCart(request, storeId, variantId);
+  const order = await submitCartOrder(request, storeId, cart, {
+    firstName: 'Rana',
+    paymentMethod: 'cod',
+  });
+
+  await page.goto(MOBILE_URL);
+  await page.getByLabel(text['mobile.auth.email']).fill(email);
+  await page.getByLabel(text['mobile.auth.password']).fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: text['mobile.auth.signIn.submit'] }).click();
+  await page.getByRole('button', { name: /Order Store/u }).click();
+  // The home sends to the order waiting for its call.
+  await page.getByText(text['mobile.home.recent.title']).waitFor();
+  await page.getByRole('tab', { name: text['mobile.tabs.orders'] }).click();
+  // The list's row (the home, still mounted behind, lists the order too).
+  const row = page.getByRole('button', {
+    name: new RegExp(
+      `#.?${String(order.number)}.? · .*${text['mobile.orders.badge.toConfirm']}$`,
+      'u',
+    ),
+  });
+  await expect(row).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
+
+  await row.click();
+  await page.getByRole('button', { name: text['mobile.order.action.confirm'] }).click();
+  await expect(page.getByText(text['mobile.order.confirmMessage'])).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
+  await page.getByRole('button', { name: text['mobile.order.action.confirm'] }).last().click();
+  // Confirmed: it now waits to ship, and can still be cancelled.
+  await expect(
+    page.getByRole('button', { name: text['mobile.order.action.fulfill'] }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: text['mobile.order.action.cancel'] }).click();
+  await page.getByLabel(text['mobile.order.cancelReason']).fill('Customer asked');
+  await page.getByRole('button', { name: text['mobile.order.action.cancel'] }).last().click();
+  await expect(
+    page.getByText(text['mobile.orders.badge.cancelled'], { exact: true }).last(),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: text['mobile.order.action.cancel'] })).toHaveCount(
+    0,
+  );
 });

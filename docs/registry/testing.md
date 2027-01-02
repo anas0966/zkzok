@@ -2,7 +2,7 @@
 
 # Module `testing`
 
-18 functions · calls into: —
+23 functions · calls into: —
 
 ### `addVirtualPasskeyAuthenticator`
 
@@ -17,6 +17,20 @@ addVirtualPasskeyAuthenticator(page: Page): Promise<void>
 - **Returns:** Resolves once the authenticator is in place.
 - **Calls:** —
 - **Called by:** —
+
+### `buildShopperHeaders`
+
+Builds the headers of a shopper's checkout request, as the Worker sends them: its token and an address of its own (so the write limits never meet).
+
+```ts
+buildShopperHeaders(cartToken?: string): Record<string, string>
+```
+
+- **File:** `packages/testing/src/shop-orders.ts:123`
+- **Param `cartToken`:** The cart's token, if any.
+- **Returns:** The headers.
+- **Calls:** —
+- **Called by:** [`testing.startShopperCart`](testing.md#startshoppercart), [`testing.submitCartOrder`](testing.md#submitcartorder)
 
 ### `buildTestMatrixProjects`
 
@@ -44,6 +58,39 @@ collectPolicyViolations(page: Page): Promise<() => Promise<string[]>>
 - **File:** `packages/testing/src/csp.ts:14`
 - **Param `page`:** The test page.
 - **Returns:** A reader for the violations so far (`directive: blocked URI`).
+- **Calls:** —
+- **Called by:** —
+
+### `configureStoreSales`
+
+Sets the store up to sell in Jordan: a zone with Standard (3 JOD) and cash on delivery, and bank transfers.
+
+```ts
+configureStoreSales(graphql: OwnerGraphql, storeId: string): Promise<void>
+```
+
+- **File:** `packages/testing/src/shop-orders.ts:77`
+- **Param `graphql`:** Runs a GraphQL operation as the store's owner.
+- **Param `storeId`:** The store.
+- **Returns:** Resolves once set.
+- **Calls:** —
+- **Called by:** —
+
+### `createFinishedStore`
+
+Creates a store with the setup wizard finished through the API (screens 03–05): Jordan first, Arabic and English, JOD and USD, and the Pro plan, so a test starts in a selling store.
+
+```ts
+createFinishedStore(graphql: OwnerGraphql, { name = 'E2E Store', subdomainPrefix = 'e2e' }: { name?: string; subdomainPrefix?: string } = {}): Promise<string>
+```
+
+- **File:** `packages/testing/src/shop-orders.ts:30`
+- **Param `graphql`:** Runs a GraphQL operation as the new store's owner.
+- **Param `options`:** The store's name and its subdomain's prefix.
+- **Param `options.name`:** Its name (default "E2E Store").
+- **Param `options.subdomainPrefix`:** Its subdomain before a random part (default `e2e`).
+- **Returns:** The store's id.
+- **Throws:** Error when a step is refused.
 - **Calls:** —
 - **Called by:** —
 
@@ -249,6 +296,39 @@ readVerificationCode(email: string, count = 1): Promise<string>
 - **Calls:** [`testing.waitForEmail`](testing.md#waitforemail)
 - **Called by:** [`testing.createVerifiedAccount`](testing.md#createverifiedaccount)
 - **See:** `waitForEmail` — reads Mailpit.
+
+### `startShopperCart`
+
+Starts a cart with one unit of a variant, as the storefront does.
+
+```ts
+startShopperCart(request: APIRequestContext, storeId: string, variantId: string): Promise<string>
+```
+
+- **File:** `packages/testing/src/shop-orders.ts:139`
+- **Param `request`:** Playwright's request context.
+- **Param `storeId`:** The store.
+- **Param `variantId`:** The variant sold.
+- **Returns:** The cart's token.
+- **Calls:** [`testing.buildShopperHeaders`](testing.md#buildshopperheaders)
+- **Called by:** —
+
+### `submitCartOrder`
+
+Places the order of a cart as the storefront does: the checkout's quote for its rate, then the order.
+
+```ts
+submitCartOrder(request: APIRequestContext, storeId: string, cartToken: string, shopper: E2eShopper): Promise<{ readonly number: number; readonly trackingToken: string }>
+```
+
+- **File:** `packages/testing/src/shop-orders.ts:165`
+- **Param `request`:** Playwright's request context.
+- **Param `storeId`:** The store.
+- **Param `cartToken`:** The cart's token.
+- **Param `shopper`:** The customer's name, way to pay, email and number.
+- **Returns:** The order's number and its tracking token (the shopper's key to its page).
+- **Calls:** [`testing.buildShopperHeaders`](testing.md#buildshopperheaders)
+- **Called by:** —
 
 ### `uploadWithForm`
 

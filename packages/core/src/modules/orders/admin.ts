@@ -33,9 +33,9 @@ import {
   type RequiredAccess,
   type StoreAreaScope,
 } from '../permissions/index.ts';
+import { CANCELLABLE_STATUSES } from './actions.ts';
 import { OrderError } from './errors.ts';
 import {
-  CANCELLABLE_STATUSES,
   MAX_CANCEL_REASON_LENGTH,
   MAX_ORDER_NOTE_LENGTH,
   PAYMENT_METHODS,
@@ -107,6 +107,8 @@ export interface OrderListItem {
   readonly paymentStatus: PaymentStatus;
   readonly status: OrderStatus;
   readonly fulfillmentStatus: FulfillmentStatus;
+  /** Units ordered across its lines (the phone's list, P6-04). */
+  readonly itemCount: number;
 }
 
 /** A page of the list, with each tab's count. */
@@ -429,6 +431,21 @@ export async function listStoreOrders(
       .where(filters);
     const counts = tally ?? { all: 0, toConfirm: 0, unpaid: 0, unfulfilled: 0, cancelled: 0 };
     const total = counts[tab];
+    const units = rows.length
+      ? await tx
+          .select({
+            orderId: orderLines.orderId,
+            units: sql<number>`sum(${orderLines.quantity})`.mapWith(Number),
+          })
+          .from(orderLines)
+          .where(
+            inArray(
+              orderLines.orderId,
+              rows.map((row) => row.id),
+            ),
+          )
+          .groupBy(orderLines.orderId)
+      : [];
     return {
       items: rows.map((row) => ({
         id: row.id,
@@ -443,6 +460,7 @@ export async function listStoreOrders(
         paymentStatus: row.paymentStatus,
         status: row.status,
         fulfillmentStatus: row.fulfillmentStatus,
+        itemCount: units.find((entry) => entry.orderId === row.id)?.units ?? 0,
       })),
       total,
       page,

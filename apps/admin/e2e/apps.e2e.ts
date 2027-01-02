@@ -3,12 +3,16 @@
 // screen (25b, P5-08); the installed apps list it; uninstalling removes it; the activity log
 // records both.
 import { expect, test } from '@playwright/test';
-import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
+import {
+  expectNoAccessibilityViolations,
+  readTestMatrix,
+  createFinishedStore,
+} from '@zkzok/testing';
 import {
   ADMIN_URL,
   TEXT,
   closeToasts,
-  createFinishedStore,
+  createPageGraphql,
   matchMessage,
   signInAsNewUser,
 } from './session.ts';
@@ -17,7 +21,7 @@ test('an owner installs DHL from the App Store and uninstalls it', async ({ page
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = TEXT[locale];
   await signInAsNewUser(page);
-  const storeId = await createFinishedStore(page);
+  const storeId = await createFinishedStore(createPageGraphql(page));
 
   // The App Store (24), from the sidebar's Apps.
   await page.goto(`${ADMIN_URL}/s/${storeId}`);

@@ -2,7 +2,7 @@
 
 # Module `mobile`
 
-69 functions · calls into: graphql, i18n, permissions
+87 functions · calls into: graphql, i18n, orders, permissions, stores
 
 ### `ActiveStoreProvider`
 
@@ -93,6 +93,20 @@ BarChart({ values, label }: BarChartProps): React.JSX.Element
 - **Called by:** —
 - **See:** `calculateBarHeights` — the heights.
 
+### `BottomSheet`
+
+Renders the sheet when open.
+
+```ts
+BottomSheet({ open, title, closeLabel, onClose, children, }: BottomSheetProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/bottom-sheet.tsx:28`
+- **Param `props`:** Whether it is open, its title and content, and how it closes.
+- **Returns:** The sheet.
+- **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+
 ### `buildAdminUrl`
 
 Gives the address of a web admin page, for what the phone leaves to it.
@@ -105,7 +119,7 @@ buildAdminUrl(path: string): string
 - **Param `path`:** The page, e.g. `/sign-up`.
 - **Returns:** The full address.
 - **Calls:** —
-- **Called by:** [`mobile.MoreScreen`](mobile.md#morescreen), [`mobile.SignInScreen`](mobile.md#signinscreen), [`mobile.StoresScreen`](mobile.md#storesscreen)
+- **Called by:** [`mobile.MoreScreen`](mobile.md#morescreen), [`mobile.OrderScreen`](mobile.md#orderscreen), [`mobile.SignInScreen`](mobile.md#signinscreen), [`mobile.StoresScreen`](mobile.md#storesscreen)
 
 ### `buildTextStyle`
 
@@ -167,21 +181,36 @@ calculateChange(current: number, previous: number): number | null
 - **Calls:** —
 - **Called by:** —
 
-### `canViewStoreArea`
+### `canReachStoreArea`
 
-Tells whether the person may see an area of a store, by their role there (the server refuses the same; the screen leaves out what it would refuse).
+Tells whether the person reaches an area of a store at a level, by their role there (the server refuses the same; the screens leave out what it would refuse).
 
 ```ts
-canViewStoreArea(store: SwitcherStore, area: PermissionArea): boolean
+canReachStoreArea(store: SwitcherStore, area: PermissionArea, level: 'view' | 'edit' = 'view'): boolean
 ```
 
-- **File:** `apps/mobile/src/stores/my-stores.ts:77`
+- **File:** `apps/mobile/src/stores/my-stores.ts:78`
 - **Param `store`:** The store, with the person's grants in it.
 - **Param `area`:** The area, e.g. `orders`.
-- **Returns:** True with at least view.
+- **Param `level`:** `view` to see it, `edit` to change it.
+- **Returns:** True when the role reaches that level.
 - **Calls:** [`permissions.hasAccess`](permissions.md#hasaccess)
-- **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen), [`mobile.useStoreLowStock`](mobile.md#usestorelowstock), [`mobile.useStoreOrderWork`](mobile.md#usestoreorderwork), [`mobile.useStoreSales`](mobile.md#usestoresales)
+- **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen), [`mobile.OrderScreen`](mobile.md#orderscreen), [`mobile.useStoreLowStock`](mobile.md#usestorelowstock), [`mobile.useStoreOrderWork`](mobile.md#usestoreorderwork), [`mobile.useStoreSales`](mobile.md#usestoresales)
 - **See:** `hasAccess` — the rule, shared with the server.
+
+### `ChoiceChips`
+
+Renders the chips; the chosen one is filled. Screen readers hear tabs.
+
+```ts
+ChoiceChips({ options, value, onChange, }: ChoiceChipsProps<Value>): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/components/choice-chips.tsx:27`
+- **Param `props`:** The options, their counts and the choice.
+- **Returns:** The chips.
+- **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
 
 ### `clearChosenStore`
 
@@ -269,6 +298,23 @@ ErrorNotice({ title, message }: ErrorNoticeProps): React.JSX.Element
 - **Called by:** —
 - **See:** `useTheme` — the destructive colours.
 
+### `formatOrderAmount`
+
+Formats an order's amount in minor units, in the screen's language.
+
+```ts
+formatOrderAmount(locale: SupportedLocale, minor: number, currency: string): string
+```
+
+- **File:** `apps/mobile/src/orders/order-labels.ts:18`
+- **Param `locale`:** The language.
+- **Param `minor`:** The amount.
+- **Param `currency`:** The order's currency.
+- **Returns:** E.g. "JOD 34.750".
+- **Calls:** [`stores.formatMinorAmount`](stores.md#formatminoramount)
+- **Called by:** —
+- **See:** `formatMinorAmount` — the shared formatter.
+
 ### `formatStoreAddress`
 
 Gives the store's address as the switcher writes it, without the scheme.
@@ -283,6 +329,36 @@ formatStoreAddress(store: SwitcherStore): string
 - **Calls:** —
 - **Called by:** —
 
+### `FulfillSheet`
+
+Ships every unit left from one location, suggested by where they all are.
+
+```ts
+FulfillSheet({ open, order, locations, busy, error, onFulfill, onClose, }: FulfillSheetProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/orders/order-sheets.tsx:104`
+- **Param `props`:** The order, its locations, and the action's state.
+- **Returns:** The sheet.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.listUnitsLeft`](mobile.md#listunitsleft), [`mobile.suggestFulfillmentLocation`](mobile.md#suggestfulfillmentlocation), [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+- **See:** `suggestFulfillmentLocation` — the suggestion.
+
+### `groupOrdersByDay`
+
+Groups the list's orders by the phone's day, newest first as they came.
+
+```ts
+groupOrdersByDay(orders: readonly Entry[], now: Date): readonly { readonly day: OrderDay; readonly orders: readonly Entry[] }[]
+```
+
+- **File:** `apps/mobile/src/orders/order-figures.ts:140`
+- **Param `orders`:** The orders, newest first.
+- **Param `now`:** The phone's time.
+- **Returns:** Each day with its orders.
+- **Calls:** —
+- **Called by:** [`mobile.OrdersScreen`](mobile.md#ordersscreen)
+
 ### `HomeScreen`
 
 The store's home.
@@ -291,9 +367,9 @@ The store's home.
 HomeScreen(): React.JSX.Element
 ```
 
-- **File:** `apps/mobile/src/app/(store)/home.tsx:302`
+- **File:** `apps/mobile/src/app/(store)/home.tsx:314`
 - **Returns:** The screen.
-- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.canViewStoreArea`](mobile.md#canviewstorearea), [`mobile.listAttentionItems`](mobile.md#listattentionitems), [`mobile.readGreetingTime`](mobile.md#readgreetingtime), [`mobile.readNameInitials`](mobile.md#readnameinitials), [`mobile.useActiveStore`](mobile.md#useactivestore), [`mobile.usePhoneUser`](mobile.md#usephoneuser), [`mobile.useStoreLowStock`](mobile.md#usestorelowstock), [`mobile.useStoreOrderWork`](mobile.md#usestoreorderwork), [`mobile.useStoreSales`](mobile.md#usestoresales), [`mobile.useTheme`](mobile.md#usetheme)
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.canReachStoreArea`](mobile.md#canreachstorearea), [`mobile.listAttentionItems`](mobile.md#listattentionitems), [`mobile.readGreetingTime`](mobile.md#readgreetingtime), [`mobile.readNameInitials`](mobile.md#readnameinitials), [`mobile.useActiveStore`](mobile.md#useactivestore), [`mobile.usePhoneUser`](mobile.md#usephoneuser), [`mobile.useStoreLowStock`](mobile.md#usestorelowstock), [`mobile.useStoreOrderWork`](mobile.md#usestoreorderwork), [`mobile.useStoreSales`](mobile.md#usestoresales), [`mobile.useTheme`](mobile.md#usetheme)
 - **Called by:** —
 - **See:** `useStoreSales` — the figures.
 - **See:** `listAttentionItems` — what waits.
@@ -310,6 +386,20 @@ IconTile({ children }: IconTileProps): React.JSX.Element
 - **Param `props`:** The icon.
 - **Returns:** The tile.
 - **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+
+### `isMaskedContact`
+
+Tells whether a contact came masked (the person's role hides customers' contact, P4-11).
+
+```ts
+isMaskedContact(value: string | null): boolean
+```
+
+- **File:** `apps/mobile/src/orders/order-figures.ts:217`
+- **Param `value`:** The phone or email as received.
+- **Returns:** True when masked.
+- **Calls:** —
 - **Called by:** —
 
 ### `listAttentionItems`
@@ -355,6 +445,20 @@ ListRow({ title, detail, lead, trailing, onPress, divided = false, }: ListRowPro
 - **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
 - **Called by:** —
 
+### `listUnitsLeft`
+
+Lists the units each line still has to ship.
+
+```ts
+listUnitsLeft(order: { readonly lines: readonly { readonly id: string; readonly quantity: number; readonly fulfilledQuantity: number; }[]; }): readonly LineLeft[]
+```
+
+- **File:** `apps/mobile/src/orders/order-figures.ts:178`
+- **Param `order`:** The order's lines.
+- **Returns:** The lines with units left.
+- **Calls:** —
+- **Called by:** [`mobile.FulfillSheet`](mobile.md#fulfillsheet), [`mobile.OrderScreen`](mobile.md#orderscreen)
+
 ### `LoadingScreen`
 
 Renders the waiting screen.
@@ -381,6 +485,61 @@ MoreScreen(): React.JSX.Element
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.buildAdminUrl`](mobile.md#buildadminurl), [`mobile.readNameInitials`](mobile.md#readnameinitials), [`mobile.useActiveStore`](mobile.md#useactivestore), [`mobile.useMyStores`](mobile.md#usemystores), [`mobile.usePhoneSignOut`](mobile.md#usephonesignout), [`mobile.usePhoneUser`](mobile.md#usephoneuser), [`mobile.useTheme`](mobile.md#usetheme)
 - **Called by:** —
 
+### `OrderConfirmSheet`
+
+Asks before an action on an order.
+
+```ts
+OrderConfirmSheet({ open, title, message, confirmLabel, needsReason = false, busy, error, onConfirm, onClose, }: OrderConfirmSheetProps): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/orders/order-sheets.tsx:45`
+- **Param `props`:** The question, the action, and its state.
+- **Returns:** The sheet.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `OrderScreen`
+
+The order screen.
+
+```ts
+OrderScreen(): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/app/(store)/orders/[orderId].tsx:205`
+- **Returns:** The screen.
+- **Calls:** [`i18n.formatDate`](i18n.md#formatdate), [`i18n.useI18n`](i18n.md#usei18n), [`mobile.buildAdminUrl`](mobile.md#buildadminurl), [`mobile.canReachStoreArea`](mobile.md#canreachstorearea), [`mobile.listUnitsLeft`](mobile.md#listunitsleft), [`mobile.readOrderBadge`](mobile.md#readorderbadge), [`mobile.readOrderFailure`](mobile.md#readorderfailure), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql), [`mobile.useActiveStore`](mobile.md#useactivestore), [`mobile.useFulfillmentLocations`](mobile.md#usefulfillmentlocations), [`mobile.usePhoneOrder`](mobile.md#usephoneorder), [`mobile.usePhoneOrderChange`](mobile.md#usephoneorderchange), [`mobile.useTheme`](mobile.md#usetheme), [`orders.listOrderActions`](orders.md#listorderactions)
+- **Called by:** —
+- **See:** `listOrderActions` — which actions it offers.
+
+### `OrdersScreen`
+
+The orders tab.
+
+```ts
+OrdersScreen(): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/app/(store)/orders/index.tsx:107`
+- **Returns:** The screen.
+- **Calls:** [`i18n.formatNumber`](i18n.md#formatnumber), [`i18n.useI18n`](i18n.md#usei18n), [`mobile.groupOrdersByDay`](mobile.md#groupordersbyday), [`mobile.useActiveStore`](mobile.md#useactivestore), [`mobile.useOrderList`](mobile.md#useorderlist), [`mobile.useTheme`](mobile.md#usetheme)
+- **Called by:** —
+- **See:** `useOrderList` — the pages.
+
+### `OrdersStackLayout`
+
+Stacks the orders' screens, with the screens' own headers.
+
+```ts
+OrdersStackLayout(): React.JSX.Element
+```
+
+- **File:** `apps/mobile/src/app/(store)/orders/_layout.tsx:12`
+- **Returns:** The stack.
+- **Calls:** —
+- **Called by:** —
+
 ### `PhoneBadge`
 
 Renders a small label: a count, a status or a change.
@@ -389,7 +548,7 @@ Renders a small label: a count, a status or a change.
 PhoneBadge({ label, tone = 'neutral' }: PhoneBadgeProps): React.JSX.Element
 ```
 
-- **File:** `apps/mobile/src/components/card.tsx:155`
+- **File:** `apps/mobile/src/components/card.tsx:156`
 - **Param `props`:** The label and its tone.
 - **Returns:** The badge.
 - **Calls:** [`mobile.useTheme`](mobile.md#usetheme)
@@ -507,6 +666,36 @@ readNameInitials(name: string): string
 - **Calls:** —
 - **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen), [`mobile.MoreScreen`](mobile.md#morescreen)
 
+### `readOrderBadge`
+
+Picks the one thing an order's row says about it: cancelled, waiting for its call, waiting for payment, or how much has shipped.
+
+```ts
+readOrderBadge(order: { readonly status: PhoneOrder['status']; readonly fulfillmentStatus: PhoneOrder['fulfillmentStatus']; }): OrderBadge
+```
+
+- **File:** `apps/mobile/src/orders/order-figures.ts:105`
+- **Param `order`:** The order's statuses.
+- **Param `order.status`:** Its status.
+- **Param `order.fulfillmentStatus`:** How much has shipped.
+- **Returns:** The badge.
+- **Calls:** —
+- **Called by:** [`mobile.OrderScreen`](mobile.md#orderscreen)
+
+### `readOrderFailure`
+
+Words a refused action: the order changed meanwhile, not enough stock, not allowed, no connection, or something else.
+
+```ts
+readOrderFailure(error: unknown): OrderFailure
+```
+
+- **File:** `apps/mobile/src/orders/order-figures.ts:231`
+- **Param `error`:** What the request threw.
+- **Returns:** The kind of failure.
+- **Calls:** —
+- **Called by:** [`mobile.OrderScreen`](mobile.md#orderscreen)
+
 ### `readPhoneTimeZone`
 
 Finds the phone's time zone, for "today".
@@ -562,7 +751,7 @@ requestPhoneGraphql(operation: TadaDocumentNode<T, V>, locale: SupportedLocale, 
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** [`graphql.readGraphqlAnswer`](graphql.md#readgraphqlanswer), [`graphql.readGraphqlText`](graphql.md#readgraphqltext), [`mobile.readApiUrl`](mobile.md#readapiurl), [`mobile.readSessionCookie`](mobile.md#readsessioncookie)
-- **Called by:** [`mobile.useMyStores`](mobile.md#usemystores), [`mobile.useStoreLowStock`](mobile.md#usestorelowstock), [`mobile.useStoreOrderWork`](mobile.md#usestoreorderwork), [`mobile.useStoreSales`](mobile.md#usestoresales)
+- **Called by:** [`mobile.OrderScreen`](mobile.md#orderscreen), [`mobile.useFulfillmentLocations`](mobile.md#usefulfillmentlocations), [`mobile.useMyStores`](mobile.md#usemystores), [`mobile.useOrderList`](mobile.md#useorderlist), [`mobile.usePhoneOrder`](mobile.md#usephoneorder), [`mobile.useStoreLowStock`](mobile.md#usestorelowstock), [`mobile.useStoreOrderWork`](mobile.md#usestoreorderwork), [`mobile.useStoreSales`](mobile.md#usestoresales)
 - **See:** `readGraphqlAnswer` — reads the answer.
 
 ### `resolveDeviceLocale`
@@ -731,11 +920,26 @@ Shows the tabs of the chosen store.
 StoreTabsLayout(): React.JSX.Element
 ```
 
-- **File:** `apps/mobile/src/app/(store)/_layout.tsx:27`
+- **File:** `apps/mobile/src/app/(store)/_layout.tsx:29`
 - **Returns:** The tabs, a wait, an error with a retry, or the switcher.
-- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.clearChosenStore`](mobile.md#clearchosenstore), [`mobile.useCurrentStore`](mobile.md#usecurrentstore), [`mobile.useTheme`](mobile.md#usetheme)
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.clearChosenStore`](mobile.md#clearchosenstore), [`mobile.useCurrentStore`](mobile.md#usecurrentstore)
 - **Called by:** —
 - **See:** `useCurrentStore` — which store.
+
+### `suggestFulfillmentLocation`
+
+Suggests where to ship from: the first location holding every line's units (a line that counts no stock always fits), or the first location when none holds all.
+
+```ts
+suggestFulfillmentLocation(locations: readonly FulfillmentLocation[], left: readonly LineLeft[]): string | null
+```
+
+- **File:** `apps/mobile/src/orders/order-figures.ts:198`
+- **Param `locations`:** The store's locations, in priority order.
+- **Param `left`:** What is left to ship.
+- **Returns:** The location's id, or `null` without a location.
+- **Calls:** —
+- **Called by:** [`mobile.FulfillSheet`](mobile.md#fulfillsheet)
 
 ### `TextField`
 
@@ -807,7 +1011,7 @@ useActiveStore(): SwitcherStore
 - **Returns:** The store.
 - **Throws:** Error outside the tabs.
 - **Calls:** —
-- **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen), [`mobile.MoreScreen`](mobile.md#morescreen)
+- **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen), [`mobile.MoreScreen`](mobile.md#morescreen), [`mobile.OrderScreen`](mobile.md#orderscreen), [`mobile.OrdersScreen`](mobile.md#ordersscreen)
 
 ### `useAppFonts`
 
@@ -850,6 +1054,23 @@ useCurrentStore(): CurrentStore
 - **Called by:** [`mobile.StoreTabsLayout`](mobile.md#storetabslayout)
 - **See:** `useChosenStoreId` — the choice kept on the phone.
 
+### `useFulfillmentLocations`
+
+Reads where an order can ship from, when the fulfilment sheet opens.
+
+```ts
+useFulfillmentLocations(store: SwitcherStore, orderId: string, enabled: boolean): UseQueryResult<readonly FulfillmentLocation[]>
+```
+
+- **File:** `apps/mobile/src/orders/use-orders.ts:130`
+- **Param `store`:** The store.
+- **Param `orderId`:** The order.
+- **Param `enabled`:** Whether to read now.
+- **Returns:** The query.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
+- **Called by:** [`mobile.OrderScreen`](mobile.md#orderscreen)
+- **See:** `listOrderFulfillmentLocations` — the server's read.
+
 ### `useMyStores`
 
 Reads the person's open stores (archived ones left out).
@@ -863,6 +1084,53 @@ useMyStores(): UseQueryResult<readonly SwitcherStore[]>
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.listOpenStores`](mobile.md#listopenstores), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
 - **Called by:** [`mobile.MoreScreen`](mobile.md#morescreen), [`mobile.StoresScreen`](mobile.md#storesscreen), [`mobile.useCurrentStore`](mobile.md#usecurrentstore)
 - **See:** `listOpenStores` — which stores are offered.
+
+### `useOrderList`
+
+Reads a tab of the store's orders, a page at a time, newest first.
+
+```ts
+useOrderList(store: SwitcherStore, tab: OrderListTab, search: string): UseInfiniteQueryResult<InfiniteData<OrderPage>>
+```
+
+- **File:** `apps/mobile/src/orders/use-orders.ts:79`
+- **Param `store`:** The store.
+- **Param `tab`:** The tab.
+- **Param `search`:** Number, name, phone or email; empty for all.
+- **Returns:** The query; `fetchNextPage` reads the next page.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
+- **Called by:** [`mobile.OrdersScreen`](mobile.md#ordersscreen)
+- **See:** `listStoreOrders` — the server's list.
+
+### `usePhoneOrder`
+
+Reads one order.
+
+```ts
+usePhoneOrder(store: SwitcherStore, orderId: string): UseQueryResult<PhoneOrder>
+```
+
+- **File:** `apps/mobile/src/orders/use-orders.ts:112`
+- **Param `store`:** The store.
+- **Param `orderId`:** The order.
+- **Returns:** The query.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
+- **Called by:** [`mobile.OrderScreen`](mobile.md#orderscreen)
+- **See:** `findStoreOrder` — the server's read.
+
+### `usePhoneOrderChange`
+
+Runs a change to an order, then reads the store's orders and home afresh, whether it worked or not (a refusal often means the order changed meanwhile).
+
+```ts
+usePhoneOrderChange(store: SwitcherStore): UseMutationResult<unknown, Error, () => Promise<unknown>>
+```
+
+- **File:** `apps/mobile/src/orders/use-orders.ts:153`
+- **Param `store`:** The store.
+- **Returns:** The mutation; pass it the request to run.
+- **Calls:** —
+- **Called by:** [`mobile.OrderScreen`](mobile.md#orderscreen)
 
 ### `usePhoneSignOut`
 
@@ -917,7 +1185,7 @@ useStoreLowStock(store: SwitcherStore): UseQueryResult<LowStock>
 - **File:** `apps/mobile/src/home/use-store-home.ts:96`
 - **Param `store`:** The store.
 - **Returns:** The query; idle without the permission.
-- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.canViewStoreArea`](mobile.md#canviewstorearea), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.canReachStoreArea`](mobile.md#canreachstorearea), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
 - **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen)
 - **See:** `countStoreLowStock` — the server's read.
 
@@ -932,7 +1200,7 @@ useStoreOrderWork(store: SwitcherStore): UseQueryResult<OrderWork>
 - **File:** `apps/mobile/src/home/use-store-home.ts:80`
 - **Param `store`:** The store.
 - **Returns:** The query; idle without the permission.
-- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.canViewStoreArea`](mobile.md#canviewstorearea), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.canReachStoreArea`](mobile.md#canreachstorearea), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
 - **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen)
 
 ### `useStoreSales`
@@ -947,7 +1215,7 @@ useStoreSales(store: SwitcherStore, period: HomePeriod): UseQueryResult<readonly
 - **Param `store`:** The store.
 - **Param `period`:** The period chosen.
 - **Returns:** The query; idle without the permission.
-- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.canViewStoreArea`](mobile.md#canviewstorearea), [`mobile.readPhoneTimeZone`](mobile.md#readphonetimezone), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`mobile.canReachStoreArea`](mobile.md#canreachstorearea), [`mobile.readPhoneTimeZone`](mobile.md#readphonetimezone), [`mobile.requestPhoneGraphql`](mobile.md#requestphonegraphql)
 - **Called by:** [`mobile.HomeScreen`](mobile.md#homescreen)
 - **See:** `readStoreSales` — the server's read.
 
@@ -963,7 +1231,7 @@ useTheme(): Theme
 - **Returns:** The theme of the nearest `ThemeProvider`.
 - **Throws:** Error when there is none above.
 - **Calls:** —
-- **Called by:** [`mobile.AppText`](mobile.md#apptext), [`mobile.BarChart`](mobile.md#barchart), [`mobile.ErrorNotice`](mobile.md#errornotice), [`mobile.HomeScreen`](mobile.md#homescreen), [`mobile.IconTile`](mobile.md#icontile), [`mobile.ListRow`](mobile.md#listrow), [`mobile.LoadingScreen`](mobile.md#loadingscreen), [`mobile.MoreScreen`](mobile.md#morescreen), [`mobile.PhoneBadge`](mobile.md#phonebadge), [`mobile.PhoneButton`](mobile.md#phonebutton), [`mobile.PhoneCard`](mobile.md#phonecard), [`mobile.Screen`](mobile.md#screen), [`mobile.SegmentedControl`](mobile.md#segmentedcontrol), [`mobile.StoreTabsLayout`](mobile.md#storetabslayout), [`mobile.TextField`](mobile.md#textfield)
+- **Called by:** [`mobile.AppText`](mobile.md#apptext), [`mobile.BarChart`](mobile.md#barchart), [`mobile.BottomSheet`](mobile.md#bottomsheet), [`mobile.ChoiceChips`](mobile.md#choicechips), [`mobile.ErrorNotice`](mobile.md#errornotice), [`mobile.FulfillSheet`](mobile.md#fulfillsheet), [`mobile.HomeScreen`](mobile.md#homescreen), [`mobile.IconTile`](mobile.md#icontile), [`mobile.ListRow`](mobile.md#listrow), [`mobile.LoadingScreen`](mobile.md#loadingscreen), [`mobile.MoreScreen`](mobile.md#morescreen), [`mobile.OrderScreen`](mobile.md#orderscreen), [`mobile.OrdersScreen`](mobile.md#ordersscreen), [`mobile.PhoneBadge`](mobile.md#phonebadge), [`mobile.PhoneButton`](mobile.md#phonebutton), [`mobile.PhoneCard`](mobile.md#phonecard), [`mobile.Screen`](mobile.md#screen), [`mobile.SegmentedControl`](mobile.md#segmentedcontrol), [`mobile.TextField`](mobile.md#textfield)
 
 ### `verifySecondFactor`
 

@@ -1,149 +1,21 @@
 // A store that sells, and orders placed as the storefront places them, for the orders' e2e
 // tests (P4-06b, P4-07c).
-import { randomInt } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
 import {
   ADMIN_URL,
   createProductAsNewUser,
+  createPageGraphql,
   requestGraphqlAsPage,
   type AdminText,
 } from './session.ts';
-
-/** The API, as the storefront Worker calls it. */
-/** The API the Worker's checkout routes answer at (e2e). */
-export const API_URL = 'http://127.0.0.1:3000';
-
-/**
- * Sets the store up to sell in Jordan: a zone with Standard (3 JOD) and cash on delivery,
- * and bank transfers.
- *
- * @param page - The owner's page.
- * @param storeId - The store.
- * @returns Resolves once set.
- */
-export async function prepareStoreSales(page: Page, storeId: string): Promise<void> {
-  const zone = await requestGraphqlAsPage(
-    page,
-    'mutation ($storeId: ID!, $input: ShippingZoneInput!) { saveShippingZone(storeId: $storeId, input: $input) { id } }',
-    {
-      storeId,
-      input: { name: 'Jordan', countries: ['JO'], rates: [{ name: 'Standard', price: 3000 }] },
-    },
-  );
-  const zoneId = (zone['saveShippingZone'] as { id: string }).id;
-  await requestGraphqlAsPage(
-    page,
-    'mutation ($storeId: ID!, $zoneId: ID!) { updateShippingZoneCod(storeId: $storeId, zoneId: $zoneId, input: { codEnabled: true, codFee: 2000 }) { id } }',
-    { storeId, zoneId },
-  );
-  await requestGraphqlAsPage(
-    page,
-    'mutation ($storeId: ID!, $input: PaymentSettingsInput!) { saveStorePaymentSettings(storeId: $storeId, input: $input) { codEnabled } }',
-    {
-      storeId,
-      input: {
-        codEnabled: true,
-        bankTransfer: {
-          enabled: true,
-          bankName: 'Arab Bank',
-          accountHolder: 'Urban Threads',
-          iban: 'JO94CBJO0010000000000131000302',
-        },
-      },
-    },
-  );
-}
-
-/** The shopper's details an e2e order or checkout uses. */
-interface E2eShopper {
-  readonly firstName: string;
-  readonly paymentMethod: 'cod' | 'bank_transfer' | 'card';
-  readonly email?: string;
-  /** The customer's number (E.164); a random Jordanian one otherwise. */
-  readonly phone?: string;
-}
-
-/**
- * Builds the headers of a shopper's checkout request, as the Worker sends them: its token and
- * an address of its own (so the write limits never meet).
- *
- * @param cartToken - The cart's token, if any.
- * @returns The headers.
- */
-export function buildShopperHeaders(cartToken?: string): Record<string, string> {
-  return {
-    authorization: `Bearer ${process.env['STOREFRONT_API_TOKEN'] ?? ''}`,
-    'x-client-address': `198.51.100.${String(randomInt(1, 250))}`,
-    ...(cartToken ? { 'x-cart-token': cartToken } : {}),
-  };
-}
-
-/**
- * Starts a cart with one unit of a variant, as the storefront does.
- *
- * @param page - Any page (for its request context).
- * @param storeId - The store.
- * @param variantId - The variant sold.
- * @returns The cart's token.
- */
-export async function startShopperCart(
-  page: Page,
-  storeId: string,
-  variantId: string,
-): Promise<string> {
-  const added = await page.request.post(
-    `${API_URL}/checkout/v1/stores/${storeId}/cart/lines?locale=en`,
-    {
-      headers: buildShopperHeaders(),
-      // eslint-disable-next-line id-denylist -- Playwright's request option name.
-      data: { variantId, quantity: 1 },
-    },
-  );
-  return ((await added.json()) as { token: string }).token;
-}
-
-/**
- * Places the order of a cart as the storefront does: the checkout's quote for its rate, then
- * the order.
- *
- * @param page - Any page (for its request context).
- * @param storeId - The store.
- * @param cartToken - The cart's token.
- * @param shopper - The customer's name, way to pay, email and number.
- * @returns The order's number and its tracking token (the shopper's key to its page).
- */
-export async function submitCartOrder(
-  page: Page,
-  storeId: string,
-  cartToken: string,
-  shopper: E2eShopper,
-): Promise<{ readonly number: number; readonly trackingToken: string }> {
-  const base = `${API_URL}/checkout/v1/stores/${storeId}`;
-  const headers = buildShopperHeaders(cartToken);
-  const quote = await page.request.get(`${base}/checkout?country=JO&region=JO-AM&locale=en`, {
-    headers,
-  });
-  const rateId = ((await quote.json()) as { rateId: string }).rateId;
-  const placed = await page.request.post(`${base}/orders?locale=en`, {
-    headers,
-    // eslint-disable-next-line id-denylist -- Playwright's request option name.
-    data: {
-      idempotencyKey: `e2e-${String(randomInt(1e9))}-order-key`,
-      email: shopper.email ?? 'shopper@example.com',
-      phone: shopper.phone ?? `+96279${String(randomInt(1e7)).padStart(7, '0')}`,
-      firstName: shopper.firstName,
-      lastName: 'Saleh',
-      address1: 'Rainbow St 12',
-      city: 'Amman',
-      region: 'JO-AM',
-      country: 'JO',
-      rateId,
-      paymentMethod: shopper.paymentMethod,
-    },
-  });
-  expect(placed.status()).toBe(201);
-  return (await placed.json()) as { number: number; trackingToken: string };
-}
+import {
+  API_URL,
+  buildShopperHeaders,
+  configureStoreSales,
+  startShopperCart,
+  submitCartOrder,
+  type E2eShopper,
+} from '@zkzok/testing';
 
 /**
  * Places the order of a cart and gives its number.
@@ -161,7 +33,7 @@ export async function placeCartOrder(
   cartToken: string,
   shopper: E2eShopper,
 ): Promise<number> {
-  return (await submitCartOrder(page, storeId, cartToken, shopper)).number;
+  return (await submitCartOrder(page.request, storeId, cartToken, shopper)).number;
 }
 
 /**
@@ -179,8 +51,8 @@ export async function placePaidCardOrder(
   storeId: string,
   variantId: string,
 ): Promise<number> {
-  const cartToken = await startShopperCart(page, storeId, variantId);
-  const order = await submitCartOrder(page, storeId, cartToken, {
+  const cartToken = await startShopperCart(page.request, storeId, variantId);
+  const order = await submitCartOrder(page.request, storeId, cartToken, {
     firstName: 'Ahmad',
     paymentMethod: 'card',
   });
@@ -228,7 +100,12 @@ export async function placeShopperOrder(
   variantId: string,
   shopper: E2eShopper,
 ): Promise<number> {
-  return placeCartOrder(page, storeId, await startShopperCart(page, storeId, variantId), shopper);
+  return placeCartOrder(
+    page,
+    storeId,
+    await startShopperCart(page.request, storeId, variantId),
+    shopper,
+  );
 }
 
 /**
@@ -289,7 +166,7 @@ export async function openSellingStore(
     status: 'active',
     variants: [{ priceMinor: 49_000, trackQuantity: false }],
   });
-  await prepareStoreSales(page, storeId);
+  await configureStoreSales(createPageGraphql(page), storeId);
   return { storeId, variantId: variantIds[0] ?? '' };
 }
 
@@ -319,7 +196,7 @@ export async function openStoreWithOrder(
  * @param page - The new owner's page.
  * @returns The store and the shirt's variant.
  * @see createStockedLocation - the shop.
- * @see prepareStoreSales - the shipping and payments.
+ * @see configureStoreSales - the shipping and payments.
  */
 export async function openStockedStore(
   page: Page,
@@ -331,7 +208,7 @@ export async function openStockedStore(
   });
   const variantId = variantIds[0] ?? '';
   await createStockedLocation(page, storeId, variantId, 'Abdoun', 10);
-  await prepareStoreSales(page, storeId);
+  await configureStoreSales(createPageGraphql(page), storeId);
   return { storeId, variantId };
 }
 

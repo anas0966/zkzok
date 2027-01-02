@@ -90,6 +90,7 @@ const OrderListItemType = builder.objectRef<OrderListItem>('OrderListItem').impl
     paymentStatus: t.expose('paymentStatus', { type: PaymentStatusEnum }),
     status: t.expose('status', { type: OrderStatusEnum }),
     fulfillmentStatus: t.expose('fulfillmentStatus', { type: FulfillmentStatusEnum }),
+    itemCount: t.exposeInt('itemCount', { description: 'Units ordered across its lines.' }),
   }),
 });
 

@@ -25,6 +25,7 @@
     "./notifications": "./src/modules/notifications/index.ts",
     "./notifications/rules": "./src/modules/notifications/rules.ts",
     "./notifications/messages": "./src/modules/notifications/messages.ts",
+    "./orders/actions": "./src/modules/orders/actions.ts",
     "./orders/amounts": "./src/modules/orders/amounts.ts",
     "./orders": "./src/modules/orders/index.ts",
     "./search": "./src/modules/search/index.ts",

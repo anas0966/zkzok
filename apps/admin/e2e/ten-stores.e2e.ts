@@ -5,13 +5,9 @@
 // store's location; it ends fulfilled, and every store's order stays its own.
 import { expect, test } from '@playwright/test';
 import { readTestMatrix } from '@zkzok/testing';
-import { createProductAsNewUser, requestGraphqlAsPage } from './session.ts';
-import {
-  createStockedLocation,
-  placeCartOrder,
-  prepareStoreSales,
-  startShopperCart,
-} from './shop-orders.ts';
+import { createProductAsNewUser, requestGraphqlAsPage, createPageGraphql } from './session.ts';
+import { createStockedLocation, placeCartOrder } from './shop-orders.ts';
+import { configureStoreSales, startShopperCart } from '@zkzok/testing';
 
 /** How many stores sell. */
 const STORES = 10;
@@ -32,8 +28,8 @@ test('ten stores sell from the cart to the shipment', async ({ page }, testInfo)
     });
     const variantId = variantIds[0] ?? '';
     await createStockedLocation(page, storeId, variantId, 'Abdoun', 3);
-    await prepareStoreSales(page, storeId);
-    const cartToken = await startShopperCart(page, storeId, variantId);
+    await configureStoreSales(createPageGraphql(page), storeId);
+    const cartToken = await startShopperCart(page.request, storeId, variantId);
     const number = await placeCartOrder(page, storeId, cartToken, {
       firstName: `Shopper ${String(index + 1)}`,
       paymentMethod: 'cod',

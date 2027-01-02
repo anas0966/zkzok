@@ -10,13 +10,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { createShippingSimulatorKeys } from '@zkzok/core/shipping';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
 import { ADMIN_URL, TEXT, matchMessage, requestGraphqlAsPage } from './session.ts';
-import {
-  API_URL,
-  openOrderFulfilPage,
-  openStockedStore,
-  placeCartOrder,
-  startShopperCart,
-} from './shop-orders.ts';
+import { openOrderFulfilPage, openStockedStore, placeCartOrder } from './shop-orders.ts';
+import { API_URL, startShopperCart } from '@zkzok/testing';
 
 /**
  * Asks the shipping simulator to send the store's Aramex a signed event, as the carrier would.
@@ -104,7 +99,7 @@ test('an owner ships with a connected courier: live rate, label, tracking and CO
   ).toBeVisible();
 
   // A shopper pays on delivery; Aramex prices the shipping at checkout.
-  const cart = await startShopperCart(page, storeId, variantId);
+  const cart = await startShopperCart(page.request, storeId, variantId);
   const number = await placeCartOrder(page, storeId, cart, {
     firstName: 'Rana',
     paymentMethod: 'cod',

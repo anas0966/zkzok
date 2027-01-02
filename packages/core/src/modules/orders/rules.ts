@@ -121,13 +121,6 @@ export function describeFulfillmentStatus(
   return lines.every((line) => line.fulfilledQuantity >= line.quantity) ? 'fulfilled' : 'partial';
 }
 
-/** The statuses an order may be cancelled from (fulfilled orders are returned, P4-07). */
-export const CANCELLABLE_STATUSES: readonly OrderStatus[] = [
-  'unconfirmed',
-  'awaiting_payment',
-  'confirmed',
-];
-
 /** The longest team note. */
 export const MAX_ORDER_NOTE_LENGTH = 2000;
 
