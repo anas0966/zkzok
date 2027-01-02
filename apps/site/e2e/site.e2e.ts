@@ -84,3 +84,50 @@ test('a missing page answers 404 in its language', async ({ page }, testInfo) =>
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(text['site.notFound.title']);
   await expectNoAccessibilityViolations(page, testInfo);
 });
+
+test('the pricing page switches period without a script error', async ({ page }, testInfo) => {
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const text = TEXT[locale];
+  const errors = collectConsoleErrors(page);
+  await page.goto(`${SITE_URL}${locale === 'ar' ? '' : '/en'}/pricing/`);
+  const plans = (await (await page.request.get(`${API_URL}/site/v1/plans`)).json()) as {
+    plans: { id: string; monthlyCents: number; yearlyCents: number }[];
+  };
+  const pro = plans.plans.find((plan) => plan.id === 'pro');
+  const monthly = page.locator('[data-plan-price="pro"][data-plan-period="monthly"]');
+  const yearly = page.locator('[data-plan-price="pro"][data-plan-period="yearly"]');
+  await expect(yearly).toBeVisible();
+  await expect(monthly).toBeHidden();
+  await expect(yearly).toHaveText(
+    `$${(Math.floor((pro?.yearlyCents ?? 0) / 12) / 100).toFixed(2)}`,
+  );
+  await page.getByText(text['site.pricing.period.monthly'], { exact: true }).click();
+  await expect(monthly).toBeVisible();
+  await expect(monthly).toHaveText(`$${String((pro?.monthlyCents ?? 0) / 100)}`);
+  await expectNoAccessibilityViolations(page, testInfo);
+  await page.goto(`${SITE_URL}${locale === 'ar' ? '' : '/en'}/features/payments/`);
+  await expectNoAccessibilityViolations(page, testInfo);
+  expect(errors).toEqual([]);
+});
+
+test('every link inside the site leads to a page', async ({ page }, testInfo) => {
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const seen = new Set<string>();
+  const queue = [`${SITE_URL}${locale === 'ar' ? '/' : '/en/'}`];
+  while (queue.length > 0) {
+    const url = queue.shift() ?? '';
+    if (seen.has(url)) continue;
+    seen.add(url);
+    const response = await page.goto(url);
+    expect(response?.status(), url).toBe(200);
+    const hrefs = await page
+      .locator('a[href^="/"]')
+      .evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
+    for (const href of hrefs) {
+      const next = href.split('#')[0] ?? '';
+      if (!seen.has(next)) queue.push(next);
+    }
+  }
+  // Both languages' pages: home, pricing, the overview and six features, each in two.
+  expect(seen.size).toBeGreaterThanOrEqual(18);
+});

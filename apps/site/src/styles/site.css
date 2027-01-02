@@ -2,3 +2,10 @@
 @import '@zkzok/ui/styles.css';
 
 @source "../";
+
+/* The pricing page's period switch (186) works without JavaScript: both prices are in the
+   page, and the checked period shows its own. */
+.pricing-periods:has(input[value='monthly']:checked) [data-period-price='yearly'],
+.pricing-periods:has(input[value='yearly']:checked) [data-period-price='monthly'] {
+  display: none;
+}

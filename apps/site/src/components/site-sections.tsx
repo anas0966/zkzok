@@ -5,8 +5,8 @@
  */
 import { Badge, Button, Icon, mergeClassNames } from '@zkzok/ui';
 import type { ReactNode } from 'react';
-import type { SiteMessageKey } from '../lib/site-messages.ts';
-import { formatPlanPrice, type SitePlan } from '../lib/site-plans.ts';
+import { hasSiteMessage, type SiteMessageKey } from '../lib/site-messages.ts';
+import { calculateMonthlyOfYearly, formatPlanPrice, type SitePlan } from '../lib/site-plans.ts';
 import { isSitePage } from '../lib/site-routes.ts';
 import { useSite, useSiteText } from './site-context.tsx';
 import { SITE_COLUMN, SitePageLink } from './site-shell.tsx';
@@ -61,16 +61,27 @@ export function CheckLine({ children }: { readonly children: ReactNode }): React
   );
 }
 
+/** Where plan cards stand: the home page shows the monthly price, the pricing page both. */
+export type PlanCardsVariant = 'home' | 'pricing';
+
 /**
- * One plan's card: name, published monthly price, who it is for, a sign-up button, and
- * what it includes. The price carries `data-plan-price`, so the browser can refresh it
- * from the API (`scripts/plan-prices.ts`).
+ * One plan's card: name, published price, who it is for, a sign-up button, and what it
+ * includes. Each price carries `data-plan-price`, so the browser can refresh it from the API
+ * (`lib/plan-prices.ts`); on the pricing page both periods are drawn and the period switch
+ * shows one (`styles/site.css`).
  *
- * @param props - The plan.
+ * @param props - The plan and where it stands.
  * @param props.plan - The plan as published.
+ * @param props.variant - Home or pricing page.
  * @returns The card.
  */
-function PlanCard({ plan }: { readonly plan: SitePlan }): React.JSX.Element {
+function PlanCard({
+  plan,
+  variant,
+}: {
+  readonly plan: SitePlan;
+  readonly variant: PlanCardsVariant;
+}): React.JSX.Element {
   const { appUrl } = useSite();
   const { t } = useSiteText();
   const popular = plan.id === 'pro';
@@ -86,17 +97,29 @@ function PlanCard({ plan }: { readonly plan: SitePlan }): React.JSX.Element {
         <h3 className="text-heading-h5">{name}</h3>
         {popular && <Badge variant="default">{t('site.pricing.popular')}</Badge>}
       </div>
-      <p className="flex flex-wrap items-baseline gap-1.5">
-        <span
-          className="text-display-medium"
-          dir="ltr"
-          data-plan-price={plan.id}
-          data-plan-period="monthly"
-        >
-          {formatPlanPrice(plan.monthlyCents)}
-        </span>
-        <span className="text-body-small text-muted-foreground">{t('site.pricing.perMonth')}</span>
-      </p>
+      {(variant === 'pricing' ? (['yearly', 'monthly'] as const) : (['monthly'] as const)).map(
+        (period) => (
+          <p
+            key={period}
+            className="flex flex-wrap items-baseline gap-1.5"
+            data-period-price={period}
+          >
+            <span
+              className="text-display-medium"
+              dir="ltr"
+              data-plan-price={plan.id}
+              data-plan-period={period}
+            >
+              {formatPlanPrice(
+                period === 'yearly' ? calculateMonthlyOfYearly(plan) : plan.monthlyCents,
+              )}
+            </span>
+            <span className="text-body-small text-muted-foreground">
+              {t(period === 'yearly' ? 'site.pricing.perMonthYearly' : 'site.pricing.perMonth')}
+            </span>
+          </p>
+        ),
+      )}
       <p className="-mt-3 text-body-small text-muted-foreground">
         {t(`site.plan.${plan.id}.for` as SiteMessageKey)}
       </p>
@@ -107,7 +130,7 @@ function PlanCard({ plan }: { readonly plan: SitePlan }): React.JSX.Element {
       </Button>
       <ul className="flex flex-col gap-3 border-t border-border pt-5 text-body-default">
         <CheckLine>{t(`site.plan.${plan.id}.feature1` as SiteMessageKey)}</CheckLine>
-        <CheckLine>{t(`site.plan.${plan.id}.feature2` as SiteMessageKey)}</CheckLine>
+        <CheckLine>{t(readPlanFeatureKey(plan, variant))}</CheckLine>
         <CheckLine>
           {plan.staffSeats === null
             ? t('site.plan.staffUnlimited')
@@ -120,16 +143,37 @@ function PlanCard({ plan }: { readonly plan: SitePlan }): React.JSX.Element {
 }
 
 /**
+ * Chooses a plan's second line: the pricing page words some plans differently (the design's
+ * `pricingFeature2`), the home page uses the short form.
+ *
+ * @param plan - The plan.
+ * @param variant - Home or pricing page.
+ * @returns The message key.
+ */
+export function readPlanFeatureKey(plan: SitePlan, variant: PlanCardsVariant): SiteMessageKey {
+  const pricingKey = `site.plan.${plan.id}.pricingFeature2`;
+  return variant === 'pricing' && hasSiteMessage(pricingKey)
+    ? pricingKey
+    : (`site.plan.${plan.id}.feature2` as SiteMessageKey);
+}
+
+/**
  * The three plans side by side (one column on a phone).
  *
+ * @param props - Where they stand.
+ * @param props.variant - Home (monthly) or pricing page (both periods); home by default.
  * @returns The cards.
  */
-export function PlanCards(): React.JSX.Element {
+export function PlanCards({
+  variant = 'home',
+}: {
+  readonly variant?: PlanCardsVariant;
+}): React.JSX.Element {
   const { plans } = useSite();
   return (
     <ul className="grid gap-5 md:grid-cols-3">
       {plans.map((plan) => (
-        <PlanCard key={plan.id} plan={plan} />
+        <PlanCard key={plan.id} plan={plan} variant={variant} />
       ))}
     </ul>
   );

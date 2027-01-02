@@ -27,7 +27,38 @@ export type SitePageKey =
 /** The built pages' paths without the language prefix; the home page's is empty. */
 export const SITE_PAGES: Readonly<Partial<Record<SitePageKey, string>>> = {
   home: '',
+  pricing: 'pricing',
+  features: 'features',
+  multiStore: 'features/multi-store',
+  payments: 'features/payments',
+  shipping: 'features/shipping',
+  ai: 'features/ai-assistant',
+  pos: 'features/point-of-sale',
+  analytics: 'features/analytics',
 };
+
+/** The pages built from the feature template (188–193), in the design's order. */
+export const FEATURE_PAGES = [
+  'multiStore',
+  'payments',
+  'shipping',
+  'ai',
+  'pos',
+  'analytics',
+] as const;
+
+/** A page built from the feature template. */
+export type FeaturePageKey = (typeof FEATURE_PAGES)[number];
+
+/**
+ * Tells whether a page is built from the feature template.
+ *
+ * @param page - A page.
+ * @returns True for 188–193.
+ */
+export function isFeaturePage(page: SiteRoutePage): page is FeaturePageKey {
+  return (FEATURE_PAGES as readonly string[]).includes(page);
+}
 
 /** A page the visitor may land on: a site page, or the 404 page. */
 export type SiteRoutePage = SitePageKey | 'notFound';

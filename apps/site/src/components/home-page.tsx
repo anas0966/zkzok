@@ -6,7 +6,7 @@
  * @module site
  */
 import { formatNumber } from '@zkzok/i18n';
-import { Button, Icon, Input, type IconName } from '@zkzok/ui';
+import { Button, Icon, Input, mergeClassNames, type IconName } from '@zkzok/ui';
 import type { SiteMessageKey } from '../lib/site-messages.ts';
 import { isSitePage } from '../lib/site-routes.ts';
 import { useSite, useSiteText } from './site-context.tsx';
@@ -248,7 +248,10 @@ function HomeProof(): React.JSX.Element {
         </dl>
       </section>
       <figure
-        className={`${SITE_COLUMN} flex max-w-4xl flex-col items-center gap-6 py-24 text-center`}
+        className={mergeClassNames(
+          SITE_COLUMN,
+          'flex max-w-4xl flex-col items-center gap-6 py-24 text-center',
+        )}
       >
         <blockquote className="text-heading-h3">{t('site.home.quote')}</blockquote>
         <figcaption className="flex flex-col">

@@ -275,7 +275,7 @@ Reads a bank refusal as one of the list's reasons.
 readDeclineReason(code: string | null): (typeof NAMED_REASONS)[number] | 'other'
 ```
 
-- **File:** `apps/platform-admin/src/billing-pages.tsx:493`
+- **File:** `apps/platform-admin/src/billing-pages.tsx:496`
 - **Param `code`:** The gateway's decline code.
 - **Returns:** The reason's key.
 - **Calls:** —

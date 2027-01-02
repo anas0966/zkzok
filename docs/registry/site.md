@@ -2,7 +2,7 @@
 
 # Module `site`
 
-26 functions · calls into: i18n, ui
+37 functions · calls into: i18n, ui
 
 ### `buildOtherLanguagePath`
 
@@ -56,13 +56,13 @@ Builds a page's address in a language, with a trailing slash (each page is a fol
 buildSitePath(locale: SiteLocale, page: SitePageKey): string
 ```
 
-- **File:** `apps/site/src/lib/site-routes.ts:55`
+- **File:** `apps/site/src/lib/site-routes.ts:86`
 - **Param `locale`:** The language.
 - **Param `page`:** The page.
 - **Returns:** The path, e.g. `/` or `/en/pricing/`.
 - **Throws:** Error for a page that is not built (links are drawn only after `isSitePage`).
 - **Calls:** —
-- **Called by:** [`site.SiteNotFoundPage`](site.md#sitenotfoundpage), [`site.SitePageLink`](site.md#sitepagelink), [`site.buildOtherLanguagePath`](site.md#buildotherlanguagepath), [`site.listSiteRoutes`](site.md#listsiteroutes)
+- **Called by:** [`site.SiteFeaturePage`](site.md#sitefeaturepage), [`site.SiteNotFoundPage`](site.md#sitenotfoundpage), [`site.SitePageLink`](site.md#sitepagelink), [`site.buildOtherLanguagePath`](site.md#buildotherlanguagepath), [`site.listSiteRoutes`](site.md#listsiteroutes)
 
 ### `buildSitePicture`
 
@@ -72,12 +72,40 @@ Builds a picture's formats and fallback.
 buildSitePicture(buildImage: BuildImage, size: { readonly width: number; readonly height: number }): Promise<SitePicture>
 ```
 
-- **File:** `apps/site/src/lib/site-pictures.ts:27`
+- **File:** `apps/site/src/lib/site-pictures.ts:28`
 - **Param `buildImage`:** Builds one format (Astro's `getImage` with the picture's options).
 - **Param `size`:** The picture's width and height.
 - **Param `size.width`:** Its width.
 - **Param `size.height`:** Its height.
 - **Returns:** The picture, ready for `<picture>`.
+- **Calls:** —
+- **Called by:** —
+
+### `calculateMonthlyOfYearly`
+
+Works out what a month costs on the yearly plan, as the pricing page shows it.
+
+```ts
+calculateMonthlyOfYearly(plan: SitePlan): number
+```
+
+- **File:** `apps/site/src/lib/site-plans.ts:98`
+- **Param `plan`:** The plan.
+- **Returns:** The yearly price divided by twelve, rounded down to the cent.
+- **Calls:** —
+- **Called by:** [`site.refreshPlanPrices`](site.md#refreshplanprices)
+
+### `calculateYearlySaving`
+
+Works out the smallest saving of paying yearly across the plans, for the period switch's badge: no plan saves less than it says.
+
+```ts
+calculateYearlySaving(plans: readonly SitePlan[]): number
+```
+
+- **File:** `apps/site/src/lib/site-plans.ts:109`
+- **Param `plans`:** The plans.
+- **Returns:** The saving in whole percent, rounded down; 0 when no plan saves.
 - **Calls:** —
 - **Called by:** —
 
@@ -127,6 +155,34 @@ formatPlanPrice(cents: number): string
 - **Calls:** [`i18n.formatNumber`](i18n.md#formatnumber)
 - **Called by:** [`site.refreshPlanPrices`](site.md#refreshplanprices)
 
+### `hasSiteMessage`
+
+Tells whether the site has a message, for the parts a page has only sometimes (a split's link, a row's value, a quote). Both catalogs have the same keys, so English answers.
+
+```ts
+hasSiteMessage(key: string): key is SiteMessageKey
+```
+
+- **File:** `apps/site/src/lib/site-messages.ts:29`
+- **Param `key`:** A message key built from a page's parts.
+- **Returns:** True when the catalogs have it.
+- **Calls:** —
+- **Called by:** [`site.SiteFeaturePage`](site.md#sitefeaturepage), [`site.listFeatureRows`](site.md#listfeaturerows), [`site.readPlanFeatureKey`](site.md#readplanfeaturekey)
+
+### `isFeaturePage`
+
+Tells whether a page is built from the feature template.
+
+```ts
+isFeaturePage(page: SiteRoutePage): page is FeaturePageKey
+```
+
+- **File:** `apps/site/src/lib/site-routes.ts:59`
+- **Param `page`:** A page.
+- **Returns:** True for 188–193.
+- **Calls:** —
+- **Called by:** [`site.readPictureName`](site.md#readpicturename)
+
 ### `isSitePage`
 
 Tells whether a page is built, so links are drawn only to pages that exist.
@@ -135,11 +191,11 @@ Tells whether a page is built, so links are drawn only to pages that exist.
 isSitePage(page: SitePageKey): boolean
 ```
 
-- **File:** `apps/site/src/lib/site-routes.ts:87`
+- **File:** `apps/site/src/lib/site-routes.ts:118`
 - **Param `page`:** A page.
 - **Returns:** True when the site has it.
 - **Calls:** —
-- **Called by:** [`site.SignUpBand`](site.md#signupband), [`site.SiteHomePage`](site.md#sitehomepage), [`site.SiteNotFoundPage`](site.md#sitenotfoundpage)
+- **Called by:** [`site.SignUpBand`](site.md#signupband), [`site.SiteFeaturePage`](site.md#sitefeaturepage), [`site.SiteHomePage`](site.md#sitehomepage), [`site.SiteNotFoundPage`](site.md#sitenotfoundpage)
 
 ### `listBuiltPages`
 
@@ -156,6 +212,37 @@ listBuiltPages(menu: SiteMenu): SitePageKey[]
 - **Called by:** —
 - **See:** `isSitePage` — what "built" means.
 
+### `listCompareCells`
+
+Reads a comparison row's cells, taking a limit from the plans where the row says so.
+
+```ts
+listCompareCells(row: CompareRow, plans: readonly SitePlan[]): CompareCell[]
+```
+
+- **File:** `apps/site/src/components/pricing-page.tsx:82`
+- **Param `row`:** The row.
+- **Param `plans`:** The plans, cheapest first.
+- **Returns:** A cell per plan.
+- **Calls:** —
+- **Called by:** —
+
+### `listFeatureRows`
+
+Lists a split section's card rows, as many as the messages have (`row1`, `row2`, …).
+
+```ts
+listFeatureRows(page: FeaturePageKey, split: 1 | 2): number[]
+```
+
+- **File:** `apps/site/src/lib/site-features.ts:95`
+- **Param `page`:** The feature page.
+- **Param `split`:** The split section, 1 or 2.
+- **Returns:** The rows' numbers, from 1.
+- **Calls:** [`site.hasSiteMessage`](site.md#hassitemessage)
+- **Called by:** —
+- **See:** `hasSiteMessage` — how a row is found.
+
 ### `listSiteRoutes`
 
 Lists every page in every language, as Astro's `getStaticPaths` wants them: the rest parameter is the path after the domain, `undefined` for the Arabic home page.
@@ -167,7 +254,7 @@ listSiteRoutes(): {
 }[]
 ```
 
-- **File:** `apps/site/src/lib/site-routes.ts:69`
+- **File:** `apps/site/src/lib/site-routes.ts:100`
 - **Returns:** The pages to build.
 - **Calls:** [`site.buildSitePath`](site.md#buildsitepath)
 - **Called by:** —
@@ -193,12 +280,43 @@ parseSitePlans(body: unknown): SitePlan[]
 The three plans side by side (one column on a phone).
 
 ```ts
-PlanCards(): React.JSX.Element
+PlanCards({ variant = 'home', }: { readonly variant?: PlanCardsVariant; }): React.JSX.Element
 ```
 
-- **File:** `apps/site/src/components/site-sections.tsx:127`
+- **File:** `apps/site/src/components/site-sections.tsx:167`
+- **Param `props`:** Where they stand.
+- **Param `props.variant`:** Home (monthly) or pricing page (both periods); home by default.
 - **Returns:** The cards.
 - **Calls:** [`site.useSite`](site.md#usesite)
+- **Called by:** —
+
+### `readPictureName`
+
+Names a page's picture file in `src/assets/`: `hero-<locale>.png` for the home page, `shot-<page>-<locale>.png` for a feature page (the page's path, e.g. `multi-store`).
+
+```ts
+readPictureName(route: SiteRoute): string | null
+```
+
+- **File:** `apps/site/src/lib/site-pictures.ts:55`
+- **Param `route`:** The page and its language.
+- **Returns:** The file name, or `null` for a page without a picture.
+- **Calls:** [`site.isFeaturePage`](site.md#isfeaturepage)
+- **Called by:** —
+
+### `readPlanFeatureKey`
+
+Chooses a plan's second line: the pricing page words some plans differently (the design's `pricingFeature2`), the home page uses the short form.
+
+```ts
+readPlanFeatureKey(plan: SitePlan, variant: PlanCardsVariant): SiteMessageKey
+```
+
+- **File:** `apps/site/src/components/site-sections.tsx:153`
+- **Param `plan`:** The plan.
+- **Param `variant`:** Home or pricing page.
+- **Returns:** The message key.
+- **Calls:** [`site.hasSiteMessage`](site.md#hassitemessage)
 - **Called by:** —
 
 ### `readSiteConfig`
@@ -218,17 +336,17 @@ readSiteConfig(env: Readonly<Record<string, string | undefined>>): SiteConfig
 
 ### `refreshPlanPrices`
 
-Reads the plans from the API named in the page and rewrites every `[data-plan-price]`. Any failure leaves the built prices as they are.
+Reads the plans from the API named in the page and rewrites every `[data-plan-price]`: the monthly price, or a month of the yearly plan for `data-plan-period="yearly"`. Any failure leaves the built prices as they are.
 
 ```ts
 refreshPlanPrices(page: Document, fetcher: typeof fetch = fetch): Promise<number>
 ```
 
-- **File:** `apps/site/src/lib/plan-prices.ts:20`
+- **File:** `apps/site/src/lib/plan-prices.ts:21`
 - **Param `page`:** The document.
 - **Param `fetcher`:** The fetch to use (tests pass their own).
 - **Returns:** How many prices were written.
-- **Calls:** [`site.formatPlanPrice`](site.md#formatplanprice), [`site.parseSitePlans`](site.md#parsesiteplans)
+- **Calls:** [`site.calculateMonthlyOfYearly`](site.md#calculatemonthlyofyearly), [`site.formatPlanPrice`](site.md#formatplanprice), [`site.parseSitePlans`](site.md#parsesiteplans)
 - **Called by:** —
 - **See:** `formatPlanPrice` — the same format as the build.
 
@@ -259,9 +377,38 @@ The closing band: "your next store is 10 minutes away", with sign-up and, once t
 SignUpBand(): React.JSX.Element
 ```
 
-- **File:** `apps/site/src/components/site-sections.tsx:144`
+- **File:** `apps/site/src/components/site-sections.tsx:188`
 - **Returns:** The band.
 - **Calls:** [`site.isSitePage`](site.md#issitepage), [`site.useSite`](site.md#usesite), [`site.useSiteText`](site.md#usesitetext)
+- **Called by:** —
+
+### `SiteFeaturePage`
+
+Screens 188–193: one feature's page.
+
+```ts
+SiteFeaturePage({ page, shot, }: { readonly page: FeaturePageKey; readonly shot?: SitePicture; }): React.JSX.Element
+```
+
+- **File:** `apps/site/src/components/feature-pages.tsx:209`
+- **Param `props`:** The feature and its product shot.
+- **Param `props.page`:** The feature page.
+- **Param `props.shot`:** The product shot in the page's language, when there is one.
+- **Returns:** The page's content.
+- **Calls:** [`site.buildSitePath`](site.md#buildsitepath), [`site.hasSiteMessage`](site.md#hassitemessage), [`site.isSitePage`](site.md#issitepage), [`site.useSite`](site.md#usesite), [`site.useSiteText`](site.md#usesitetext), [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `SiteFeaturesPage`
+
+Screen 187: the features by category, with a jump list to each.
+
+```ts
+SiteFeaturesPage(): React.JSX.Element
+```
+
+- **File:** `apps/site/src/components/feature-pages.tsx:70`
+- **Returns:** The page's content.
+- **Calls:** [`site.useSiteText`](site.md#usesitetext), [`ui.mergeClassNames`](ui.md#mergeclassnames)
 - **Called by:** —
 
 ### `SiteHomePage`
@@ -272,7 +419,7 @@ Screen 185.
 SiteHomePage({ picture }: { readonly picture: SitePicture }): React.JSX.Element
 ```
 
-- **File:** `apps/site/src/components/home-page.tsx:270`
+- **File:** `apps/site/src/components/home-page.tsx:273`
 - **Param `props`:** The hero's picture.
 - **Param `props.picture`:** The admin's home in the page's language.
 - **Returns:** The page's content.
@@ -310,13 +457,12 @@ SiteNotFoundPage(): React.JSX.Element
 Renders a site page (at build time only: no JavaScript reaches the browser).
 
 ```ts
-SitePage({ heroPicture, ...value }: SitePageProps): React.JSX.Element
+SitePage({ picture, ...value }: SitePageProps): React.JSX.Element
 ```
 
-- **File:** `apps/site/src/components/site-page.tsx:25`
-- **Param `props`:** The route, the admin's address, the plans and the pictures.
+- **File:** `apps/site/src/components/site-page.tsx:50`
+- **Param `props`:** The route, the admin's address, the plans and the page's picture.
 - **Returns:** The page's body.
-- **Throws:** Error when the home page has no hero picture.
 - **Calls:** —
 - **Called by:** —
 - **See:** `SiteShell` — the frame.
@@ -335,6 +481,19 @@ SitePageLink({ page, className, }: { readonly page: SitePageKey; readonly classN
 - **Param `props.className`:** Its classes.
 - **Returns:** The link.
 - **Calls:** [`site.buildSitePath`](site.md#buildsitepath), [`site.useSite`](site.md#usesite), [`site.useSiteText`](site.md#usesitetext)
+- **Called by:** —
+
+### `SitePricingPage`
+
+Screen 186.
+
+```ts
+SitePricingPage(): React.JSX.Element
+```
+
+- **File:** `apps/site/src/components/pricing-page.tsx:356`
+- **Returns:** The page's content.
+- **Calls:** [`site.useSiteText`](site.md#usesitetext), [`ui.mergeClassNames`](ui.md#mergeclassnames)
 - **Called by:** —
 
 ### `SiteProvider`
@@ -381,7 +540,7 @@ useSite(): SiteContextValue
 - **Returns:** The route, the admin's address and the plans.
 - **Throws:** Error outside `SiteProvider`.
 - **Calls:** —
-- **Called by:** [`site.PlanCards`](site.md#plancards), [`site.SignUpBand`](site.md#signupband), [`site.SiteNotFoundPage`](site.md#sitenotfoundpage), [`site.SitePageLink`](site.md#sitepagelink)
+- **Called by:** [`site.PlanCards`](site.md#plancards), [`site.SignUpBand`](site.md#signupband), [`site.SiteFeaturePage`](site.md#sitefeaturepage), [`site.SiteNotFoundPage`](site.md#sitenotfoundpage), [`site.SitePageLink`](site.md#sitepagelink)
 
 ### `useSiteText`
 
@@ -394,4 +553,4 @@ useSiteText(): I18nValue<SiteCatalog>
 - **File:** `apps/site/src/components/site-context.tsx:71`
 - **Returns:** The translator for the page's language.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
-- **Called by:** [`site.SignUpBand`](site.md#signupband), [`site.SiteHomePage`](site.md#sitehomepage), [`site.SiteLogo`](site.md#sitelogo), [`site.SiteNotFoundPage`](site.md#sitenotfoundpage), [`site.SitePageLink`](site.md#sitepagelink), [`site.SiteShell`](site.md#siteshell)
+- **Called by:** [`site.SignUpBand`](site.md#signupband), [`site.SiteFeaturePage`](site.md#sitefeaturepage), [`site.SiteFeaturesPage`](site.md#sitefeaturespage), [`site.SiteHomePage`](site.md#sitehomepage), [`site.SiteLogo`](site.md#sitelogo), [`site.SiteNotFoundPage`](site.md#sitenotfoundpage), [`site.SitePageLink`](site.md#sitepagelink), [`site.SitePricingPage`](site.md#sitepricingpage), [`site.SiteShell`](site.md#siteshell)

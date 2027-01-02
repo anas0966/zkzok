@@ -12,47 +12,9 @@ import { buildSiteContentSecurityPolicy, buildSiteHeadersFile } from '../src/lib
 import { HEADER_MENUS, listBuiltPages } from '../src/lib/site-menus.ts';
 import { SITE_CATALOGS } from '../src/lib/site-messages.ts';
 import { buildSitePicture } from '../src/lib/site-pictures.ts';
-import {
-  fetchSitePlans,
-  formatPlanPrice,
-  parseSitePlans,
-  type SitePlan,
-} from '../src/lib/site-plans.ts';
+import { fetchSitePlans, formatPlanPrice, parseSitePlans } from '../src/lib/site-plans.ts';
 import { buildSitePath, isSitePage, listSiteRoutes } from '../src/lib/site-routes.ts';
-
-const PLANS: SitePlan[] = [
-  {
-    id: 'basic',
-    monthlyCents: 2900,
-    yearlyCents: 27_840,
-    trialDays: 14,
-    staffSeats: 1,
-    locations: 2,
-  },
-  {
-    id: 'pro',
-    monthlyCents: 7900,
-    yearlyCents: 75_840,
-    trialDays: 14,
-    staffSeats: 15,
-    locations: 5,
-  },
-  {
-    id: 'advanced',
-    monthlyCents: 29_900,
-    yearlyCents: 287_040,
-    trialDays: 14,
-    staffSeats: null,
-    locations: 10,
-  },
-];
-
-const PICTURE = {
-  sources: [{ type: 'image/avif', srcSet: '/_astro/hero.avif 1280w' }],
-  src: '/_astro/hero.png',
-  width: 1280,
-  height: 922,
-};
+import { PICTURE, PLANS } from './site-fixtures.ts';
 
 /**
  * Answers a fetch with a JSON body.
@@ -69,16 +31,27 @@ describe('the site addresses', () => {
   it('puts Arabic at the root and English under /en/, every page in both', () => {
     expect(buildSitePath('ar', 'home')).toBe('/');
     expect(buildSitePath('en', 'home')).toBe('/en/');
-    expect(listSiteRoutes()).toEqual([
+    expect(listSiteRoutes().slice(0, 2)).toEqual([
       { slug: undefined, route: { page: 'home', locale: 'ar' } },
-      { slug: 'en', route: { page: 'home', locale: 'en' } },
+      { slug: 'pricing', route: { page: 'pricing', locale: 'ar' } },
     ]);
+    expect(listSiteRoutes().map(({ slug }) => slug)).toContain('en/features/multi-store');
+    expect(buildSitePath('en', 'ai')).toBe('/en/features/ai-assistant/');
     expect(buildOtherLanguagePath('ar', 'home')).toBe('/en/');
     expect(buildOtherLanguagePath('en', 'notFound')).toBe('/');
     expect(isSitePage('home')).toBe(true);
     expect(isSitePage('terms')).toBe(false);
     expect(() => buildSitePath('en', 'terms')).toThrow(/not built/u);
-    expect(HEADER_MENUS.flatMap(listBuiltPages)).toEqual([]);
+    expect(HEADER_MENUS.flatMap(listBuiltPages)).toEqual([
+      'features',
+      'multiStore',
+      'payments',
+      'shipping',
+      'ai',
+      'pos',
+      'analytics',
+      'pricing',
+    ]);
   });
 
   it('has the same messages in Arabic and English', () => {
@@ -134,13 +107,13 @@ describe('the plans', () => {
     document.head.innerHTML = '<meta name="zkzok-api" content="http://api">';
     document.body.innerHTML =
       '<span data-plan-price="pro" data-plan-period="monthly">$79</span>' +
-      '<span data-plan-price="pro" data-plan-period="yearly">$758.40</span>' +
+      '<span data-plan-price="pro" data-plan-period="yearly">$63.20</span>' +
       '<span data-plan-price="gold">$1</span>';
     const raised = PLANS.map((plan) =>
       plan.id === 'pro' ? { ...plan, monthlyCents: 8900 } : plan,
     );
     expect(await refreshPlanPrices(document, answerWith({ plans: raised }))).toBe(2);
-    expect(document.body.textContent).toBe('$89$758.40$1');
+    expect(document.body.textContent).toBe('$89$63.20$1');
     expect(await refreshPlanPrices(document, answerWith({}, 500))).toBe(0);
     expect(await refreshPlanPrices(document, () => Promise.reject(new Error('offline')))).toBe(0);
     document.head.innerHTML = '';
@@ -155,7 +128,7 @@ describe('the pages as built', () => {
         route={{ page: 'home', locale: 'en' }}
         appUrl="https://app.zkzok.com"
         plans={PLANS}
-        heroPicture={PICTURE}
+        picture={PICTURE}
       />,
     );
     expect(html).toContain('Run every store you own from one place');
@@ -175,7 +148,7 @@ describe('the pages as built', () => {
         route={{ page: 'home', locale: 'ar' }}
         appUrl="http://app"
         plans={PLANS}
-        heroPicture={PICTURE}
+        picture={PICTURE}
       />,
     );
     expect(arabic).toContain('أدِر كل متاجرك من مكان واحد');

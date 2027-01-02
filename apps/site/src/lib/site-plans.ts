@@ -88,3 +88,27 @@ export function formatPlanPrice(cents: number): string {
     maximumFractionDigits: whole ? 0 : 2,
   });
 }
+
+/**
+ * Works out what a month costs on the yearly plan, as the pricing page shows it.
+ *
+ * @param plan - The plan.
+ * @returns The yearly price divided by twelve, rounded down to the cent.
+ */
+export function calculateMonthlyOfYearly(plan: SitePlan): number {
+  return Math.floor(plan.yearlyCents / 12);
+}
+
+/**
+ * Works out the smallest saving of paying yearly across the plans, for the period switch's
+ * badge: no plan saves less than it says.
+ *
+ * @param plans - The plans.
+ * @returns The saving in whole percent, rounded down; 0 when no plan saves.
+ */
+export function calculateYearlySaving(plans: readonly SitePlan[]): number {
+  const savings = plans
+    .filter((plan) => plan.monthlyCents > 0)
+    .map((plan) => 1 - plan.yearlyCents / (plan.monthlyCents * 12));
+  return savings.length === 0 ? 0 : Math.max(0, Math.floor(Math.min(...savings) * 100 + 1e-9));
+}

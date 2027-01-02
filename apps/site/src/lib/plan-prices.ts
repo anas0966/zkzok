@@ -3,13 +3,14 @@
  * the prices of the day it was built; a plan published since then shows at once.
  * @module site
  */
-import { formatPlanPrice, parseSitePlans } from './site-plans.ts';
+import { calculateMonthlyOfYearly, formatPlanPrice, parseSitePlans } from './site-plans.ts';
 
 /** The page element that names the API. */
 const API_META_SELECTOR = 'meta[name="zkzok-api"]';
 
 /**
- * Reads the plans from the API named in the page and rewrites every `[data-plan-price]`.
+ * Reads the plans from the API named in the page and rewrites every `[data-plan-price]`: the
+ * monthly price, or a month of the yearly plan for `data-plan-period="yearly"`.
  * Any failure leaves the built prices as they are.
  *
  * @param page - The document.
@@ -33,7 +34,9 @@ export async function refreshPlanPrices(
       const plan = plans.find((candidate) => candidate.id === element.dataset['planPrice']);
       if (!plan) continue;
       const cents =
-        element.dataset['planPeriod'] === 'yearly' ? plan.yearlyCents : plan.monthlyCents;
+        element.dataset['planPeriod'] === 'yearly'
+          ? calculateMonthlyOfYearly(plan)
+          : plan.monthlyCents;
       element.textContent = formatPlanPrice(cents);
       written += 1;
     }

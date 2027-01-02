@@ -45900,7 +45900,7 @@
       "name": "readDeclineReason",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/billing-pages.tsx",
-      "line": 493,
+      "line": 496,
       "signature": "(code: string | null): (typeof NAMED_REASONS)[number] | 'other'",
       "summary": "Reads a bank refusal as one of the list's reasons.",
       "params": [
@@ -49781,7 +49781,7 @@
       "name": "buildSitePath",
       "module": "site",
       "file": "apps/site/src/lib/site-routes.ts",
-      "line": 55,
+      "line": 86,
       "signature": "(locale: SiteLocale, page: SitePageKey): string",
       "summary": "Builds a page's address in a language, with a trailing slash (each page is a folder).",
       "params": [
@@ -49801,6 +49801,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "site.SiteFeaturePage",
         "site.SiteNotFoundPage",
         "site.SitePageLink",
         "site.buildOtherLanguagePath",
@@ -49812,7 +49813,7 @@
       "name": "buildSitePicture",
       "module": "site",
       "file": "apps/site/src/lib/site-pictures.ts",
-      "line": 27,
+      "line": 28,
       "signature": "(buildImage: BuildImage, size: { readonly width: number; readonly height: number }): Promise<SitePicture>",
       "summary": "Builds a picture's formats and fallback.",
       "params": [
@@ -49834,6 +49835,48 @@
         }
       ],
       "returns": "The picture, ready for `<picture>`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "site.calculateMonthlyOfYearly",
+      "name": "calculateMonthlyOfYearly",
+      "module": "site",
+      "file": "apps/site/src/lib/site-plans.ts",
+      "line": 98,
+      "signature": "(plan: SitePlan): number",
+      "summary": "Works out what a month costs on the yearly plan, as the pricing page shows it.",
+      "params": [
+        {
+          "name": "plan",
+          "description": "The plan."
+        }
+      ],
+      "returns": "The yearly price divided by twelve, rounded down to the cent.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "site.refreshPlanPrices"
+      ]
+    },
+    {
+      "id": "site.calculateYearlySaving",
+      "name": "calculateYearlySaving",
+      "module": "site",
+      "file": "apps/site/src/lib/site-plans.ts",
+      "line": 109,
+      "signature": "(plans: readonly SitePlan[]): number",
+      "summary": "Works out the smallest saving of paying yearly across the plans, for the period switch's badge: no plan saves less than it says.",
+      "params": [
+        {
+          "name": "plans",
+          "description": "The plans."
+        }
+      ],
+      "returns": "The saving in whole percent, rounded down; 0 when no plan saves.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -49921,11 +49964,57 @@
       ]
     },
     {
+      "id": "site.hasSiteMessage",
+      "name": "hasSiteMessage",
+      "module": "site",
+      "file": "apps/site/src/lib/site-messages.ts",
+      "line": 29,
+      "signature": "(key: string): key is SiteMessageKey",
+      "summary": "Tells whether the site has a message, for the parts a page has only sometimes (a split's link, a row's value, a quote). Both catalogs have the same keys, so English answers.",
+      "params": [
+        {
+          "name": "key",
+          "description": "A message key built from a page's parts."
+        }
+      ],
+      "returns": "True when the catalogs have it.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "site.SiteFeaturePage",
+        "site.listFeatureRows",
+        "site.readPlanFeatureKey"
+      ]
+    },
+    {
+      "id": "site.isFeaturePage",
+      "name": "isFeaturePage",
+      "module": "site",
+      "file": "apps/site/src/lib/site-routes.ts",
+      "line": 59,
+      "signature": "(page: SiteRoutePage): page is FeaturePageKey",
+      "summary": "Tells whether a page is built from the feature template.",
+      "params": [
+        {
+          "name": "page",
+          "description": "A page."
+        }
+      ],
+      "returns": "True for 188–193.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "site.readPictureName"
+      ]
+    },
+    {
       "id": "site.isSitePage",
       "name": "isSitePage",
       "module": "site",
       "file": "apps/site/src/lib/site-routes.ts",
-      "line": 87,
+      "line": 118,
       "signature": "(page: SitePageKey): boolean",
       "summary": "Tells whether a page is built, so links are drawn only to pages that exist.",
       "params": [
@@ -49940,6 +50029,7 @@
       "calls": [],
       "calledBy": [
         "site.SignUpBand",
+        "site.SiteFeaturePage",
         "site.SiteHomePage",
         "site.SiteNotFoundPage"
       ]
@@ -49970,11 +50060,66 @@
       "calledBy": []
     },
     {
+      "id": "site.listCompareCells",
+      "name": "listCompareCells",
+      "module": "site",
+      "file": "apps/site/src/components/pricing-page.tsx",
+      "line": 82,
+      "signature": "(row: CompareRow, plans: readonly SitePlan[]): CompareCell[]",
+      "summary": "Reads a comparison row's cells, taking a limit from the plans where the row says so.",
+      "params": [
+        {
+          "name": "row",
+          "description": "The row."
+        },
+        {
+          "name": "plans",
+          "description": "The plans, cheapest first."
+        }
+      ],
+      "returns": "A cell per plan.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "site.listFeatureRows",
+      "name": "listFeatureRows",
+      "module": "site",
+      "file": "apps/site/src/lib/site-features.ts",
+      "line": 95,
+      "signature": "(page: FeaturePageKey, split: 1 | 2): number[]",
+      "summary": "Lists a split section's card rows, as many as the messages have (`row1`, `row2`, …).",
+      "params": [
+        {
+          "name": "page",
+          "description": "The feature page."
+        },
+        {
+          "name": "split",
+          "description": "The split section, 1 or 2."
+        }
+      ],
+      "returns": "The rows' numbers, from 1.",
+      "throws": [],
+      "see": [
+        {
+          "target": "hasSiteMessage",
+          "reason": "how a row is found."
+        }
+      ],
+      "calls": [
+        "site.hasSiteMessage"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "site.listSiteRoutes",
       "name": "listSiteRoutes",
       "module": "site",
       "file": "apps/site/src/lib/site-routes.ts",
-      "line": 69,
+      "line": 100,
       "signature": "(): {\n  readonly slug: string | undefined;\n  readonly route: SiteRoute;\n}[]",
       "summary": "Lists every page in every language, as Astro's `getStaticPaths` wants them: the rest parameter is the path after the domain, `undefined` for the Arabic home page.",
       "params": [],
@@ -50021,15 +50166,72 @@
       "name": "PlanCards",
       "module": "site",
       "file": "apps/site/src/components/site-sections.tsx",
-      "line": 127,
-      "signature": "(): React.JSX.Element",
+      "line": 167,
+      "signature": "({ variant = 'home', }: { readonly variant?: PlanCardsVariant; }): React.JSX.Element",
       "summary": "The three plans side by side (one column on a phone).",
-      "params": [],
+      "params": [
+        {
+          "name": "props",
+          "description": "Where they stand."
+        },
+        {
+          "name": "props.variant",
+          "description": "Home (monthly) or pricing page (both periods); home by default."
+        }
+      ],
       "returns": "The cards.",
       "throws": [],
       "see": [],
       "calls": [
         "site.useSite"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.readPictureName",
+      "name": "readPictureName",
+      "module": "site",
+      "file": "apps/site/src/lib/site-pictures.ts",
+      "line": 55,
+      "signature": "(route: SiteRoute): string | null",
+      "summary": "Names a page's picture file in `src/assets/`: `hero-<locale>.png` for the home page, `shot-<page>-<locale>.png` for a feature page (the page's path, e.g. `multi-store`).",
+      "params": [
+        {
+          "name": "route",
+          "description": "The page and its language."
+        }
+      ],
+      "returns": "The file name, or `null` for a page without a picture.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.isFeaturePage"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.readPlanFeatureKey",
+      "name": "readPlanFeatureKey",
+      "module": "site",
+      "file": "apps/site/src/components/site-sections.tsx",
+      "line": 153,
+      "signature": "(plan: SitePlan, variant: PlanCardsVariant): SiteMessageKey",
+      "summary": "Chooses a plan's second line: the pricing page words some plans differently (the design's `pricingFeature2`), the home page uses the short form.",
+      "params": [
+        {
+          "name": "plan",
+          "description": "The plan."
+        },
+        {
+          "name": "variant",
+          "description": "Home or pricing page."
+        }
+      ],
+      "returns": "The message key.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.hasSiteMessage"
       ],
       "calledBy": []
     },
@@ -50060,9 +50262,9 @@
       "name": "refreshPlanPrices",
       "module": "site",
       "file": "apps/site/src/lib/plan-prices.ts",
-      "line": 20,
+      "line": 21,
       "signature": "(page: Document, fetcher: typeof fetch = fetch): Promise<number>",
-      "summary": "Reads the plans from the API named in the page and rewrites every `[data-plan-price]`. Any failure leaves the built prices as they are.",
+      "summary": "Reads the plans from the API named in the page and rewrites every `[data-plan-price]`: the monthly price, or a month of the yearly plan for `data-plan-period=\"yearly\"`. Any failure leaves the built prices as they are.",
       "params": [
         {
           "name": "page",
@@ -50082,6 +50284,7 @@
         }
       ],
       "calls": [
+        "site.calculateMonthlyOfYearly",
         "site.formatPlanPrice",
         "site.parseSitePlans"
       ],
@@ -50134,7 +50337,7 @@
       "name": "SignUpBand",
       "module": "site",
       "file": "apps/site/src/components/site-sections.tsx",
-      "line": 144,
+      "line": 188,
       "signature": "(): React.JSX.Element",
       "summary": "The closing band: \"your next store is 10 minutes away\", with sign-up and, once the page exists, a link to sales.",
       "params": [],
@@ -50149,11 +50352,64 @@
       "calledBy": []
     },
     {
+      "id": "site.SiteFeaturePage",
+      "name": "SiteFeaturePage",
+      "module": "site",
+      "file": "apps/site/src/components/feature-pages.tsx",
+      "line": 209,
+      "signature": "({ page, shot, }: { readonly page: FeaturePageKey; readonly shot?: SitePicture; }): React.JSX.Element",
+      "summary": "Screens 188–193: one feature's page.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The feature and its product shot."
+        },
+        {
+          "name": "props.page",
+          "description": "The feature page."
+        },
+        {
+          "name": "props.shot",
+          "description": "The product shot in the page's language, when there is one."
+        }
+      ],
+      "returns": "The page's content.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.buildSitePath",
+        "site.hasSiteMessage",
+        "site.isSitePage",
+        "site.useSite",
+        "site.useSiteText",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.SiteFeaturesPage",
+      "name": "SiteFeaturesPage",
+      "module": "site",
+      "file": "apps/site/src/components/feature-pages.tsx",
+      "line": 70,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 187: the features by category, with a jump list to each.",
+      "params": [],
+      "returns": "The page's content.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.useSiteText",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "site.SiteHomePage",
       "name": "SiteHomePage",
       "module": "site",
       "file": "apps/site/src/components/home-page.tsx",
-      "line": 270,
+      "line": 273,
       "signature": "({ picture }: { readonly picture: SitePicture }): React.JSX.Element",
       "summary": "Screen 185.",
       "params": [
@@ -50217,19 +50473,17 @@
       "name": "SitePage",
       "module": "site",
       "file": "apps/site/src/components/site-page.tsx",
-      "line": 25,
-      "signature": "({ heroPicture, ...value }: SitePageProps): React.JSX.Element",
+      "line": 50,
+      "signature": "({ picture, ...value }: SitePageProps): React.JSX.Element",
       "summary": "Renders a site page (at build time only: no JavaScript reaches the browser).",
       "params": [
         {
           "name": "props",
-          "description": "The route, the admin's address, the plans and the pictures."
+          "description": "The route, the admin's address, the plans and the page's picture."
         }
       ],
       "returns": "The page's body.",
-      "throws": [
-        "Error when the home page has no hero picture."
-      ],
+      "throws": [],
       "see": [
         {
           "target": "SiteShell",
@@ -50268,6 +50522,24 @@
         "site.buildSitePath",
         "site.useSite",
         "site.useSiteText"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "site.SitePricingPage",
+      "name": "SitePricingPage",
+      "module": "site",
+      "file": "apps/site/src/components/pricing-page.tsx",
+      "line": 356,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 186.",
+      "params": [],
+      "returns": "The page's content.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "site.useSiteText",
+        "ui.mergeClassNames"
       ],
       "calledBy": []
     },
@@ -50348,6 +50620,7 @@
       "calledBy": [
         "site.PlanCards",
         "site.SignUpBand",
+        "site.SiteFeaturePage",
         "site.SiteNotFoundPage",
         "site.SitePageLink"
       ]
@@ -50369,10 +50642,13 @@
       ],
       "calledBy": [
         "site.SignUpBand",
+        "site.SiteFeaturePage",
+        "site.SiteFeaturesPage",
         "site.SiteHomePage",
         "site.SiteLogo",
         "site.SiteNotFoundPage",
         "site.SitePageLink",
+        "site.SitePricingPage",
         "site.SiteShell"
       ]
     },
@@ -56068,6 +56344,9 @@
         "admin.VariantsCard",
         "admin.VerificationDocumentRow",
         "site.SectionHeading",
+        "site.SiteFeaturePage",
+        "site.SiteFeaturesPage",
+        "site.SitePricingPage",
         "ui.Alert",
         "ui.Avatar",
         "ui.Badge",

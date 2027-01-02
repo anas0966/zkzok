@@ -18,3 +18,14 @@ export const SITE_CATALOGS: Readonly<Record<SiteLocale, SiteCatalog>> = {
   ar: arMessages,
   en: enMessages,
 };
+
+/**
+ * Tells whether the site has a message, for the parts a page has only sometimes (a split's
+ * link, a row's value, a quote). Both catalogs have the same keys, so English answers.
+ *
+ * @param key - A message key built from a page's parts.
+ * @returns True when the catalogs have it.
+ */
+export function hasSiteMessage(key: string): key is SiteMessageKey {
+  return Object.hasOwn(SITE_CATALOGS.en, key);
+}
