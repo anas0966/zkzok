@@ -10,3 +10,4 @@ apps/admin/src/graphql/schema.graphql
 apps/admin/src/graphql/graphql-env.d.ts
 apps/storefront/public/islands
 apps/storefront/themes/default/islands.json
+apps/mobile/src/theme/tokens.ts

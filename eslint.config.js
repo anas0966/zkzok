@@ -339,4 +339,10 @@ export default tseslint.config(
     files: ['**/*.{js,mjs,cjs}'],
     ...tseslint.configs.disableTypeChecked,
   },
+  {
+    // The phone app's tool configs (Metro, Babel, Jest) are CommonJS: Metro loads its config
+    // with require() and offers no ESM form (P6-01).
+    files: ['apps/mobile/*.config.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
 );

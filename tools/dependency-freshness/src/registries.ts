@@ -3,6 +3,7 @@
  * Run Node with `--use-env-proxy` behind an HTTPS proxy (the `deps:fresh` script does).
  * @module dependency-freshness
  */
+import semver from 'semver';
 import { execFile } from 'node:child_process';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -30,17 +31,30 @@ async function fetchJson<T>(url: string, missingAsUndefined = false): Promise<T 
   return (await response.json()) as T;
 }
 
+/** The parts of an npm package document the check reads. */
+interface NpmPackageDocument {
+  readonly time?: Record<string, string>;
+  readonly 'dist-tags'?: { readonly latest?: string };
+  readonly versions?: Record<string, { readonly deprecated?: string }>;
+}
+
 /**
- * Lists every published version of an npm package with its publish time.
+ * Lists the published releases of an npm package that count as stable for ADR-0010: not
+ * deprecated (React Native's accidental 1000.0.0), and not above the `latest` tag, which is
+ * where a package keeps its next major while it is in beta (Expo's `next` SDK).
  *
  * @param name - The package, e.g. `react` or `@types/node`.
  * @returns The releases; empty when the package does not exist.
  */
 export async function fetchNpmReleases(name: string): Promise<Release[]> {
   const url = `https://registry.npmjs.org/${name.replace('/', '%2f')}`;
-  const document = await fetchJson<{ time?: Record<string, string> }>(url).catch(() => undefined);
+  const document = await fetchJson<NpmPackageDocument>(url).catch(() => undefined);
+  const latest = document?.['dist-tags']?.latest;
+  const ceiling = latest !== undefined && semver.valid(latest) ? latest : undefined;
   return Object.entries(document?.time ?? {})
     .filter(([version]) => version !== 'created' && version !== 'modified')
+    .filter(([version]) => document?.versions?.[version]?.deprecated === undefined)
+    .filter(([version]) => !ceiling || !semver.valid(version) || semver.lte(version, ceiling))
     .map(([version, time]) => ({ version, publishedAt: new Date(time) }));
 }
 

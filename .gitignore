@@ -18,3 +18,6 @@ apps/storefront/public/islands/
 
 # The platform site (P5-13): Astro's generated types.
 .astro/
+
+# The phone app (P6-01): Expo's local cache and generated types.
+.expo/

@@ -23,8 +23,8 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [country-regions](country-regions.md) | 3 | 1 | — |
 | [customers](customers.md) | 29 | 5 | [core](core.md), [db](db.md), [notifications](notifications.md), [stores](stores.md) |
 | [db](db.md) | 20 | 8 | [config](config.md) |
-| [dependency-freshness](dependency-freshness.md) | 17 | 5 | [registry](registry.md) |
-| [design-tokens](design-tokens.md) | 23 | 5 | — |
+| [dependency-freshness](dependency-freshness.md) | 18 | 5 | [registry](registry.md) |
+| [design-tokens](design-tokens.md) | 27 | 5 | — |
 | [domains](domains.md) | 27 | 7 | [config](config.md), [core](core.md), [db](db.md), [stores](stores.md) |
 | [events](events.md) | 11 | 3 | [db](db.md) |
 | [i18n](i18n.md) | 24 | 6 | — |
@@ -35,6 +35,7 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [mail](mail.md) | 4 | 2 | [i18n](i18n.md) |
 | [media](media.md) | 15 | 6 | [config](config.md), [core](core.md), [db](db.md) |
 | [messages](messages.md) | 12 | 4 | [apps](apps.md), [cart](cart.md), [core](core.md), [db](db.md), [mail](mail.md), [notifications](notifications.md), [orders](orders.md), [permissions](permissions.md), [stores](stores.md), [team](team.md) |
+| [mobile](mobile.md) | 11 | 7 | [i18n](i18n.md) |
 | [notifications](notifications.md) | 48 | 15 | [apps](apps.md), [config](config.md), [db](db.md), [i18n](i18n.md), [mail](mail.md), [permissions](permissions.md), [stores](stores.md) |
 | [online-store](online-store.md) | 101 | 22 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [design-tokens](design-tokens.md), [domains](domains.md), [identity](identity.md), [media](media.md), [permissions](permissions.md), [stores](stores.md) |
 | [orders](orders.md) | 62 | 15 | [cart](cart.md), [checkout](checkout.md), [core](core.md), [customers](customers.md), [db](db.md), [events](events.md), [inventory](inventory.md), [notifications](notifications.md), [online-store](online-store.md), [permissions](permissions.md), [shipping](shipping.md), [stores](stores.md), [verification](verification.md) |

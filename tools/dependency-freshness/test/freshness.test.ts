@@ -2,12 +2,18 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkDependencyFreshness } from '../src/check.ts';
 import {
+  findDependencyException,
   listDirectDependencies,
   listDockerImages,
   listGitHubActions,
   readNodeVersion,
 } from '../src/sources.ts';
-import type { RegistryReaders, Release } from '../src/types.ts';
+import type {
+  DependencyException,
+  RegistryReaders,
+  Release,
+  TrackedDependency,
+} from '../src/types.ts';
 import {
   isStableVersion,
   selectNewestMatchingTag,
@@ -183,6 +189,33 @@ describe('checkDependencyFreshness', () => {
       'outdated typescript 5.0.0 → 5.0.4',
     ]);
     expect(report.checked).toBe(15);
+  });
+
+  it('applies an exception for one file only to that file, before one for every file', () => {
+    const exception = (source?: string): DependencyException => ({
+      name: 'react',
+      range: source ? '<19.3.1' : '<20.0.0',
+      reason: 'test',
+      decision: 'ADR-0010',
+      reviewBy: '2027-02-15',
+      ...(source ? { source } : {}),
+    });
+    const pin = (source: string): TrackedDependency => ({
+      name: 'react',
+      kind: 'npm',
+      current: '19.3.0',
+      source,
+    });
+    const scoped = exception('apps/mobile/package.json');
+    const everywhere = exception();
+    expect(findDependencyException([scoped], pin('apps/mobile/package.json'))).toBe(scoped);
+    expect(findDependencyException([scoped], pin('apps/admin/package.json'))).toBeUndefined();
+    expect(findDependencyException([everywhere, scoped], pin('apps/mobile/package.json'))).toBe(
+      scoped,
+    );
+    expect(findDependencyException([everywhere, scoped], pin('apps/admin/package.json'))).toBe(
+      everywhere,
+    );
   });
 
   it('fails an exception whose review date has passed', async () => {

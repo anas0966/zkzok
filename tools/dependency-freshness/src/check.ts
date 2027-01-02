@@ -7,6 +7,7 @@ import {
   listDirectDependencies,
   listDockerImages,
   listGitHubActions,
+  findDependencyException,
   loadDependencyExceptions,
   readNodeVersion,
 } from './sources.ts';
@@ -170,6 +171,7 @@ function compareWithLatest(
  * @see readNodeVersion - Node.
  * @see listGitHubActions - GitHub Actions.
  * @see loadDependencyExceptions - exceptions.
+ * @see findDependencyException - the one for each pin.
  */
 export async function checkDependencyFreshness(
   repoRoot: string,
@@ -187,7 +189,7 @@ export async function checkDependencyFreshness(
   const results = await mapWithConcurrency(
     tracked,
     async (dependency): Promise<FreshnessFinding[]> => {
-      const exception = exceptions.get(dependency.name);
+      const exception = findDependencyException(exceptions, dependency);
       const base = {
         name: dependency.name,
         kind: dependency.kind,

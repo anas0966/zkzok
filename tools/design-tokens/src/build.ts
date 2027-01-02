@@ -143,34 +143,82 @@ export function buildColorVariables(
   return result;
 }
 
+/** The raw typography of one interface language, in pixels. */
+export interface LanguageFontScale {
+  /** The Figma font family, e.g. `Inter`. */
+  readonly family: string;
+  /** Font sizes in pixels, keyed by size name (`xs` … `6xl`). */
+  readonly fontSizes: Readonly<Record<string, number>>;
+}
+
+/**
+ * Reads one language's font family and font sizes in pixels, as Figma holds them. The web
+ * stylesheet turns them into rem; the phone app uses them as they are (P6-01).
+ *
+ * @param figma - The export.
+ * @param language - The interface language.
+ * @returns The family and the sizes.
+ * @see buildTypographyVariables - the stylesheet's values.
+ * @see buildNativeTokens - the phone app's values.
+ */
+export function readLanguageFontScale(
+  figma: FigmaExport,
+  language: keyof typeof LANGUAGE_MODES,
+): LanguageFontScale {
+  const mode = LANGUAGE_MODES[language];
+  const fontSizes: Record<string, number> = {};
+  let family = '';
+  for (const variable of findCollection(figma, 'Typography').variables) {
+    const value = resolveVariableValue(figma, variable, mode);
+    if (variable.name === 'font/sans') family = String(value);
+    if (variable.name.startsWith('font-size/'))
+      fontSizes[variable.name.slice('font-size/'.length)] = Number(value);
+  }
+  return { family, fontSizes };
+}
+
 /**
  * Builds the font family and font sizes for each interface language.
  *
  * @param figma - The export.
  * @returns Typography per language (`en`, `ar`).
+ * @see readLanguageFontScale - the values in pixels.
  * @see formatPixelsAsRem - size conversion.
  */
 export function buildTypographyVariables(
   figma: FigmaExport,
 ): Record<keyof typeof LANGUAGE_MODES, LanguageTypography> {
-  const collection = findCollection(figma, 'Typography');
   const build = (language: keyof typeof LANGUAGE_MODES): LanguageTypography => {
-    const mode = LANGUAGE_MODES[language];
-    const fontSizes: Record<string, string> = {};
-    let family = '';
-    for (const variable of collection.variables) {
-      const value = resolveVariableValue(figma, variable, mode);
-      if (variable.name === 'font/sans') family = String(value);
-      if (variable.name.startsWith('font-size/'))
-        fontSizes[variable.name.slice('font-size/'.length)] = formatPixelsAsRem(Number(value));
-    }
+    const { family, fontSizes } = readLanguageFontScale(figma, language);
     // Self-hosted variable fonts register as "<family> Variable" (Fontsource); the plain name covers local installs.
     return {
       fontFamily: `"${family} Variable", "${family}", ${FONT_FALLBACKS[language]}`,
-      fontSizes,
+      fontSizes: Object.fromEntries(
+        Object.entries(fontSizes).map(([name, pixels]) => [name, formatPixelsAsRem(pixels)]),
+      ),
     };
   };
   return { en: build('en'), ar: build('ar') };
+}
+
+/**
+ * Reads the Spacing collection's values in pixels under one prefix (`space/`, `radius/`).
+ *
+ * @param figma - The export.
+ * @param prefix - The name prefix, e.g. `radius/`.
+ * @returns Name without the prefix to pixels, e.g. `{ md: 8 }`.
+ * @see buildRadiusVariables - the stylesheet's radii.
+ * @see buildNativeTokens - the phone app's spacing and radii.
+ */
+export function readSpacingPixels(figma: FigmaExport, prefix: string): Record<string, number> {
+  const values: Record<string, number> = {};
+  for (const variable of findCollection(figma, 'Spacing').variables) {
+    if (!variable.name.startsWith(prefix)) continue;
+    values[variable.name.slice(prefix.length)] = Number(
+      resolveVariableValue(figma, variable, 'Value'),
+    );
+  }
+  return values;
 }
 
 /**
@@ -179,13 +227,13 @@ export function buildTypographyVariables(
  *
  * @param figma - The export.
  * @returns Radius name to pixel value, e.g. `{ md: '8px' }`.
+ * @see readSpacingPixels - the values.
  */
 export function buildRadiusVariables(figma: FigmaExport): Record<string, string> {
   const radii: Record<string, string> = {};
-  for (const variable of findCollection(figma, 'Spacing').variables) {
-    const name = variable.name.replace(/^radius\//, '');
-    if (!variable.name.startsWith('radius/') || name === 'none' || name === 'full') continue;
-    radii[name] = `${String(resolveVariableValue(figma, variable, 'Value'))}px`;
+  for (const [name, pixels] of Object.entries(readSpacingPixels(figma, 'radius/'))) {
+    if (name === 'none' || name === 'full') continue;
+    radii[name] = `${String(pixels)}px`;
   }
   return radii;
 }
@@ -241,4 +289,69 @@ export function buildTextStyleUtilities(figma: FigmaExport): TextStyleUtility[] 
       letterSpacing: convertLetterSpacing(style.letterSpacing, style.fontSize),
     };
   });
+}
+
+/** A Figma text style in the phone app's terms: numbers, not CSS. */
+export interface NativeTextStyle {
+  /** The font size variable it follows (`font-size/sm` → `sm`), so Arabic takes its own size. */
+  readonly size: string;
+  /** Font weight as React Native takes it (`'600'`). */
+  readonly fontWeight: string;
+  /** Line height as a multiple of the font size; null for the font's own. */
+  readonly lineHeight: number | null;
+  /** Letter spacing in ems (none in Arabic, as on the web). */
+  readonly letterSpacing: number;
+}
+
+/** Every token the phone app needs, from the same Figma export as the web (P6-01). */
+export interface NativeTokens {
+  /** Semantic colours per theme. */
+  readonly colors: Record<keyof typeof THEME_MODES, Record<string, string>>;
+  /** Font family and sizes in pixels per language. */
+  readonly fonts: Record<keyof typeof LANGUAGE_MODES, LanguageFontScale>;
+  /** Spacing steps in pixels (`space/4` → `4: 16`). */
+  readonly space: Record<string, number>;
+  /** Corner radii in pixels. */
+  readonly radius: Record<string, number>;
+  /** Text styles by slug (`heading-h1`, `body-default`). */
+  readonly textStyles: Record<string, NativeTextStyle>;
+}
+
+/**
+ * Builds the phone app's tokens: the web's colours, spacing, radii and text styles as numbers,
+ * since React Native has no CSS variables or rem. A text style whose size Figma does not bind
+ * to a size variable takes the nearest one.
+ *
+ * @param figma - The export.
+ * @returns The tokens.
+ * @see buildColorVariables - the colours.
+ * @see readLanguageFontScale - the fonts.
+ * @see readSpacingPixels - spacing and radii.
+ * @see renderNativeTokensModule - writes them as a module.
+ */
+export function buildNativeTokens(figma: FigmaExport): NativeTokens {
+  const fonts = { en: readLanguageFontScale(figma, 'en'), ar: readLanguageFontScale(figma, 'ar') };
+  const sizes = Object.entries(fonts.en.fontSizes);
+  const textStyles: Record<string, NativeTextStyle> = {};
+  for (const style of figma.textStyles) {
+    const bound = style.bound['fontSize'];
+    const nearest = sizes.reduce((best, entry) =>
+      Math.abs(entry[1] - style.fontSize) < Math.abs(best[1] - style.fontSize) ? entry : best,
+    );
+    const lineHeight = convertLineHeight(style.lineHeight, style.fontSize);
+    const letterSpacing = convertLetterSpacing(style.letterSpacing, style.fontSize);
+    textStyles[formatStyleSlug(style.name)] = {
+      size: bound ? bound.slice('font-size/'.length) : nearest[0],
+      fontWeight: String(mapFontWeight(style.fontStyle)),
+      lineHeight: lineHeight === 'normal' ? null : Number(lineHeight),
+      letterSpacing: letterSpacing === '0' ? 0 : Number(letterSpacing.slice(0, -2)),
+    };
+  }
+  return {
+    colors: buildColorVariables(figma),
+    fonts,
+    space: readSpacingPixels(figma, 'space/'),
+    radius: readSpacingPixels(figma, 'radius/'),
+    textStyles,
+  };
 }

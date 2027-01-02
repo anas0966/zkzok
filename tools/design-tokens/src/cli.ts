@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Command line entry: `pnpm tokens` writes packages/ui/src/tokens/tokens.css;
+ * Command line entry: `pnpm tokens` writes packages/ui/src/tokens/tokens.css (and the phone
+ * app's token module);
  * `pnpm tokens:check` fails when it is out of date or when a colour pair has too little contrast.
  * @module design-tokens
  */
@@ -10,13 +11,14 @@ import { fileURLToPath } from 'node:url';
 import { buildColorVariables } from './build.ts';
 import { checkContrastPairs, MIN_TEXT_CONTRAST } from './contrast.ts';
 import { parseFigmaExport } from './figma-export.ts';
-import { renderTextStyleNamesModule, renderTokensCss } from './render.ts';
+import { renderNativeTokensModule, renderTextStyleNamesModule, renderTokensCss } from './render.ts';
 
 /** Paths inside the repository. */
 export const TOKEN_PATHS = {
   export: 'packages/ui/src/tokens/figma-export.json',
   css: 'packages/ui/src/tokens/tokens.css',
   textStyles: 'packages/ui/src/tokens/text-styles.ts',
+  native: 'apps/mobile/src/theme/tokens.ts',
 } as const;
 
 /**
@@ -27,6 +29,7 @@ export const TOKEN_PATHS = {
  * @see parseFigmaExport - reads the export.
  * @see renderTokensCss - builds the stylesheet.
  * @see renderTextStyleNamesModule - builds the text style name list.
+ * @see renderNativeTokensModule - builds the phone app's tokens.
  * @see checkContrastPairs - contrast check.
  */
 export function runDesignTokensCli(argv: readonly string[]): number {
@@ -38,6 +41,7 @@ export function runDesignTokensCli(argv: readonly string[]): number {
   const outputs: [path: string, content: string][] = [
     [TOKEN_PATHS.css, renderTokensCss(figma)],
     [TOKEN_PATHS.textStyles, renderTextStyleNamesModule(figma)],
+    [TOKEN_PATHS.native, renderNativeTokensModule(figma)],
   ];
 
   const failures = checkContrastPairs(buildColorVariables(figma));

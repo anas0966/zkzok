@@ -5,7 +5,9 @@ import { compile } from '@tailwindcss/node';
 import { describe, expect, it } from 'vitest';
 import {
   buildColorVariables,
+  buildNativeTokens,
   buildTextStyleUtilities,
+  buildTypographyVariables,
   convertLetterSpacing,
   convertLineHeight,
   formatPixelsAsRem,
@@ -150,6 +152,7 @@ describe('runDesignTokensCli', () => {
   it('fails --check after a manual edit and passes after regenerating', () => {
     const repo = mkdtempSync(join(tmpdir(), 'tokens-'));
     mkdirSync(join(repo, 'packages', 'ui', 'src', 'tokens'), { recursive: true });
+    mkdirSync(join(repo, 'apps', 'mobile', 'src', 'theme'), { recursive: true });
     cpSync(join(REPO, TOKEN_PATHS.export), join(repo, TOKEN_PATHS.export));
     expect(runDesignTokensCli(['--root', repo])).toBe(0);
     expect(runDesignTokensCli(['--check', '--root', repo])).toBe(0);
@@ -158,6 +161,44 @@ describe('runDesignTokensCli', () => {
     expect(runDesignTokensCli(['--root', repo])).toBe(0);
     writeFileSync(join(repo, TOKEN_PATHS.textStyles), '// edited by hand\n');
     expect(runDesignTokensCli(['--check', '--root', repo])).toBe(1);
+    expect(runDesignTokensCli(['--root', repo])).toBe(0);
+    writeFileSync(join(repo, TOKEN_PATHS.native), '// edited by hand\n');
+    expect(runDesignTokensCli(['--check', '--root', repo])).toBe(1);
     expect(readFileSync(join(repo, TOKEN_PATHS.css), 'utf8')).toContain('@utility text-heading-h1');
+  });
+});
+
+describe('buildNativeTokens', () => {
+  const tokens = buildNativeTokens(figma);
+
+  it('gives the phone app the same colours as the stylesheet, in both themes', () => {
+    expect(tokens.colors).toEqual(buildColorVariables(figma));
+  });
+
+  it('keeps sizes in pixels per language, so Arabic takes its own scale', () => {
+    const css = buildTypographyVariables(figma);
+    for (const language of ['en', 'ar'] as const) {
+      for (const [name, pixels] of Object.entries(tokens.fonts[language].fontSizes)) {
+        expect(formatPixelsAsRem(pixels)).toBe(css[language].fontSizes[name]);
+      }
+    }
+    expect(tokens.radius['md']).toBeGreaterThan(0);
+    expect(tokens.space['4']).toBe(16);
+  });
+
+  it("follows each text style's bound size, weight, line height and spacing", () => {
+    const utilities = buildTextStyleUtilities(figma);
+    for (const utility of utilities) {
+      const style = tokens.textStyles[utility.name];
+      expect(style?.fontWeight).toBe(String(utility.fontWeight));
+      expect(style?.lineHeight ?? 'normal').toBe(
+        utility.lineHeight === 'normal' ? 'normal' : Number(utility.lineHeight),
+      );
+      if (utility.fontSize.startsWith('var(')) {
+        expect(utility.fontSize).toBe(`var(--font-size-${style?.size ?? ''})`);
+      }
+    }
+    // A style without a bound size (Display/Eyebrow) takes the nearest size of the scale.
+    expect(tokens.textStyles['display-eyebrow']?.size).toBe('xs');
   });
 });

@@ -2,7 +2,7 @@
 
 # Module `design-tokens`
 
-23 functions · calls into: —
+27 functions · calls into: —
 
 ### `buildColorVariables`
 
@@ -16,8 +16,26 @@ buildColorVariables(figma: FigmaExport): Record<keyof typeof THEME_MODES, Record
 - **Param `figma`:** The export.
 - **Returns:** `{ light: { background: '#ffffff', … }, dark: { … } }`.
 - **Calls:** [`design-tokens.findCollection`](design-tokens.md#findcollection), [`design-tokens.resolveVariableValue`](design-tokens.md#resolvevariablevalue)
-- **Called by:** [`design-tokens.renderTokensCss`](design-tokens.md#rendertokenscss), [`design-tokens.runDesignTokensCli`](design-tokens.md#rundesigntokenscli)
+- **Called by:** [`design-tokens.buildNativeTokens`](design-tokens.md#buildnativetokens), [`design-tokens.renderTokensCss`](design-tokens.md#rendertokenscss), [`design-tokens.runDesignTokensCli`](design-tokens.md#rundesigntokenscli)
 - **See:** `resolveVariableValue` — follows aliases into Primitives.
+
+### `buildNativeTokens`
+
+Builds the phone app's tokens: the web's colours, spacing, radii and text styles as numbers, since React Native has no CSS variables or rem. A text style whose size Figma does not bind to a size variable takes the nearest one.
+
+```ts
+buildNativeTokens(figma: FigmaExport): NativeTokens
+```
+
+- **File:** `tools/design-tokens/src/build.ts:332`
+- **Param `figma`:** The export.
+- **Returns:** The tokens.
+- **Calls:** [`design-tokens.buildColorVariables`](design-tokens.md#buildcolorvariables), [`design-tokens.convertLetterSpacing`](design-tokens.md#convertletterspacing), [`design-tokens.convertLineHeight`](design-tokens.md#convertlineheight), [`design-tokens.formatStyleSlug`](design-tokens.md#formatstyleslug), [`design-tokens.mapFontWeight`](design-tokens.md#mapfontweight), [`design-tokens.readLanguageFontScale`](design-tokens.md#readlanguagefontscale), [`design-tokens.readSpacingPixels`](design-tokens.md#readspacingpixels)
+- **Called by:** [`design-tokens.renderNativeTokensModule`](design-tokens.md#rendernativetokensmodule)
+- **See:** `buildColorVariables` — the colours.
+- **See:** `readLanguageFontScale` — the fonts.
+- **See:** `readSpacingPixels` — spacing and radii.
+- **See:** `renderNativeTokensModule` — writes them as a module.
 
 ### `buildRadiusVariables`
 
@@ -27,11 +45,12 @@ Reads the corner radii (`radius/*` in the Spacing collection), skipping `none` a
 buildRadiusVariables(figma: FigmaExport): Record<string, string>
 ```
 
-- **File:** `tools/design-tokens/src/build.ts:183`
+- **File:** `tools/design-tokens/src/build.ts:232`
 - **Param `figma`:** The export.
 - **Returns:** Radius name to pixel value, e.g. `{ md: '8px' }`.
-- **Calls:** [`design-tokens.findCollection`](design-tokens.md#findcollection), [`design-tokens.resolveVariableValue`](design-tokens.md#resolvevariablevalue)
+- **Calls:** [`design-tokens.readSpacingPixels`](design-tokens.md#readspacingpixels)
 - **Called by:** [`design-tokens.renderTokensCss`](design-tokens.md#rendertokenscss)
+- **See:** `readSpacingPixels` — the values.
 
 ### `buildShadowVariables`
 
@@ -41,7 +60,7 @@ Converts the `Shadow/*` effect styles to CSS `box-shadow` values.
 buildShadowVariables(figma: FigmaExport): Record<string, string>
 ```
 
-- **File:** `tools/design-tokens/src/build.ts:211`
+- **File:** `tools/design-tokens/src/build.ts:259`
 - **Param `figma`:** The export.
 - **Returns:** Shadow name to value, e.g. `{ md: '0 4px 6px -1px …, …' }`.
 - **Calls:** [`design-tokens.formatStyleSlug`](design-tokens.md#formatstyleslug)
@@ -56,7 +75,7 @@ Converts every Figma text style to CSS values. A bound font size becomes a varia
 buildTextStyleUtilities(figma: FigmaExport): TextStyleUtility[]
 ```
 
-- **File:** `tools/design-tokens/src/build.ts:231`
+- **File:** `tools/design-tokens/src/build.ts:279`
 - **Param `figma`:** The export.
 - **Returns:** One utility per text style, in Figma order.
 - **Calls:** [`design-tokens.convertLetterSpacing`](design-tokens.md#convertletterspacing), [`design-tokens.convertLineHeight`](design-tokens.md#convertlineheight), [`design-tokens.formatPixelsAsRem`](design-tokens.md#formatpixelsasrem), [`design-tokens.formatStyleSlug`](design-tokens.md#formatstyleslug), [`design-tokens.mapFontWeight`](design-tokens.md#mapfontweight)
@@ -73,11 +92,12 @@ Builds the font family and font sizes for each interface language.
 buildTypographyVariables(figma: FigmaExport): Record<keyof typeof LANGUAGE_MODES, LanguageTypography>
 ```
 
-- **File:** `tools/design-tokens/src/build.ts:153`
+- **File:** `tools/design-tokens/src/build.ts:188`
 - **Param `figma`:** The export.
 - **Returns:** Typography per language (`en`, `ar`).
-- **Calls:** [`design-tokens.findCollection`](design-tokens.md#findcollection), [`design-tokens.formatPixelsAsRem`](design-tokens.md#formatpixelsasrem), [`design-tokens.resolveVariableValue`](design-tokens.md#resolvevariablevalue)
+- **Calls:** [`design-tokens.formatPixelsAsRem`](design-tokens.md#formatpixelsasrem), [`design-tokens.readLanguageFontScale`](design-tokens.md#readlanguagefontscale)
 - **Called by:** [`design-tokens.renderTokensCss`](design-tokens.md#rendertokenscss)
+- **See:** `readLanguageFontScale` — the values in pixels.
 - **See:** `formatPixelsAsRem` — size conversion.
 
 ### `calculateContrastRatio`
@@ -141,7 +161,7 @@ convertLetterSpacing(letterSpacing: FigmaMeasure, fontSize: number): string
 - **Param `fontSize`:** Font size in pixels.
 - **Returns:** e.g. `-0.025em`, or `0` when there is no spacing.
 - **Calls:** [`design-tokens.formatRounded`](design-tokens.md#formatrounded)
-- **Called by:** [`design-tokens.buildTextStyleUtilities`](design-tokens.md#buildtextstyleutilities)
+- **Called by:** [`design-tokens.buildNativeTokens`](design-tokens.md#buildnativetokens), [`design-tokens.buildTextStyleUtilities`](design-tokens.md#buildtextstyleutilities)
 - **See:** `formatRounded` — rounding.
 
 ### `convertLineHeight`
@@ -157,7 +177,7 @@ convertLineHeight(lineHeight: FigmaMeasure, fontSize: number): string
 - **Param `fontSize`:** Font size in pixels.
 - **Returns:** e.g. `1.1`, or `normal` for AUTO.
 - **Calls:** [`design-tokens.formatRounded`](design-tokens.md#formatrounded)
-- **Called by:** [`design-tokens.buildTextStyleUtilities`](design-tokens.md#buildtextstyleutilities)
+- **Called by:** [`design-tokens.buildNativeTokens`](design-tokens.md#buildnativetokens), [`design-tokens.buildTextStyleUtilities`](design-tokens.md#buildtextstyleutilities)
 - **See:** `formatRounded` — rounding.
 
 ### `findCollection`
@@ -174,7 +194,7 @@ findCollection(figma: FigmaExport, name: string): FigmaCollection
 - **Returns:** The collection.
 - **Throws:** Error when it does not exist.
 - **Calls:** —
-- **Called by:** [`design-tokens.buildColorVariables`](design-tokens.md#buildcolorvariables), [`design-tokens.buildRadiusVariables`](design-tokens.md#buildradiusvariables), [`design-tokens.buildTypographyVariables`](design-tokens.md#buildtypographyvariables), [`design-tokens.parseFigmaExport`](design-tokens.md#parsefigmaexport)
+- **Called by:** [`design-tokens.buildColorVariables`](design-tokens.md#buildcolorvariables), [`design-tokens.parseFigmaExport`](design-tokens.md#parsefigmaexport), [`design-tokens.readLanguageFontScale`](design-tokens.md#readlanguagefontscale), [`design-tokens.readSpacingPixels`](design-tokens.md#readspacingpixels)
 
 ### `formatCssDeclarations`
 
@@ -184,7 +204,7 @@ Formats a map as indented CSS declarations with a name prefix.
 formatCssDeclarations(values: Readonly<Record<string, string>>, prefix: string, valueOf: (name: string, value: string) => string = (_name, value) => value): string[]
 ```
 
-- **File:** `tools/design-tokens/src/render.ts:28`
+- **File:** `tools/design-tokens/src/render.ts:29`
 - **Param `values`:** Name to value.
 - **Param `prefix`:** Prefix for each property, e.g. `--` or `--color-`.
 - **Param `valueOf`:** Builds the value from the entry, for `var()` indirection.
@@ -229,7 +249,7 @@ Formats one shadow layer as CSS.
 formatShadowLayer(shadow: FigmaShadow): string
 ```
 
-- **File:** `tools/design-tokens/src/build.ts:199`
+- **File:** `tools/design-tokens/src/build.ts:247`
 - **Param `shadow`:** Figma drop shadow.
 - **Returns:** e.g. `0 4px 6px -1px #0000001a`.
 - **Calls:** —
@@ -247,7 +267,7 @@ formatStyleSlug(name: string): string
 - **Param `name`:** e.g. `Body/Small Medium`.
 - **Returns:** e.g. `body-small-medium`.
 - **Calls:** —
-- **Called by:** [`design-tokens.buildShadowVariables`](design-tokens.md#buildshadowvariables), [`design-tokens.buildTextStyleUtilities`](design-tokens.md#buildtextstyleutilities)
+- **Called by:** [`design-tokens.buildNativeTokens`](design-tokens.md#buildnativetokens), [`design-tokens.buildShadowVariables`](design-tokens.md#buildshadowvariables), [`design-tokens.buildTextStyleUtilities`](design-tokens.md#buildtextstyleutilities)
 
 ### `formatTypographyDeclarations`
 
@@ -257,7 +277,7 @@ Formats the typography variables of one language.
 formatTypographyDeclarations(typography: LanguageTypography): string[]
 ```
 
-- **File:** `tools/design-tokens/src/render.ts:45`
+- **File:** `tools/design-tokens/src/render.ts:46`
 - **Param `typography`:** Family and sizes of the language.
 - **Returns:** Declarations for `--font-sans-family` and `--font-size-*`.
 - **Calls:** [`design-tokens.formatCssDeclarations`](design-tokens.md#formatcssdeclarations)
@@ -277,7 +297,7 @@ mapFontWeight(fontStyle: string): number
 - **Returns:** The numeric weight.
 - **Throws:** Error for an unknown style.
 - **Calls:** —
-- **Called by:** [`design-tokens.buildTextStyleUtilities`](design-tokens.md#buildtextstyleutilities)
+- **Called by:** [`design-tokens.buildNativeTokens`](design-tokens.md#buildnativetokens), [`design-tokens.buildTextStyleUtilities`](design-tokens.md#buildtextstyleutilities)
 
 ### `parseFigmaExport`
 
@@ -295,6 +315,55 @@ parseFigmaExport(input: unknown): FigmaExport
 - **Called by:** [`design-tokens.runDesignTokensCli`](design-tokens.md#rundesigntokenscli)
 - **See:** `findCollection` — looks up each required collection.
 
+### `readLanguageFontScale`
+
+Reads one language's font family and font sizes in pixels, as Figma holds them. The web stylesheet turns them into rem; the phone app uses them as they are (P6-01).
+
+```ts
+readLanguageFontScale(figma: FigmaExport, language: keyof typeof LANGUAGE_MODES): LanguageFontScale
+```
+
+- **File:** `tools/design-tokens/src/build.ts:164`
+- **Param `figma`:** The export.
+- **Param `language`:** The interface language.
+- **Returns:** The family and the sizes.
+- **Calls:** [`design-tokens.findCollection`](design-tokens.md#findcollection), [`design-tokens.resolveVariableValue`](design-tokens.md#resolvevariablevalue)
+- **Called by:** [`design-tokens.buildNativeTokens`](design-tokens.md#buildnativetokens), [`design-tokens.buildTypographyVariables`](design-tokens.md#buildtypographyvariables)
+- **See:** `buildTypographyVariables` — the stylesheet's values.
+- **See:** `buildNativeTokens` — the phone app's values.
+
+### `readSpacingPixels`
+
+Reads the Spacing collection's values in pixels under one prefix (`space/`, `radius/`).
+
+```ts
+readSpacingPixels(figma: FigmaExport, prefix: string): Record<string, number>
+```
+
+- **File:** `tools/design-tokens/src/build.ts:213`
+- **Param `figma`:** The export.
+- **Param `prefix`:** The name prefix, e.g. `radius/`.
+- **Returns:** Name without the prefix to pixels, e.g. `{ md: 8 }`.
+- **Calls:** [`design-tokens.findCollection`](design-tokens.md#findcollection), [`design-tokens.resolveVariableValue`](design-tokens.md#resolvevariablevalue)
+- **Called by:** [`design-tokens.buildNativeTokens`](design-tokens.md#buildnativetokens), [`design-tokens.buildRadiusVariables`](design-tokens.md#buildradiusvariables)
+- **See:** `buildRadiusVariables` — the stylesheet's radii.
+- **See:** `buildNativeTokens` — the phone app's spacing and radii.
+
+### `renderNativeTokensModule`
+
+Renders the phone app's token module: plain numbers and colours, typed as constants so a wrong token name fails the type check (P6-01).
+
+```ts
+renderNativeTokensModule(figma: FigmaExport): string
+```
+
+- **File:** `tools/design-tokens/src/render.ts:157`
+- **Param `figma`:** The export.
+- **Returns:** The module source, ending with a newline.
+- **Calls:** [`design-tokens.buildNativeTokens`](design-tokens.md#buildnativetokens)
+- **Called by:** [`design-tokens.runDesignTokensCli`](design-tokens.md#rundesigntokenscli)
+- **See:** `buildNativeTokens` — the values.
+
 ### `renderTextStyleNamesModule`
 
 Renders a TypeScript module listing the text style utility names, so code that needs them (class merging in
@@ -303,7 +372,7 @@ Renders a TypeScript module listing the text style utility names, so code that n
 renderTextStyleNamesModule(figma: FigmaExport): string
 ```
 
-- **File:** `tools/design-tokens/src/render.ts:132`
+- **File:** `tools/design-tokens/src/render.ts:133`
 - **Param `figma`:** The export.
 - **Returns:** The module source, ending with a newline.
 - **Calls:** [`design-tokens.buildTextStyleUtilities`](design-tokens.md#buildtextstyleutilities)
@@ -318,7 +387,7 @@ Renders the complete `tokens.css`. Light colours and English typography sit on `
 renderTokensCss(figma: FigmaExport): string
 ```
 
-- **File:** `tools/design-tokens/src/render.ts:66`
+- **File:** `tools/design-tokens/src/render.ts:67`
 - **Param `figma`:** The export.
 - **Returns:** The stylesheet text, ending with a newline.
 - **Calls:** [`design-tokens.buildColorVariables`](design-tokens.md#buildcolorvariables), [`design-tokens.buildRadiusVariables`](design-tokens.md#buildradiusvariables), [`design-tokens.buildShadowVariables`](design-tokens.md#buildshadowvariables), [`design-tokens.buildTextStyleUtilities`](design-tokens.md#buildtextstyleutilities), [`design-tokens.buildTypographyVariables`](design-tokens.md#buildtypographyvariables), [`design-tokens.formatCssDeclarations`](design-tokens.md#formatcssdeclarations), [`design-tokens.formatTypographyDeclarations`](design-tokens.md#formattypographydeclarations)
@@ -344,7 +413,7 @@ resolveVariableValue(figma: FigmaExport, variable: FigmaVariable, mode: string):
 - **Returns:** The literal value.
 - **Throws:** Error on a missing mode, a missing alias target or an alias cycle.
 - **Calls:** —
-- **Called by:** [`design-tokens.buildColorVariables`](design-tokens.md#buildcolorvariables), [`design-tokens.buildRadiusVariables`](design-tokens.md#buildradiusvariables), [`design-tokens.buildTypographyVariables`](design-tokens.md#buildtypographyvariables)
+- **Called by:** [`design-tokens.buildColorVariables`](design-tokens.md#buildcolorvariables), [`design-tokens.readLanguageFontScale`](design-tokens.md#readlanguagefontscale), [`design-tokens.readSpacingPixels`](design-tokens.md#readspacingpixels)
 
 ### `runDesignTokensCli`
 
@@ -354,12 +423,13 @@ Runs the design-tokens command.
 runDesignTokensCli(argv: readonly string[]): number
 ```
 
-- **File:** `tools/design-tokens/src/cli.ts:32`
+- **File:** `tools/design-tokens/src/cli.ts:35`
 - **Param `argv`:** Arguments; `--check` compares instead of writing, `--root <dir>` sets the repo root.
 - **Returns:** Exit code: 0 on success, 1 on low contrast or an outdated stylesheet.
-- **Calls:** [`design-tokens.buildColorVariables`](design-tokens.md#buildcolorvariables), [`design-tokens.checkContrastPairs`](design-tokens.md#checkcontrastpairs), [`design-tokens.parseFigmaExport`](design-tokens.md#parsefigmaexport), [`design-tokens.renderTextStyleNamesModule`](design-tokens.md#rendertextstylenamesmodule), [`design-tokens.renderTokensCss`](design-tokens.md#rendertokenscss)
+- **Calls:** [`design-tokens.buildColorVariables`](design-tokens.md#buildcolorvariables), [`design-tokens.checkContrastPairs`](design-tokens.md#checkcontrastpairs), [`design-tokens.parseFigmaExport`](design-tokens.md#parsefigmaexport), [`design-tokens.renderNativeTokensModule`](design-tokens.md#rendernativetokensmodule), [`design-tokens.renderTextStyleNamesModule`](design-tokens.md#rendertextstylenamesmodule), [`design-tokens.renderTokensCss`](design-tokens.md#rendertokenscss)
 - **Called by:** —
 - **See:** `parseFigmaExport` — reads the export.
 - **See:** `renderTokensCss` — builds the stylesheet.
 - **See:** `renderTextStyleNamesModule` — builds the text style name list.
+- **See:** `renderNativeTokensModule` — builds the phone app's tokens.
 - **See:** `checkContrastPairs` — contrast check.

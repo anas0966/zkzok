@@ -15,7 +15,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['{tools,packages,apps,first-party-apps}/*/src/**/*.{ts,tsx}'],
-      exclude: ['**/*.d.ts', '**/index.ts', 'packages/testing/src/assertions.ts'],
+      // The phone app runs under Jest (jest-expo) with its own threshold (ADR-0037).
+      exclude: ['**/*.d.ts', '**/index.ts', 'packages/testing/src/assertions.ts', 'apps/mobile/**'],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
       reporter: ['text-summary', 'html'],
     },

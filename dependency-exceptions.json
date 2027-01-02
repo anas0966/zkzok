@@ -5,5 +5,45 @@
     "reason": "typescript-eslint 8.74 (our naming and TSDoc rules) supports TypeScript <6.1.0 only; TypeScript 7 needs its @typescript/native preview.",
     "decision": "ADR-0002, ADR-0010",
     "reviewBy": "2027-01-07"
+  },
+  {
+    "name": "react",
+    "range": "<19.3.1",
+    "reason": "Expo SDK 58 (the phone app, ADR-0037) is built and tested against these exact versions (its bundledNativeModules.json); React Native's renderer also refuses any React but the one it was built with (19.3.0). They move together with the next Expo SDK.",
+    "decision": "ADR-0037, ADR-0010",
+    "reviewBy": "2027-02-15",
+    "source": "apps/mobile/package.json"
+  },
+  {
+    "name": "react-dom",
+    "range": "<19.3.1",
+    "reason": "Expo SDK 58 (the phone app, ADR-0037) is built and tested against these exact versions (its bundledNativeModules.json); React Native's renderer also refuses any React but the one it was built with (19.3.0). They move together with the next Expo SDK.",
+    "decision": "ADR-0037, ADR-0010",
+    "reviewBy": "2027-02-15",
+    "source": "apps/mobile/package.json"
+  },
+  {
+    "name": "react-native",
+    "range": "<0.89.0",
+    "reason": "Expo SDK 58 (the phone app, ADR-0037) is built and tested against these exact versions (its bundledNativeModules.json); React Native's renderer also refuses any React but the one it was built with (19.3.0). They move together with the next Expo SDK.",
+    "decision": "ADR-0037, ADR-0010",
+    "reviewBy": "2027-02-15",
+    "source": "apps/mobile/package.json"
+  },
+  {
+    "name": "@react-native/jest-preset",
+    "range": "<0.89.0",
+    "reason": "Expo SDK 58 (the phone app, ADR-0037) is built and tested against these exact versions (its bundledNativeModules.json); React Native's renderer also refuses any React but the one it was built with (19.3.0). They move together with the next Expo SDK.",
+    "decision": "ADR-0037, ADR-0010",
+    "reviewBy": "2027-02-15",
+    "source": "apps/mobile/package.json"
+  },
+  {
+    "name": "react-native-web",
+    "range": "<0.22.0",
+    "reason": "Expo SDK 58 (the phone app, ADR-0037) is built and tested against these exact versions (its bundledNativeModules.json); React Native's renderer also refuses any React but the one it was built with (19.3.0). They move together with the next Expo SDK.",
+    "decision": "ADR-0037, ADR-0010",
+    "reviewBy": "2027-02-15",
+    "source": "apps/mobile/package.json"
   }
 ]

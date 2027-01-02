@@ -108,6 +108,15 @@ export default defineConfig({
       reuseExistingServer: !isCi,
       timeout: 180_000,
     },
+    {
+      // The merchant's phone app built for the web (P6-01, ADR-0037): the same screens through
+      // react-native-web, exported by Metro and served as a static site.
+      command: 'pnpm --filter @zkzok/mobile build:web && pnpm --filter @zkzok/mobile preview:web',
+      url: 'http://127.0.0.1:4360',
+      reuseExistingServer: !isCi,
+      timeout: 180_000,
+      env: { EXPO_NO_TELEMETRY: '1', EXPO_OFFLINE: '1' },
+    },
   ],
   projects: buildTestMatrixProjects(isCi ? TEST_BROWSERS : ['chromium']),
 });

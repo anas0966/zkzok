@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "zkzok",
+    "slug": "zkzok-merchant",
+    "scheme": "zkzok",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.zkzok.merchant",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.zkzok.merchant"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "supportsRTL": true
+    },
+    "plugins": ["expo-router", "expo-localization"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

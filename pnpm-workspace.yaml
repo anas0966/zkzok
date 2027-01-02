@@ -24,6 +24,9 @@ allowBuilds:
   # package (its script only falls back to WebAssembly); protobufjs's script only prints a notice.
   '@swc/core': false
   protobufjs: false
+  # The phone app's bundler (P6-01): Metro's file watcher ships per-platform prebuilt binaries;
+  # its script only rebuilds from source when none fits.
+  '@parcel/watcher': false
 
 # Security overrides (ADR-0010). Each names the advisory it closes and is removed once the
 # parent package ships the fix.
@@ -35,10 +38,25 @@ overrides:
   'miniflare>ws': 8.23.4
   # GHSA-p9q2-3w37-w9wr and GHSA-69rp-mmxg-f33g: minimatch 11 <11.0.25 and its glob matcher
   # <1.1.11, reached via eslint > @eslint/config-array (lint tooling only).
-  'minimatch@11': 11.0.30
+  'minimatch@11': 11.0.31
   '@isaacs/nonrecursive-glob-match': 1.1.14
   # GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp and the css-what advisories: css-select 6 keeps
   # domutils <4.1 and css-what <8.1, reached via svgo (astro's SVG step, @temporalio/worker's
   # webpack), and svgo's own css-what 7. css-select 7 depends on the fixed releases.
   'svgo>css-select': 7.0.0
   'svgo>css-what': 8.1.0
+  # The phone app's test and build tooling (P6-01), not the app itself:
+  # GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3: glob
+  # <15.0.14, as glob 13 in Jest (config, runtime, reporters) and glob 10 in its coverage
+  # (test-exclude 7); GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4: minimatch <=11.0.7, as minimatch
+  # 10 there and in Expo's fingerprint; GHSA-wp8c-jm64-5g84: parse5 <8.1.1 in jest-expo's
+  # jsdom 26 and its type package.
+  'glob@13': 15.0.20
+  'test-exclude@7>glob': 15.0.20
+  'minimatch@10': 11.0.31
+  'jsdom@26>parse5': 8.1.1
+  '@types/jsdom>parse5': 8.1.1
+  # The phone app (P6-01, ADR-0037): React Native 0.88's CLI plugin asks for its own Metro
+  # config as a peer; left alone, pnpm would pick the newest (0.89), built for the next React
+  # Native. Removed with the next Expo SDK.
+  '@react-native/community-cli-plugin>@react-native/metro-config': 0.88.2

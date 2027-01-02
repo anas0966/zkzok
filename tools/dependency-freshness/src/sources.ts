@@ -155,12 +155,13 @@ export function readNodeVersion(repoRoot: string): TrackedDependency | undefined
  * Reads `dependency-exceptions.json` (an array); none when the file is absent.
  *
  * @param repoRoot - Absolute repository root.
- * @returns The exceptions by name.
+ * @returns The exceptions, in the file's order.
  * @throws Error when the file is not an array of complete exceptions.
+ * @see findDependencyException - picks the one for a pin.
  */
-export function loadDependencyExceptions(repoRoot: string): Map<string, DependencyException> {
+export function loadDependencyExceptions(repoRoot: string): readonly DependencyException[] {
   const path = join(repoRoot, 'dependency-exceptions.json');
-  if (!existsSync(path)) return new Map();
+  if (!existsSync(path)) return [];
   const list = readJsonFile(path);
   const fields = ['name', 'range', 'reason', 'decision', 'reviewBy'] as const;
   if (
@@ -169,12 +170,31 @@ export function loadDependencyExceptions(repoRoot: string): Map<string, Dependen
       (item): item is DependencyException =>
         typeof item === 'object' &&
         item !== null &&
-        fields.every((f) => typeof (item as Record<string, unknown>)[f] === 'string'),
+        fields.every((f) => typeof (item as Record<string, unknown>)[f] === 'string') &&
+        ['string', 'undefined'].includes(typeof (item as Record<string, unknown>)['source']),
     )
   ) {
     throw new Error(`dependency-exceptions.json must be an array of { ${fields.join(', ')} }.`);
   }
-  return new Map(list.map((e) => [e.name, e]));
+  return list;
+}
+
+/**
+ * Finds the exception for one pin: the one for its own file first, then one for every file.
+ *
+ * @param exceptions - All exceptions.
+ * @param dependency - The pin.
+ * @returns The exception, or undefined when none covers it.
+ */
+export function findDependencyException(
+  exceptions: readonly DependencyException[],
+  dependency: TrackedDependency,
+): DependencyException | undefined {
+  const named = exceptions.filter((exception) => exception.name === dependency.name);
+  return (
+    named.find((exception) => exception.source === dependency.source) ??
+    named.find((exception) => exception.source === undefined)
+  );
 }
 
 /** `uses: owner/repo[/path]@ref # tag` in a workflow or action file. */

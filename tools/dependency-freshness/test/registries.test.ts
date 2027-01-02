@@ -35,6 +35,23 @@ describe('registry readers', () => {
     expect(asked[0]).toBe('https://registry.npmjs.org/@types%2fnode');
   });
 
+  it('leaves out deprecated releases and those above the latest tag (a beta channel)', async () => {
+    stubFetch({
+      'https://registry.npmjs.org/react-native': {
+        'dist-tags': { latest: '0.89.1', next: '0.90.0' },
+        versions: { '1000.0.0': { deprecated: 'published by accident' }, '0.89.1': {} },
+        time: {
+          '0.89.1': '2026-12-15T00:00:00Z',
+          '0.90.0': '2026-12-20T00:00:00Z',
+          '1000.0.0': '2026-12-01T00:00:00Z',
+        },
+      },
+    });
+    expect((await fetchNpmReleases('react-native')).map((release) => release.version)).toEqual([
+      '0.89.1',
+    ]);
+  });
+
   it('follows Docker Hub pages and adds library/ to official images', async () => {
     const first =
       'https://hub.docker.com/v2/repositories/library/postgres/tags?page_size=100&ordering=last_updated';

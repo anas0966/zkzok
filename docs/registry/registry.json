@@ -28250,7 +28250,7 @@
       "name": "checkDependencyFreshness",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/check.ts",
-      "line": 174,
+      "line": 176,
       "signature": "(repoRoot: string, readers: RegistryReaders, options: FreshnessOptions): Promise<FreshnessReport>",
       "summary": "Checks npm packages, pnpm, Node, Docker images and GitHub Actions against their latest secure versions, applying `dependency-exceptions.json`. An exception narrows the target to its range and fails once its review date has passed.",
       "params": [
@@ -28289,9 +28289,14 @@
         {
           "target": "loadDependencyExceptions",
           "reason": "exceptions."
+        },
+        {
+          "target": "findDependencyException",
+          "reason": "the one for each pin."
         }
       ],
       "calls": [
+        "dependency-freshness.findDependencyException",
         "dependency-freshness.listDirectDependencies",
         "dependency-freshness.listDockerImages",
         "dependency-freshness.listGitHubActions",
@@ -28307,7 +28312,7 @@
       "name": "createRegistryReaders",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 178,
+      "line": 192,
       "signature": "(): RegistryReaders",
       "summary": "Builds the readers that talk to the real registries.",
       "params": [],
@@ -28345,7 +28350,7 @@
       "name": "fetchDockerTags",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 59,
+      "line": 73,
       "signature": "(image: string): Promise<DockerTag[]>",
       "summary": "Lists the tags of a Docker Hub image (most recently pushed first, up to 500).",
       "params": [
@@ -28365,7 +28370,7 @@
       "name": "fetchGitCommitDate",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 138,
+      "line": 152,
       "signature": "(repository: string, sha: string): Promise<Date>",
       "summary": "Reads a commit's date by fetching that one commit (depth 1) into a scratch repository. Calls are queued, since git cannot fetch into one repository in parallel, and cached.",
       "params": [
@@ -28391,7 +28396,7 @@
       "name": "fetchGitHubActionTags",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 102,
+      "line": 116,
       "signature": "(repository: string): Promise<GitTag[]>",
       "summary": "Lists the tags of a public GitHub repository with `git ls-remote` (no API token needed), resolving annotated tags to the commit they point to.",
       "params": [
@@ -28411,7 +28416,7 @@
       "name": "fetchNodeReleases",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 84,
+      "line": 98,
       "signature": "(): Promise<NodeRelease[]>",
       "summary": "Lists Node.js releases from nodejs.org.",
       "params": [],
@@ -28426,9 +28431,9 @@
       "name": "fetchNpmReleases",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 39,
+      "line": 49,
       "signature": "(name: string): Promise<Release[]>",
-      "summary": "Lists every published version of an npm package with its publish time.",
+      "summary": "Lists the published releases of an npm package that count as stable for ADR-0010: not deprecated (React Native's accidental 1000.0.0), and not above the `latest` tag, which is where a package keeps its next major while it is in beta (Expo's `next` SDK).",
       "params": [
         {
           "name": "name",
@@ -28440,6 +28445,32 @@
       "see": [],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.findDependencyException",
+      "name": "findDependencyException",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/sources.ts",
+      "line": 189,
+      "signature": "(exceptions: readonly DependencyException[], dependency: TrackedDependency): DependencyException | undefined",
+      "summary": "Finds the exception for one pin: the one for its own file first, then one for every file.",
+      "params": [
+        {
+          "name": "exceptions",
+          "description": "All exceptions."
+        },
+        {
+          "name": "dependency",
+          "description": "The pin."
+        }
+      ],
+      "returns": "The exception, or undefined when none covers it.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.checkDependencyFreshness"
+      ]
     },
     {
       "id": "dependency-freshness.formatFinding",
@@ -28536,7 +28567,7 @@
       "name": "listGitHubActions",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/sources.ts",
-      "line": 210,
+      "line": 230,
       "signature": "(repoRoot: string): TrackedDependency[]",
       "summary": "Lists the GitHub Actions used by the workflows (`.github/workflows/*.yml`) and local actions (`.github/actions/<name>/action.yml`). Local (`./…`) and `docker://` uses are skipped. A use pinned by SHA carries the tag from its `# vX.Y.Z` comment; one pinned by tag has no `pin`, which the check reports. Sorted by name, each name and version once.",
       "params": [
@@ -28558,8 +28589,8 @@
       "name": "loadDependencyExceptions",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/sources.ts",
-      "line": 161,
-      "signature": "(repoRoot: string): Map<string, DependencyException>",
+      "line": 162,
+      "signature": "(repoRoot: string): readonly DependencyException[]",
       "summary": "Reads `dependency-exceptions.json` (an array); none when the file is absent.",
       "params": [
         {
@@ -28567,11 +28598,16 @@
           "description": "Absolute repository root."
         }
       ],
-      "returns": "The exceptions by name.",
+      "returns": "The exceptions, in the file's order.",
       "throws": [
         "Error when the file is not an array of complete exceptions."
       ],
-      "see": [],
+      "see": [
+        {
+          "target": "findDependencyException",
+          "reason": "picks the one for a pin."
+        }
+      ],
       "calls": [],
       "calledBy": [
         "dependency-freshness.checkDependencyFreshness"
@@ -28710,8 +28746,56 @@
         "design-tokens.resolveVariableValue"
       ],
       "calledBy": [
+        "design-tokens.buildNativeTokens",
         "design-tokens.renderTokensCss",
         "design-tokens.runDesignTokensCli"
+      ]
+    },
+    {
+      "id": "design-tokens.buildNativeTokens",
+      "name": "buildNativeTokens",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 332,
+      "signature": "(figma: FigmaExport): NativeTokens",
+      "summary": "Builds the phone app's tokens: the web's colours, spacing, radii and text styles as numbers, since React Native has no CSS variables or rem. A text style whose size Figma does not bind to a size variable takes the nearest one.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "The tokens.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildColorVariables",
+          "reason": "the colours."
+        },
+        {
+          "target": "readLanguageFontScale",
+          "reason": "the fonts."
+        },
+        {
+          "target": "readSpacingPixels",
+          "reason": "spacing and radii."
+        },
+        {
+          "target": "renderNativeTokensModule",
+          "reason": "writes them as a module."
+        }
+      ],
+      "calls": [
+        "design-tokens.buildColorVariables",
+        "design-tokens.convertLetterSpacing",
+        "design-tokens.convertLineHeight",
+        "design-tokens.formatStyleSlug",
+        "design-tokens.mapFontWeight",
+        "design-tokens.readLanguageFontScale",
+        "design-tokens.readSpacingPixels"
+      ],
+      "calledBy": [
+        "design-tokens.renderNativeTokensModule"
       ]
     },
     {
@@ -28719,7 +28803,7 @@
       "name": "buildRadiusVariables",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/build.ts",
-      "line": 183,
+      "line": 232,
       "signature": "(figma: FigmaExport): Record<string, string>",
       "summary": "Reads the corner radii (`radius/*` in the Spacing collection), skipping `none` and `full` which Tailwind already provides.",
       "params": [
@@ -28730,10 +28814,14 @@
       ],
       "returns": "Radius name to pixel value, e.g. `{ md: '8px' }`.",
       "throws": [],
-      "see": [],
+      "see": [
+        {
+          "target": "readSpacingPixels",
+          "reason": "the values."
+        }
+      ],
       "calls": [
-        "design-tokens.findCollection",
-        "design-tokens.resolveVariableValue"
+        "design-tokens.readSpacingPixels"
       ],
       "calledBy": [
         "design-tokens.renderTokensCss"
@@ -28744,7 +28832,7 @@
       "name": "buildShadowVariables",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/build.ts",
-      "line": 211,
+      "line": 259,
       "signature": "(figma: FigmaExport): Record<string, string>",
       "summary": "Converts the `Shadow/*` effect styles to CSS `box-shadow` values.",
       "params": [
@@ -28773,7 +28861,7 @@
       "name": "buildTextStyleUtilities",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/build.ts",
-      "line": 231,
+      "line": 279,
       "signature": "(figma: FigmaExport): TextStyleUtility[]",
       "summary": "Converts every Figma text style to CSS values. A bound font size becomes a variable, so it follows the Arabic sizes automatically.",
       "params": [
@@ -28815,7 +28903,7 @@
       "name": "buildTypographyVariables",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/build.ts",
-      "line": 153,
+      "line": 188,
       "signature": "(figma: FigmaExport): Record<keyof typeof LANGUAGE_MODES, LanguageTypography>",
       "summary": "Builds the font family and font sizes for each interface language.",
       "params": [
@@ -28828,14 +28916,17 @@
       "throws": [],
       "see": [
         {
+          "target": "readLanguageFontScale",
+          "reason": "the values in pixels."
+        },
+        {
           "target": "formatPixelsAsRem",
           "reason": "size conversion."
         }
       ],
       "calls": [
-        "design-tokens.findCollection",
         "design-tokens.formatPixelsAsRem",
-        "design-tokens.resolveVariableValue"
+        "design-tokens.readLanguageFontScale"
       ],
       "calledBy": [
         "design-tokens.renderTokensCss"
@@ -28964,6 +29055,7 @@
         "design-tokens.formatRounded"
       ],
       "calledBy": [
+        "design-tokens.buildNativeTokens",
         "design-tokens.buildTextStyleUtilities"
       ]
     },
@@ -28997,6 +29089,7 @@
         "design-tokens.formatRounded"
       ],
       "calledBy": [
+        "design-tokens.buildNativeTokens",
         "design-tokens.buildTextStyleUtilities"
       ]
     },
@@ -29026,9 +29119,9 @@
       "calls": [],
       "calledBy": [
         "design-tokens.buildColorVariables",
-        "design-tokens.buildRadiusVariables",
-        "design-tokens.buildTypographyVariables",
-        "design-tokens.parseFigmaExport"
+        "design-tokens.parseFigmaExport",
+        "design-tokens.readLanguageFontScale",
+        "design-tokens.readSpacingPixels"
       ]
     },
     {
@@ -29036,7 +29129,7 @@
       "name": "formatCssDeclarations",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/render.ts",
-      "line": 28,
+      "line": 29,
       "signature": "(values: Readonly<Record<string, string>>, prefix: string, valueOf: (name: string, value: string) => string = (_name, value) => value): string[]",
       "summary": "Formats a map as indented CSS declarations with a name prefix.",
       "params": [
@@ -29117,7 +29210,7 @@
       "name": "formatShadowLayer",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/build.ts",
-      "line": 199,
+      "line": 247,
       "signature": "(shadow: FigmaShadow): string",
       "summary": "Formats one shadow layer as CSS.",
       "params": [
@@ -29151,6 +29244,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "design-tokens.buildNativeTokens",
         "design-tokens.buildShadowVariables",
         "design-tokens.buildTextStyleUtilities"
       ]
@@ -29160,7 +29254,7 @@
       "name": "formatTypographyDeclarations",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/render.ts",
-      "line": 45,
+      "line": 46,
       "signature": "(typography: LanguageTypography): string[]",
       "summary": "Formats the typography variables of one language.",
       "params": [
@@ -29205,6 +29299,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "design-tokens.buildNativeTokens",
         "design-tokens.buildTextStyleUtilities"
       ]
     },
@@ -29240,11 +29335,118 @@
       ]
     },
     {
+      "id": "design-tokens.readLanguageFontScale",
+      "name": "readLanguageFontScale",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 164,
+      "signature": "(figma: FigmaExport, language: keyof typeof LANGUAGE_MODES): LanguageFontScale",
+      "summary": "Reads one language's font family and font sizes in pixels, as Figma holds them. The web stylesheet turns them into rem; the phone app uses them as they are (P6-01).",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        },
+        {
+          "name": "language",
+          "description": "The interface language."
+        }
+      ],
+      "returns": "The family and the sizes.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildTypographyVariables",
+          "reason": "the stylesheet's values."
+        },
+        {
+          "target": "buildNativeTokens",
+          "reason": "the phone app's values."
+        }
+      ],
+      "calls": [
+        "design-tokens.findCollection",
+        "design-tokens.resolveVariableValue"
+      ],
+      "calledBy": [
+        "design-tokens.buildNativeTokens",
+        "design-tokens.buildTypographyVariables"
+      ]
+    },
+    {
+      "id": "design-tokens.readSpacingPixels",
+      "name": "readSpacingPixels",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 213,
+      "signature": "(figma: FigmaExport, prefix: string): Record<string, number>",
+      "summary": "Reads the Spacing collection's values in pixels under one prefix (`space/`, `radius/`).",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        },
+        {
+          "name": "prefix",
+          "description": "The name prefix, e.g. `radius/`."
+        }
+      ],
+      "returns": "Name without the prefix to pixels, e.g. `{ md: 8 }`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildRadiusVariables",
+          "reason": "the stylesheet's radii."
+        },
+        {
+          "target": "buildNativeTokens",
+          "reason": "the phone app's spacing and radii."
+        }
+      ],
+      "calls": [
+        "design-tokens.findCollection",
+        "design-tokens.resolveVariableValue"
+      ],
+      "calledBy": [
+        "design-tokens.buildNativeTokens",
+        "design-tokens.buildRadiusVariables"
+      ]
+    },
+    {
+      "id": "design-tokens.renderNativeTokensModule",
+      "name": "renderNativeTokensModule",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/render.ts",
+      "line": 157,
+      "signature": "(figma: FigmaExport): string",
+      "summary": "Renders the phone app's token module: plain numbers and colours, typed as constants so a wrong token name fails the type check (P6-01).",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "The module source, ending with a newline.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildNativeTokens",
+          "reason": "the values."
+        }
+      ],
+      "calls": [
+        "design-tokens.buildNativeTokens"
+      ],
+      "calledBy": [
+        "design-tokens.runDesignTokensCli"
+      ]
+    },
+    {
       "id": "design-tokens.renderTextStyleNamesModule",
       "name": "renderTextStyleNamesModule",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/render.ts",
-      "line": 132,
+      "line": 133,
       "signature": "(figma: FigmaExport): string",
       "summary": "Renders a TypeScript module listing the text style utility names, so code that needs them (class merging in",
       "params": [
@@ -29273,7 +29475,7 @@
       "name": "renderTokensCss",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/render.ts",
-      "line": 66,
+      "line": 67,
       "signature": "(figma: FigmaExport): string",
       "summary": "Renders the complete `tokens.css`. Light colours and English typography sit on `:root`; dark colours on `[data-theme=\"dark\"]`; Arabic typography on `:lang(ar)`, where letter spacing is zero because spacing breaks the joins between Arabic letters.",
       "params": [
@@ -29349,8 +29551,8 @@
       "calls": [],
       "calledBy": [
         "design-tokens.buildColorVariables",
-        "design-tokens.buildRadiusVariables",
-        "design-tokens.buildTypographyVariables"
+        "design-tokens.readLanguageFontScale",
+        "design-tokens.readSpacingPixels"
       ]
     },
     {
@@ -29358,7 +29560,7 @@
       "name": "runDesignTokensCli",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/cli.ts",
-      "line": 32,
+      "line": 35,
       "signature": "(argv: readonly string[]): number",
       "summary": "Runs the design-tokens command.",
       "params": [
@@ -29383,6 +29585,10 @@
           "reason": "builds the text style name list."
         },
         {
+          "target": "renderNativeTokensModule",
+          "reason": "builds the phone app's tokens."
+        },
+        {
           "target": "checkContrastPairs",
           "reason": "contrast check."
         }
@@ -29391,6 +29597,7 @@
         "design-tokens.buildColorVariables",
         "design-tokens.checkContrastPairs",
         "design-tokens.parseFigmaExport",
+        "design-tokens.renderNativeTokensModule",
         "design-tokens.renderTextStyleNamesModule",
         "design-tokens.renderTokensCss"
       ],
@@ -31060,6 +31267,7 @@
         "i18n.I18nProvider",
         "i18n.applyDocumentLocale",
         "mail.renderEmailDocument",
+        "mobile.applyLayoutDirection",
         "notifications.renderWhatsappSignupPage",
         "storefront.handleCartAction",
         "storefront.renderPlatformPage",
@@ -31342,6 +31550,7 @@
       ],
       "calledBy": [
         "api.buildServer",
+        "mobile.resolveDeviceLocale",
         "storefront.handleStorefrontRequest"
       ]
     },
@@ -31490,6 +31699,8 @@
         "admin.WizardHeader",
         "admin.useCustomerMutation",
         "admin.useOrderChange",
+        "mobile.ThemeProvider",
+        "mobile.WelcomeScreen",
         "platform-admin.AuditPage",
         "platform-admin.DunningPage",
         "platform-admin.MerchantPage",
@@ -36166,6 +36377,290 @@
       "calledBy": [
         "messages.registerMessagesGraphql"
       ]
+    },
+    {
+      "id": "mobile.applyLayoutDirection",
+      "name": "applyLayoutDirection",
+      "module": "mobile",
+      "file": "apps/mobile/src/i18n/device-locale.ts",
+      "line": 29,
+      "signature": "(locale: SupportedLocale): boolean",
+      "summary": "Sets the native layout direction for a language. React Native mirrors the layout only from the next start, so the answer says whether one is needed; the web target takes its direction from the document instead.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "True when the running layout still has the other direction.",
+      "throws": [],
+      "see": [
+        {
+          "target": "getTextDirection",
+          "reason": "the language's direction."
+        }
+      ],
+      "calls": [
+        "i18n.getTextDirection"
+      ],
+      "calledBy": [
+        "mobile.RootLayout"
+      ]
+    },
+    {
+      "id": "mobile.AppProviders",
+      "name": "AppProviders",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/app-providers.tsx",
+      "line": 43,
+      "signature": "({ locale, scheme, children }: AppProvidersProps): React.JSX.Element",
+      "summary": "Wraps the app in its providers, with both languages' messages (`MOBILE_CATALOGS`). On the web target the document takes the language and direction; on a phone the layout direction is native.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Language, optional scheme and screens."
+        }
+      ],
+      "returns": "The wrapped app.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ThemeProvider",
+          "reason": "colours and text styles."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.AppText",
+      "name": "AppText",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/app-text.tsx",
+      "line": 27,
+      "signature": "({ variant = 'body-default', tone = 'foreground', children, }: AppTextProps): React.JSX.Element",
+      "summary": "Renders text in the current language's style. It aligns to the start of the line, so it follows the layout's direction.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Style, colour and text."
+        }
+      ],
+      "returns": "The text.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useTheme",
+          "reason": "the style and colour."
+        }
+      ],
+      "calls": [
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.buildTextStyle",
+      "name": "buildTextStyle",
+      "module": "mobile",
+      "file": "apps/mobile/src/theme/theme.tsx",
+      "line": 76,
+      "signature": "(name: TextStyleName, locale: SupportedLocale): TextStyle",
+      "summary": "Builds a Figma text style for a language.",
+      "params": [
+        {
+          "name": "name",
+          "description": "The text style."
+        },
+        {
+          "name": "locale",
+          "description": "The interface language."
+        }
+      ],
+      "returns": "React Native text style values.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertTokenTextStyle",
+          "reason": "the conversion of the values `pnpm tokens` generates."
+        }
+      ],
+      "calls": [
+        "mobile.convertTokenTextStyle"
+      ],
+      "calledBy": [
+        "mobile.ThemeProvider"
+      ]
+    },
+    {
+      "id": "mobile.convertTokenTextStyle",
+      "name": "convertTokenTextStyle",
+      "module": "mobile",
+      "file": "apps/mobile/src/theme/theme.tsx",
+      "line": 57,
+      "signature": "(style: TokenTextStyle, locale: SupportedLocale): TextStyle",
+      "summary": "Turns a text style's token values into React Native values for a language: the size from the language's scale (Arabic has its own), the line height from the style's ratio, and no letter spacing in Arabic, where it breaks the joins between letters (as on the web).",
+      "params": [
+        {
+          "name": "style",
+          "description": "The style's token values."
+        },
+        {
+          "name": "locale",
+          "description": "The interface language."
+        }
+      ],
+      "returns": "React Native text style values.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildTextStyle",
+          "reason": "the same for a style by name."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "mobile.buildTextStyle"
+      ]
+    },
+    {
+      "id": "mobile.resolveDeviceLocale",
+      "name": "resolveDeviceLocale",
+      "module": "mobile",
+      "file": "apps/mobile/src/i18n/device-locale.ts",
+      "line": 16,
+      "signature": "(): SupportedLocale",
+      "summary": "Picks the app's language from the phone's preferred languages, in order; Arabic when none is supported, as on the web.",
+      "params": [],
+      "returns": "The language.",
+      "throws": [],
+      "see": [
+        {
+          "target": "resolveLocale",
+          "reason": "the same choice the web makes from Accept-Language."
+        }
+      ],
+      "calls": [
+        "i18n.resolveLocale"
+      ],
+      "calledBy": [
+        "mobile.RootLayout"
+      ]
+    },
+    {
+      "id": "mobile.RootLayout",
+      "name": "RootLayout",
+      "module": "mobile",
+      "file": "apps/mobile/src/app/_layout.tsx",
+      "line": 17,
+      "signature": "(): React.JSX.Element",
+      "summary": "Starts the app in the phone's language, with the layout mirrored for Arabic.",
+      "params": [],
+      "returns": "The root layout.",
+      "throws": [],
+      "see": [
+        {
+          "target": "AppProviders",
+          "reason": "the providers."
+        }
+      ],
+      "calls": [
+        "mobile.applyLayoutDirection",
+        "mobile.resolveDeviceLocale"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.Screen",
+      "name": "Screen",
+      "module": "mobile",
+      "file": "apps/mobile/src/components/screen.tsx",
+      "line": 24,
+      "signature": "({ children }: ScreenProps): React.JSX.Element",
+      "summary": "Frames a screen: the background colour edge to edge, the content clear of the notch and the home indicator, with the design's 16-pixel margin and gap.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The content."
+        }
+      ],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useTheme",
+          "reason": "colours and spacing."
+        }
+      ],
+      "calls": [
+        "mobile.useTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.ThemeProvider",
+      "name": "ThemeProvider",
+      "module": "mobile",
+      "file": "apps/mobile/src/theme/theme.tsx",
+      "line": 99,
+      "signature": "({ scheme, children }: ThemeProviderProps): React.JSX.Element",
+      "summary": "Provides the theme: the phone's light or dark setting and the language from `I18nProvider`, which must be above it.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The optional fixed scheme and the app."
+        }
+      ],
+      "returns": "The provider.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useTheme",
+          "reason": "reads it."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "mobile.buildTextStyle"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mobile.useTheme",
+      "name": "useTheme",
+      "module": "mobile",
+      "file": "apps/mobile/src/theme/theme.tsx",
+      "line": 122,
+      "signature": "(): Theme",
+      "summary": "Reads the theme.",
+      "params": [],
+      "returns": "The theme of the nearest `ThemeProvider`.",
+      "throws": [
+        "Error when there is none above."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "mobile.AppText",
+        "mobile.Screen"
+      ]
+    },
+    {
+      "id": "mobile.WelcomeScreen",
+      "name": "WelcomeScreen",
+      "module": "mobile",
+      "file": "apps/mobile/src/app/index.tsx",
+      "line": 15,
+      "signature": "(): React.JSX.Element",
+      "summary": "Shows the app's promise and that sign-in comes next.",
+      "params": [],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
     },
     {
       "id": "notifications.applyWhatsappTemplateStatus",
@@ -59147,6 +59642,9 @@
       "permissions",
       "stores",
       "team"
+    ],
+    "mobile": [
+      "i18n"
     ],
     "notifications": [
       "apps",

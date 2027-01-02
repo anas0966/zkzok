@@ -62,6 +62,11 @@ export interface DependencyException {
   readonly decision: string;
   /** ISO date after which the exception must be reviewed (the check fails). */
   readonly reviewBy: string;
+  /**
+   * The one file it covers (`apps/mobile/package.json`); every pin of the name when absent.
+   * The phone app's SDK holds React one patch behind the web apps, which stay current (P6-01).
+   */
+  readonly source?: string;
 }
 
 /** Reads releases from the registries; replaced by fakes in tests. */
